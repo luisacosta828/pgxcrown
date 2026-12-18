@@ -553,6 +553,21 @@ suite "Pgxcrown - Secure GUC Support Suite":
     check isBlockedCoreGuc("pgx_test.enabled") == false
     check isBlockedCoreGuc("myext.log_level") == false
 
+    # Valid extension prefixes starting with pg_ must pass prefix reservation and GUC naming
+    validateGucPrefix("pg_redis")
+    validateGucName("pg_redis.max_keys_per_shard", "pg_redis")
+    validateGucName("pg_trgm.similarity_threshold")
+    validateGucName("pg_stat_statements.max")
+
+    # Reserved pg_* namespaces and single-segment pg_* core GUCs remain blocked with SQLSTATE 42501
+    for reserved in ["pg_catalog.x", "pg_temp.x", "pg_toast.x", "pg.x", "postgres.x", "pg_redis"]:
+      var caught42501 = false
+      try:
+        validateGucName(reserved)
+      except PgError as e:
+        caught42501 = (unpackSqlState(e.sqlerrcode) == "42501")
+      check caught42501
+
   test "GucVar persistent storage via real_calloc survives ARC copies and nil string reads":
     mockSetPreload(true)
     var gBool = defineGucBool("gucsec.flag", "Short bool", "", true)

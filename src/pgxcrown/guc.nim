@@ -111,6 +111,16 @@ proc hasDisallowedGucChars(s: string): bool {.inline, noSideEffect.} =
       return true
   return false
 
+proc isBlockedGucPrefix*(prefix: string): bool {.noSideEffect.} =
+  ## Returns true if a `<prefix>` qualifier (before '.') targets a reserved
+  ## PostgreSQL namespace (`pg`, `pg_catalog`, `pg_temp`, `pg_toast`, `postgres*`,
+  ## `shared`, `ssl`, `log`, `archive`, `jit`, etc.), without rejecting valid
+  ## extension prefixes such as `pg_redis` or `pg_stat_statements`.
+  let norm = prefix.strip().toLowerAscii()
+  if norm.len == 0:
+    return false
+  isInBlockedGucList(norm) or norm.startsWith("postgres")
+
 proc isBlockedCoreGuc*(name: string): bool {.noSideEffect.} =
   ## Returns true if `name` targets a protected core/security-critical
   ## PostgreSQL GUC name or prefix (case-insensitive).
@@ -122,11 +132,7 @@ proc isBlockedCoreGuc*(name: string): bool {.noSideEffect.} =
   let dotIdx = norm.find('.')
   if dotIdx >= 0:
     let prefix = norm[0 ..< dotIdx]
-    if isInBlockedGucList(prefix):
-      return true
-    if prefix.startsWith("postgres"):
-      return true
-    return false
+    return isBlockedGucPrefix(prefix)
   else:
     if isInBlockedGucList(norm):
       return true
@@ -144,7 +150,7 @@ proc validateGucPrefix*(prefix: string) =
   if hasDisallowedGucChars(prefix) or '.' in prefix:
     raise newException(ValueError,
       "Invalid GUC prefix '" & prefix & "': must match ^[a-z][a-z0-9_]*$")
-  if isBlockedCoreGuc(prefix):
+  if isBlockedGucPrefix(prefix):
     raisePgError("42501", "GUC prefix '" & prefix & "' is a protected core PostgreSQL prefix")
   if not isValidGucSegment(prefix):
     raise newException(ValueError,
@@ -180,7 +186,7 @@ proc validateGucName*(fullName: string, expectedPrefix: string = "") =
     raise newException(ValueError,
       "Invalid GUC name '" & fullName & "': segments must match ^[a-z][a-z0-9_]*$ (1..63 chars)")
 
-  if isBlockedCoreGuc(prefix):
+  if isBlockedGucPrefix(prefix):
     raisePgError("42501", "GUC prefix '" & prefix & "' is a protected core PostgreSQL prefix")
 
   if expectedPrefix.len > 0 and prefix != expectedPrefix:

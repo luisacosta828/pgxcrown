@@ -609,3 +609,24 @@ suite "Pgxcrown - Shared Memory & Dynamic Shared Memory (DSM / shm_toc) Suite":
 
     # Cleanup test registry
     resetPgxSharedRegistry()
+
+  test "initShmemStruct preserves {.effectsOf: initCb.} inside forbids:[IOEffect, TimeEffect] iterators":
+    resetShmemMocks()
+    type IterClosure = iterator (): int {.closure, forbids: [IOEffect, TimeEffect].}
+
+    proc makeInitCbIter(): IterClosure {.nimcall, forbids: [IOEffect, TimeEffect].} =
+      return iterator (): int {.closure, forbids: [IOEffect, TimeEffect].} =
+        let (p1, _) = initShmemStruct[GoodPodState]("iter_nil_cb")
+        let (p2, _) = initShmemStruct[GoodPodState]("iter_pure_cb",
+          proc(s: ptr GoodPodState) =
+            s.magic = 0xCAFE'u64
+        )
+        if p1 != nil and p2 != nil:
+          yield int(p2.magic)
+
+    let it = makeInitCbIter()
+    let v = it()
+    check not finished(it)
+    check v == 0xCAFE
+    discard it()
+    check finished(it)

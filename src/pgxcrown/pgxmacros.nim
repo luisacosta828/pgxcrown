@@ -1274,7 +1274,7 @@ proc wrapOptionReturn(code: NimNode, innerTypeStr: string): NimNode =
         block:
           let `optVal` = `retExpr`
           if `optVal`.isNone:
-            returnNull()
+            {.emit: "fcinfo->isnull = true;".}
             return Datum(0)
           else:
             return `convCall`
@@ -1296,7 +1296,7 @@ proc wrapOptionReturn(code: NimNode, innerTypeStr: string): NimNode =
       block:
         let `optValTempIdent` = userResult
         if `optValTempIdent`.isNone:
-          returnNull()
+          {.emit: "fcinfo->isnull = true;".}
           return Datum(0)
         else:
           return `convCall`

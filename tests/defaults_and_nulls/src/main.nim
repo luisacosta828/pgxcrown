@@ -1,5 +1,5 @@
 import pgxcrown
-import std/options
+import std/[options, strutils]
 
 # -----------------------------------------------------------------------------
 # 🛡️ Pgxcrown v0.13.0: Default Parameters & NULL Defense Test Suite
@@ -37,3 +37,20 @@ proc test_option_and_default*(x: int, opt: Option[string] = none(string)): strin
     return "Val: " & $x & " Opt: " & opt.get
   else:
     return "Val: " & $x & " Opt: NULL"
+
+var gOptionFinallyRuns {.global.}: int32 = 0
+
+proc test_option_return_finally*(returnNone: bool): Option[string] =
+  try:
+    if returnNone:
+      return none(string)
+    else:
+      return some("present")
+  finally:
+    inc gOptionFinallyRuns
+
+proc test_option_finally_count*(): int32 {.volatile.} =
+  gOptionFinallyRuns
+
+proc test_format_float*(x: float64, prec: int32 = 2): string {.immutable.} =
+  formatFloat(x, ffDecimal, int(prec))

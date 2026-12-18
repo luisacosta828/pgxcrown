@@ -192,7 +192,7 @@ proc requestShmemSpace*[T](extraBytes: csize_t = 0) {.inline.} =
   let total = addSize(maxAlign(pgSizeOf[T]()), maxAlign(extraBytes))
   RequestAddinShmemSpace(total)
 
-proc initShmemStruct*[T](name: string, initCb: proc(p: ptr T) = nil): tuple[data: ptr T, found: bool] =
+proc initShmemStruct*[T](name: string, initCb: proc(p: ptr T) = nil): tuple[data: ptr T, found: bool] {.effectsOf: initCb.} =
   ## Atomically acquires AddinShmemInitLock, allocates or looks up a named POD shared struct `T`,
   ## zeroes newly allocated memory, and executes `initCb` only on first creation (`found == false`).
   assertShmemSafe(T)

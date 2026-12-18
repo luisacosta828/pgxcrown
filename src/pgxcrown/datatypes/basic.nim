@@ -156,7 +156,12 @@ proc isArgNull*(value: cuint): bool {.importc: "PG_ARGISNULL".}
 
 # Return types declaration
 
-template returnNull*() = {.emit: ["""PG_RETURN_NULL();"""].}
+template returnNull*() =
+  ## Marks the current V1 PostgreSQL call result as SQL NULL and returns via Nim's
+  ## `return` so enclosing `finally:` blocks (e.g. `withLock`) and ARC destructors run.
+  block:
+    {.emit: "fcinfo->isnull = true;".}
+    return Datum(0)
 
 
 template returnInt32*(value: typed) = {.emit: ["""PG_RETURN_INT32(""", value, ");"].}

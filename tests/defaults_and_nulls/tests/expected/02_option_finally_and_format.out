@@ -1,0 +1,24 @@
+\set VERBOSITY terse
+SELECT test_option_return_finally(true) IS NULL AS opt_is_null;
+ opt_is_null
+-------------
+ t
+(1 row)
+
+SELECT test_option_return_finally(false) AS opt_is_present;
+ opt_is_present
+----------------
+ present
+(1 row)
+
+SELECT test_option_finally_count() AS finally_runs_2;
+ finally_runs_2
+----------------
+              2
+(1 row)
+
+SELECT test_format_float(100.0 / 3.0, 2) AS formatted_pct;
+ formatted_pct
+---------------
+ 33.33
+(1 row)
