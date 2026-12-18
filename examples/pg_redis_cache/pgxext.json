@@ -1,0 +1,6 @@
+{
+  "version": "0.1.0",
+  "comment": "In-memory Redis-like cache and data structures in PostgreSQL shared memory (pgxcrown)",
+  "relocatable": true,
+  "trusted": false
+}

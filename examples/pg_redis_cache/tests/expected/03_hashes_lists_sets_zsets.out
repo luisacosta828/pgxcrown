@@ -1,0 +1,217 @@
+\set VERBOSITY terse
+SELECT redis_flushall();
+ redis_flushall
+----------------
+ OK
+(1 row)
+
+-- 1. Hashes
+SELECT redis_hset('sess:1', 'user', 'alice', 5000) AS hset_new;
+ hset_new
+----------
+ t
+(1 row)
+
+SELECT redis_hset('sess:1', 'role', 'admin', 5000) AS hset_role;
+ hset_role
+-----------
+ t
+(1 row)
+
+SELECT redis_hset('sess:1', 'role', 'owner', 5000) AS hset_update;
+ hset_update
+-------------
+ f
+(1 row)
+
+SELECT redis_hincrby('sess:1', 'logins', 1)        AS hincr_1;
+ hincr_1
+---------
+       1
+(1 row)
+
+SELECT redis_hincrby('sess:1', 'logins', 4)        AS hincr_5;
+ hincr_5
+---------
+       5
+(1 row)
+
+SELECT redis_hget('sess:1', 'role')                AS role_val;
+ role_val
+----------
+ owner
+(1 row)
+
+SELECT redis_hget('sess:1', 'missing') IS NULL     AS missing_hash_null;
+ missing_hash_null
+-------------------
+ t
+(1 row)
+
+SELECT redis_hexists('sess:1', 'user')             AS hexists_user;
+ hexists_user
+--------------
+ t
+(1 row)
+
+SELECT redis_hlen('sess:1')                        AS hlen_3;
+ hlen_3
+--------
+      3
+(1 row)
+
+SELECT field, value FROM redis_hgetall('sess:1');
+ field  | value
+--------+-------
+ logins | 5
+ role   | owner
+ user   | alice
+(3 rows)
+
+SELECT redis_hdel('sess:1', 'user')                AS hdel_user;
+ hdel_user
+-----------
+ t
+(1 row)
+
+SELECT redis_hlen('sess:1')                        AS hlen_2;
+ hlen_2
+--------
+      2
+(1 row)
+
+-- 2. Lists
+SELECT redis_rpush('q:jobs', 'b') AS len1;
+ len1
+------
+    1
+(1 row)
+
+SELECT redis_rpush('q:jobs', 'c') AS len2;
+ len2
+------
+    2
+(1 row)
+
+SELECT redis_lpush('q:jobs', 'a') AS len3;
+ len3
+------
+    3
+(1 row)
+
+SELECT redis_llen('q:jobs')       AS list_len;
+ list_len
+----------
+        3
+(1 row)
+
+SELECT item FROM redis_lrange('q:jobs', 0, -1) AS t(item);
+ item
+------
+ a
+ b
+ c
+(3 rows)
+
+SELECT item FROM redis_lrange('q:jobs', -2, -1) AS t(item);
+ item
+------
+ b
+ c
+(2 rows)
+
+SELECT redis_lpop('q:jobs') AS lpop_a, redis_rpop('q:jobs') AS rpop_c, redis_lpop('q:jobs') AS lpop_b, redis_lpop('q:jobs') AS lpop_empty;
+ lpop_a | rpop_c | lpop_b | lpop_empty
+--------+--------+--------+------------
+ a      | c      | b      |
+(1 row)
+
+SELECT redis_llen('q:jobs') AS list_len_empty;
+ list_len_empty
+----------------
+              0
+(1 row)
+
+-- 3. Sets
+SELECT redis_sadd('set:tags', 'nim') AS add_nim, redis_sadd('set:tags', 'postgres') AS add_pg, redis_sadd('set:tags', 'nim') AS dup_nim;
+ add_nim | add_pg | dup_nim
+---------+--------+---------
+ t       | t      | f
+(1 row)
+
+SELECT redis_scard('set:tags') AS scard_2, redis_sismember('set:tags', 'nim') AS is_nim, redis_sismember('set:tags', 'go') AS is_go;
+ scard_2 | is_nim | is_go
+---------+--------+-------
+       2 | t      | f
+(1 row)
+
+SELECT member FROM redis_smembers('set:tags') AS t(member);
+  member
+----------
+ nim
+ postgres
+(2 rows)
+
+SELECT redis_srem('set:tags', 'nim') AS rem_nim;
+ rem_nim
+---------
+ t
+(1 row)
+
+SELECT redis_scard('set:tags') AS scard_1;
+ scard_1
+---------
+       1
+(1 row)
+
+-- 4. Sorted Sets
+SELECT redis_zadd('z:lb', 100.0, 'alice') AS zadd_a, redis_zadd('z:lb', 200.0, 'bob') AS zadd_b, redis_zadd('z:lb', 200.0, 'aaron') AS zadd_aaron;
+ zadd_a | zadd_b | zadd_aaron
+--------+--------+------------
+ t      | t      | t
+(1 row)
+
+SELECT redis_zincrby('z:lb', 150.0, 'alice') AS alice_250;
+ alice_250
+-----------
+       250
+(1 row)
+
+SELECT redis_zscore('z:lb', 'alice') AS score_alice, redis_zscore('z:lb', 'nope') IS NULL AS score_missing_null;
+ score_alice | score_missing_null
+-------------+--------------------
+         250 | t
+(1 row)
+
+SELECT redis_zcard('z:lb') AS zcard_3, redis_zrank('z:lb', 'alice', true) AS alice_rev_rank, redis_zrank('z:lb', 'aaron', false) AS aaron_asc_rank;
+ zcard_3 | alice_rev_rank | aaron_asc_rank
+---------+----------------+----------------
+       3 |              0 |              0
+(1 row)
+
+SELECT rank, member, score FROM redis_zrevrange('z:lb', 0, -1);
+ rank | member | score
+------+--------+-------
+    0 | alice  |   250
+    1 | aaron  |   200
+    2 | bob    |   200
+(3 rows)
+
+SELECT rank, member, score FROM redis_zrange('z:lb', 0, 1);
+ rank | member | score
+------+--------+-------
+    0 | aaron  |   200
+    1 | bob    |   200
+(2 rows)
+
+SELECT redis_zrem('z:lb', 'bob') AS zrem_bob;
+ zrem_bob
+----------
+ t
+(1 row)
+
+SELECT redis_zcard('z:lb') AS zcard_2;
+ zcard_2
+---------
+       2
+(1 row)

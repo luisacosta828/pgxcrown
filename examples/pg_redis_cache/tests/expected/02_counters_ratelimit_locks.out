@@ -1,0 +1,162 @@
+\set VERBOSITY terse
+SELECT redis_flushall();
+ redis_flushall
+----------------
+ OK
+(1 row)
+
+-- Atomic counters: INCR / INCRBY / DECR / DECRBY
+SELECT redis_incr('cnt:hits')      AS incr_1;
+ incr_1
+--------
+      1
+(1 row)
+
+SELECT redis_incr('cnt:hits')      AS incr_2;
+ incr_2
+--------
+      2
+(1 row)
+
+SELECT redis_incrby('cnt:hits', 8) AS incrby_10;
+ incrby_10
+-----------
+        10
+(1 row)
+
+SELECT redis_decr('cnt:hits')      AS decr_9;
+ decr_9
+--------
+      9
+(1 row)
+
+SELECT redis_decrby('cnt:hits', 4) AS decrby_5;
+ decrby_5
+----------
+        5
+(1 row)
+
+SELECT redis_get('cnt:hits')       AS cnt_str;
+ cnt_str
+---------
+ 5
+(1 row)
+
+-- Incrementing existing numeric string works cleanly
+SELECT redis_set('cnt:from_str', '40') AS set_str;
+ set_str
+---------
+ t
+(1 row)
+
+SELECT redis_incrby('cnt:from_str', 2) AS incr_from_str;
+ incr_from_str
+---------------
+            42
+(1 row)
+
+-- Fixed-window rate limiter (3 requests per 180 ms)
+SELECT
+  redis_rate_limit('rl:u1', 3, 180) AS r1,
+  redis_rate_limit('rl:u1', 3, 180) AS r2,
+  redis_rate_limit('rl:u1', 3, 180) AS r3,
+  redis_rate_limit('rl:u1', 3, 180) AS r4_blocked;
+ r1 | r2 | r3 | r4_blocked
+----+----+----+------------
+ t  | t  | t  | f
+(1 row)
+
+SELECT pg_sleep(0.24);
+ pg_sleep
+----------
+
+(1 row)
+
+SELECT redis_rate_limit('rl:u1', 3, 180) AS r5_new_window;
+ r5_new_window
+---------------
+ t
+(1 row)
+
+-- Token bucket rate limiter (capacity=2, refill=5/sec)
+SELECT
+  redis_token_bucket('tb:u1', 2, 5, 1) AS b1,
+  redis_token_bucket('tb:u1', 2, 5, 1) AS b2,
+  redis_token_bucket('tb:u1', 2, 5, 1) AS b3_empty;
+ b1 | b2 | b3_empty
+----+----+----------
+ t  | t  | f
+(1 row)
+
+SELECT pg_sleep(0.25);
+ pg_sleep
+----------
+
+(1 row)
+
+SELECT redis_token_bucket('tb:u1', 2, 5, 1) AS b4_refilled;
+ b4_refilled
+-------------
+ t
+(1 row)
+
+-- Distributed locks with owner check, renewal, unlock, and expiry takeover
+SELECT redis_lock('lock:job1', 'owner-A', 500)       AS lock_a;
+ lock_a
+--------
+ t
+(1 row)
+
+SELECT redis_lock('lock:job1', 'owner-B', 500)       AS lock_b_blocked;
+ lock_b_blocked
+----------------
+ f
+(1 row)
+
+SELECT redis_unlock('lock:job1', 'owner-B')          AS unlock_b_blocked;
+ unlock_b_blocked
+------------------
+ f
+(1 row)
+
+SELECT redis_lock_renew('lock:job1', 'owner-B', 500) AS renew_b_blocked;
+ renew_b_blocked
+-----------------
+ f
+(1 row)
+
+SELECT redis_lock_renew('lock:job1', 'owner-A', 500) AS renew_a_ok;
+ renew_a_ok
+------------
+ t
+(1 row)
+
+SELECT redis_unlock('lock:job1', 'owner-A')          AS unlock_a_ok;
+ unlock_a_ok
+-------------
+ t
+(1 row)
+
+SELECT redis_lock('lock:job2', 'owner-A', 120)       AS short_lock_a;
+ short_lock_a
+--------------
+ t
+(1 row)
+
+SELECT pg_sleep(0.18);
+ pg_sleep
+----------
+
+(1 row)
+
+SELECT redis_lock('lock:job2', 'owner-B', 500)       AS takeover_b_ok;
+ takeover_b_ok
+---------------
+ t
+(1 row)
+
+SELECT redis_unlock('lock:job2', 'owner-B')          AS unlock_b_ok;
+ unlock_b_ok
+-------------
+ t
+(1 row)

@@ -1,0 +1,152 @@
+\set VERBOSITY terse
+SHOW shared_preload_libraries;
+ shared_preload_libraries
+--------------------------
+ pg_redis_cache
+(1 row)
+
+SELECT redis_flushall();
+ redis_flushall
+----------------
+ OK
+(1 row)
+
+-- 1. Verify named shared memory allocation in pg_shmem_allocations
+SELECT name, allocated_size >= size AS valid_shmem
+FROM pg_shmem_allocations
+WHERE name = 'pg_redis_cache_state';
+         name         | valid_shmem
+----------------------+-------------
+ pg_redis_cache_state | t
+(1 row)
+
+-- 2. Verify no {.pgxShmem.} internal struct leaked into pg_type
+SELECT count(*) AS leaked_shmem_types
+FROM pg_type
+WHERE lower(typname) IN (
+  'kventry', 'kvshard', 'hashentry', 'listqueue',
+  'setentry', 'zsetentry', 'streamentry', 'streamqueue', 'pgredisshmem'
+);
+ leaked_shmem_types
+--------------------
+                  0
+(1 row)
+
+-- 3. Streams (bounded ring buffer + monotonic IDs)
+SELECT redis_xadd('st:ev', '{"ev":"a"}') ~ '^[0-9]+-[0-9]+$' AS id1_valid;
+ id1_valid
+-----------
+ t
+(1 row)
+
+SELECT redis_xadd('st:ev', '{"ev":"b"}') ~ '^[0-9]+-[0-9]+$' AS id2_valid;
+ id2_valid
+-----------
+ t
+(1 row)
+
+SELECT redis_xlen('st:ev') AS stream_len;
+ stream_len
+------------
+          2
+(1 row)
+
+SELECT entry_id ~ '^[0-9]+-[0-9]+$' AS valid_id, payload
+FROM redis_xrange('st:ev', 10);
+ valid_id |  payload
+----------+------------
+ t        | {"ev":"a"}
+ t        | {"ev":"b"}
+(2 rows)
+
+-- 4. Pub/Sub publish counter
+SELECT redis_publish('pgredis_ch', 'msg-1') AS pub_count_1;
+ pub_count_1
+-------------
+           1
+(1 row)
+
+SELECT (redis_stats()).published_msgs AS published_total;
+ published_total
+-----------------
+               1
+(1 row)
+
+-- 5. Background TTL sweeper lifecycle & automatic expiration sweep
+SELECT redis_start_sweeper() > 0 AS sweeper_started;
+ sweeper_started
+-----------------
+ t
+(1 row)
+
+SELECT redis_set('ttl:bg:ephemeral', 'temp', 120) AS bg_key_set;
+ bg_key_set
+------------
+ t
+(1 row)
+
+DO $$
+DECLARE
+  i int;
+BEGIN
+  FOR i IN 1..50 LOOP
+    EXIT WHEN (redis_stats()).sweeper_runs > 0
+      AND NOT redis_exists('ttl:bg:ephemeral')
+      AND EXISTS (
+        SELECT 1 FROM pg_stat_activity
+        WHERE backend_type = 'pg_redis_sweeper_worker'
+      );
+    PERFORM pg_sleep(0.1);
+  END LOOP;
+END $$;
+DO
+SELECT redis_sweeper_status() AS status_running;
+ status_running
+----------------
+ running
+(1 row)
+
+SELECT redis_exists('ttl:bg:ephemeral') AS swept_away_is_false;
+ swept_away_is_false
+---------------------
+ f
+(1 row)
+
+SELECT (redis_stats()).sweeper_runs > 0 AS sweeper_ran;
+ sweeper_ran
+-------------
+ t
+(1 row)
+
+SELECT redis_stop_sweeper() AS sweeper_stopped;
+ sweeper_stopped
+-----------------
+ t
+(1 row)
+
+SELECT redis_sweeper_status() AS status_stopped;
+ status_stopped
+----------------
+ stopped
+(1 row)
+
+-- 6. Stats & INFO sanity check (exercise formatFloat with non-zero hit ratio)
+SELECT
+  redis_set('k:info', '1') AS info_set,
+  redis_get('k:info') AS info_hit,
+  redis_get('k:miss') IS NULL AS info_miss_null;
+ info_set | info_hit | info_miss_null
+----------+----------+----------------
+ t        | 1        | t
+(1 row)
+
+SELECT
+  (s).sets > 0 AS has_sets,
+  (s).active_stream_entries = 2 AS stream_entries_2,
+  redis_info() LIKE '%pg_redis_cache_version:0.1.0%' AS info_ok,
+  redis_info() LIKE '%hit_ratio_pct:50.00%' AS hit_ratio_ok
+FROM (SELECT redis_stats() AS s) q;
+ has_sets | stream_entries_2 | info_ok | hit_ratio_ok
+----------+------------------+---------+--------------
+ t        | t                | t       | t
+(1 row)
