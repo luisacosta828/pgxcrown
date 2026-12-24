@@ -11,6 +11,7 @@ const pgIncludeDir = staticExec("pg_config --includedir").strip()
 #include "varatt.h"
 #endif
 #include "utils/builtins.h"
+#include "funcapi.h"
 """ .}
 
 {.emit: """
@@ -41,16 +42,25 @@ char *pg_strerror(int errnum) { return strerror(errnum); }
 
 static int pgx_test_palloc_cnt = 0;
 static int pgx_test_pfree_cnt = 0;
+static int pgx_test_pstrdup_cnt = 0;
 static int pgx_test_text_to_cstring_cnt = 0;
+static int pgx_test_end_multifunc_cnt = 0;
+static FuncCallContext *pgx_test_last_end_ctx = NULL;
 
 void pgx_test_reset_counters(void) {
   pgx_test_palloc_cnt = 0;
   pgx_test_pfree_cnt = 0;
+  pgx_test_pstrdup_cnt = 0;
   pgx_test_text_to_cstring_cnt = 0;
+  pgx_test_end_multifunc_cnt = 0;
+  pgx_test_last_end_ctx = NULL;
 }
 int pgx_test_get_palloc_cnt(void) { return pgx_test_palloc_cnt; }
 int pgx_test_get_pfree_cnt(void) { return pgx_test_pfree_cnt; }
+int pgx_test_get_pstrdup_cnt(void) { return pgx_test_pstrdup_cnt; }
 int pgx_test_get_text_to_cstring_cnt(void) { return pgx_test_text_to_cstring_cnt; }
+int pgx_test_get_end_multifunc_cnt(void) { return pgx_test_end_multifunc_cnt; }
+void *pgx_test_get_last_end_ctx(void) { return (void *)pgx_test_last_end_ctx; }
 
 void *palloc(Size size) {
   pgx_test_palloc_cnt++;
@@ -67,12 +77,40 @@ void pfree(void *ptr) {
   }
 }
 char *pstrdup(const char *in) {
+  pgx_test_pstrdup_cnt++;
   if (!in) return NULL;
   size_t n = strlen(in) + 1;
   char *out = (char *)palloc(n);
   memcpy(out, in, n);
   return out;
 }
+
+void end_MultiFuncCall(PG_FUNCTION_ARGS, FuncCallContext *funcctx) {
+  (void)fcinfo;
+  pgx_test_end_multifunc_cnt++;
+  pgx_test_last_end_ctx = funcctx;
+}
+
+typedef Datum (*pgx_test_v1_fn)(PG_FUNCTION_ARGS);
+
+static Datum pgx_test_invoke_v1(void *fn_ptr, bool *out_isnull, int *out_isdone) {
+  ReturnSetInfo rsi;
+  memset(&rsi, 0, sizeof(rsi));
+  rsi.type = T_ReturnSetInfo;
+  rsi.isDone = ExprSingleResult;
+  LOCAL_FCINFO(fcinfo, 0);
+  memset(fcinfo, 0, SizeForFunctionCallInfo(0));
+  fcinfo->resultinfo = (fmNodePtr)&rsi;
+  fcinfo->isnull = false;
+  Datum d = ((pgx_test_v1_fn)fn_ptr)(fcinfo);
+  if (out_isnull) *out_isnull = fcinfo->isnull;
+  if (out_isdone) *out_isdone = (int)rsi.isDone;
+  return d;
+}
+
+int pgx_test_expr_single_result(void) { return (int)ExprSingleResult; }
+int pgx_test_expr_multiple_result(void) { return (int)ExprMultipleResult; }
+int pgx_test_expr_end_result(void) { return (int)ExprEndResult; }
 
 text *cstring_to_text(const char *s) {
   size_t len = s ? strlen(s) : 0;
@@ -102,7 +140,70 @@ converter trapDatumToJsonNode(d: Datum): JsonNode =
 proc pgx_test_reset_counters() {.importc.}
 proc pgx_test_get_palloc_cnt(): cint {.importc.}
 proc pgx_test_get_pfree_cnt(): cint {.importc.}
+proc pgx_test_get_pstrdup_cnt(): cint {.importc.}
 proc pgx_test_get_text_to_cstring_cnt(): cint {.importc.}
+proc pgx_test_get_end_multifunc_cnt(): cint {.importc.}
+proc pgx_test_get_last_end_ctx(): pointer {.importc.}
+proc pgx_test_invoke_v1(fnPtr: pointer, outIsNull: ptr bool, outIsDone: ptr cint): Datum {.importc.}
+proc pgx_test_expr_single_result(): cint {.importc.}
+proc pgx_test_expr_multiple_result(): cint {.importc.}
+proc pgx_test_expr_end_result(): cint {.importc.}
+
+type
+  ArcDropGuard = object
+    counter: ptr int
+
+proc `=copy`(dest: var ArcDropGuard, src: ArcDropGuard) {.error.}
+
+proc `=destroy`(g: ArcDropGuard) =
+  if g.counter != nil:
+    inc g.counter[]
+
+var gUnitFinallyRuns = 0
+var gUnitArcDestroyRuns = 0
+var gUnitSrfCtx: FuncCallContextObj
+var gUnitSrfCtxEvalCnt = 0
+var gUnitSrfDatumEvalCnt = 0
+var gUnitSrfNextValue: int32 = 0
+var gUnitSrfShouldThrow = false
+
+proc getSrfCtxOnce(): FuncCallContextPtr =
+  inc gUnitSrfCtxEvalCnt
+  addr gUnitSrfCtx
+
+proc getSrfDatumOnce(): Datum =
+  inc gUnitSrfDatumEvalCnt
+  if gUnitSrfShouldThrow:
+    raise newException(ValueError, "boom in SRF_RETURN_NEXT datum expr")
+  Int32GetDatum(gUnitSrfNextValue)
+
+proc v1ReturnNullWithFinally(): Datum {.codegenDecl: "static $# $#(PG_FUNCTION_ARGS)".} =
+  var g = ArcDropGuard(counter: addr gUnitArcDestroyRuns)
+  try:
+    returnNull()
+  finally:
+    inc gUnitFinallyRuns
+
+proc v1SrfReturnNextWithFinally(): Datum {.codegenDecl: "static $# $#(PG_FUNCTION_ARGS)".} =
+  var g = ArcDropGuard(counter: addr gUnitArcDestroyRuns)
+  try:
+    SRF_RETURN_NEXT(getSrfCtxOnce(), getSrfDatumOnce())
+  finally:
+    inc gUnitFinallyRuns
+
+proc v1SrfReturnNextNullWithFinally(): Datum {.codegenDecl: "static $# $#(PG_FUNCTION_ARGS)".} =
+  var g = ArcDropGuard(counter: addr gUnitArcDestroyRuns)
+  try:
+    SRF_RETURN_NEXT_NULL(getSrfCtxOnce())
+  finally:
+    inc gUnitFinallyRuns
+
+proc v1SrfReturnDoneWithFinally(): Datum {.codegenDecl: "static $# $#(PG_FUNCTION_ARGS)".} =
+  var g = ArcDropGuard(counter: addr gUnitArcDestroyRuns)
+  try:
+    SRF_RETURN_DONE(getSrfCtxOnce())
+  finally:
+    inc gUnitFinallyRuns
 
 suite "Pgxcrown - Distinct Datum & Concrete Basic Converters Suite":
 
@@ -412,3 +513,312 @@ suite "Pgxcrown - Distinct Datum & Concrete Basic Converters Suite":
     let qSel = Select(itemsTbl.id).From(itemsTbl).Where(itemsTbl.id == ext and itemsTbl.data["id"] == ext)
     check "WHERE \"i\".\"id\" = 77" in $qSel
     check "\"i\".\"data\" -> 'id' = 77" in $qSel
+
+  test "Legacy return* templates run finally blocks, ARC =destroy, and return exact Datums":
+    var finallyRuns = 0
+    var arcDestroyRuns = 0
+
+    proc retI32(v: int32): Datum =
+      var g = ArcDropGuard(counter: addr arcDestroyRuns)
+      try: returnInt32(v)
+      finally: inc finallyRuns
+
+    proc retI16(v: int16): Datum =
+      var g = ArcDropGuard(counter: addr arcDestroyRuns)
+      try: returnInt16(v)
+      finally: inc finallyRuns
+
+    proc retU32(v: uint32): Datum =
+      var g = ArcDropGuard(counter: addr arcDestroyRuns)
+      try: returnUInt32(v)
+      finally: inc finallyRuns
+
+    proc retU16(v: uint16): Datum =
+      var g = ArcDropGuard(counter: addr arcDestroyRuns)
+      try: returnUInt16(v)
+      finally: inc finallyRuns
+
+    proc retBool(v: bool): Datum =
+      var g = ArcDropGuard(counter: addr arcDestroyRuns)
+      try: returnBool(v)
+      finally: inc finallyRuns
+
+    proc retF4(v: float32): Datum =
+      var g = ArcDropGuard(counter: addr arcDestroyRuns)
+      try: returnFloat4(v)
+      finally: inc finallyRuns
+
+    proc retF8(v: float64): Datum =
+      var g = ArcDropGuard(counter: addr arcDestroyRuns)
+      try: returnFloat8(v)
+      finally: inc finallyRuns
+
+    proc retVarchar(v: Pointer): Datum =
+      var g = ArcDropGuard(counter: addr arcDestroyRuns)
+      try: returnVarchar(v)
+      finally: inc finallyRuns
+
+    proc retCStr(v: cstring): Datum =
+      var g = ArcDropGuard(counter: addr arcDestroyRuns)
+      try: returnCString(v)
+      finally: inc finallyRuns
+
+    var dummyVarlena: array[8, char]
+    let sampleTextPtr = cast[Pointer](addr dummyVarlena[0])
+    let sampleCStr: cstring = "legacy_cstr"
+
+    check DatumGetInt32(retI32(-42'i32)) == -42'i32
+    check DatumGetInt16(retI16(-12'i16)) == -12'i16
+    check DatumGetUInt32(retU32(123456'u32)) == 123456'u32
+    check DatumGetUInt16(retU16(54321'u16)) == 54321'u16
+    check DatumGetBool(retBool(true)) == true
+    check DatumGetFloat4(retF4(1.5'f32)) == 1.5'f32
+    check DatumGetFloat8(retF8(3.25'f64)) == 3.25'f64
+    check DatumGetPointer(retVarchar(sampleTextPtr)) == sampleTextPtr
+    check $DatumGetCString(retCStr(sampleCStr)) == "legacy_cstr"
+
+    check finallyRuns == 9
+    check arcDestroyRuns == 9
+
+    # Boundary values
+    check DatumGetInt32(retI32(low(int32))) == low(int32)
+    check DatumGetInt32(retI32(high(int32))) == high(int32)
+    check DatumGetInt16(retI16(low(int16))) == low(int16)
+    check DatumGetInt16(retI16(high(int16))) == high(int16)
+    check DatumGetUInt32(retU32(0'u32)) == 0'u32
+    check DatumGetUInt32(retU32(high(uint32))) == high(uint32)
+    check DatumGetUInt16(retU16(0'u16)) == 0'u16
+    check DatumGetUInt16(retU16(high(uint16))) == high(uint16)
+    check DatumGetBool(retBool(false)) == false
+    check cast[uint32](DatumGetFloat4(retF4(-0.0'f32))) == cast[uint32](-0.0'f32)
+    check cast[uint32](DatumGetFloat4(retF4(-12.25'f32))) == cast[uint32](-12.25'f32)
+    check DatumGetFloat4(retF4(Inf.float32)) == Inf.float32
+    check DatumGetFloat8(retF8(-Inf.float64)) == -Inf.float64
+    check $DatumGetCString(retCStr(cstring(""))) == ""
+    check finallyRuns == 23
+    check arcDestroyRuns == 23
+
+  test "returnCString copies Nim string via pstrdup (no ARC UAF) and keeps cstring/nil zero-copy":
+    pgx_test_reset_counters()
+    var finallyRuns = 0
+    var arcDestroyRuns = 0
+    var evalCount = 0
+
+    proc makeDynString(n: int): string =
+      inc evalCount
+      result = "heap_owned_" & repeat("abcd", 16) & "_" & $n
+
+    proc retLocalNimString(n: int): Datum =
+      var g = ArcDropGuard(counter: addr arcDestroyRuns)
+      try:
+        returnCString(makeDynString(n))
+      finally:
+        inc finallyRuns
+
+    proc retEmptyNimString(): Datum =
+      var s = newStringOfCap(32)
+      s.add("x")
+      s.setLen(0)
+      returnCString(s)
+
+    proc retZeroCopyCStr(cs: cstring): Datum =
+      returnCString(cs)
+
+    proc retNilCStr(): Datum =
+      returnCString(nil)
+
+    # Local heap-allocated Nim string must be pstrdup'd and survive local ARC destruction
+    let expected = "heap_owned_" & repeat("abcd", 16) & "_99"
+    let dStr = retLocalNimString(99)
+    check evalCount == 1
+    check finallyRuns == 1
+    check arcDestroyRuns == 1
+    check pgx_test_get_pstrdup_cnt() == 1
+    check pgx_test_get_palloc_cnt() == 1
+
+    # Churn heap allocations before reading back the returned cstring to catch any UAF
+    var churn: seq[string] = @[]
+    for i in 0 ..< 64:
+      churn.add("ZZZZ_" & repeat("Q", 80) & "_" & $i)
+    let csFromStr = DatumGetCString(dStr)
+    check csFromStr != nil
+    check $csFromStr == expected
+    pfree(DatumToPointer(dStr))
+    check pgx_test_get_pfree_cnt() == 1
+
+    # Empty Nim string also copies safely via pstrdup
+    let dEmpty = retEmptyNimString()
+    check pgx_test_get_pstrdup_cnt() == 2
+    check $DatumGetCString(dEmpty) == ""
+    pfree(DatumToPointer(dEmpty))
+
+    # cstring & nil must remain zero-copy (no pstrdup / palloc)
+    let pstrdupBefore = pgx_test_get_pstrdup_cnt()
+    let pallocBefore = pgx_test_get_palloc_cnt()
+    let rawCs: cstring = "zero_copy_cstr"
+    let dCs = retZeroCopyCStr(rawCs)
+    check DatumGetCString(dCs) == rawCs
+    check $DatumGetCString(dCs) == "zero_copy_cstr"
+    let dNil = retNilCStr()
+    check DatumGetCString(dNil) == nil
+    check pgx_test_get_pstrdup_cnt() == pstrdupBefore
+    check pgx_test_get_palloc_cnt() == pallocBefore
+    check pgx_test_get_palloc_cnt() == pgx_test_get_pfree_cnt()
+
+  test "returnVarchar accepts pointer/varlena types and rejects non-pointer types at compile time":
+    proc acceptPointer(v: Pointer): Datum = returnVarchar(v)
+    proc acceptPtrText(v: ptr Text): Datum = returnVarchar(v)
+    proc acceptRawPointer(v: pointer): Datum = returnVarchar(v)
+    proc acceptPtrByte(v: ptr byte): Datum = returnVarchar(v)
+    proc acceptNil(): Datum = returnVarchar(nil)
+
+    var buf: array[8, char]
+    var txt: Text
+    var b: byte = 7
+    check DatumGetPointer(acceptPointer(cast[Pointer](addr buf[0]))) == cast[Pointer](addr buf[0])
+    check DatumGetPointer(acceptPtrText(addr txt)) == cast[Pointer](addr txt)
+    check DatumGetPointer(acceptRawPointer(addr buf[0])) == cast[Pointer](addr buf[0])
+    check DatumGetPointer(acceptPtrByte(addr b)) == cast[Pointer](addr b)
+    check DatumGetPointer(acceptNil()) == nil
+
+    # Compile-time rejections for non-pointer types
+    check not compiles((proc(): Datum = returnVarchar(42))())
+    check not compiles((proc(): Datum = returnVarchar(42'i64))())
+    check not compiles((proc(): Datum = returnVarchar(42'u64))())
+    check not compiles((proc(): Datum = returnVarchar(3.14'f64))())
+    check not compiles((proc(): Datum = returnVarchar(Datum(1)))())
+    check not compiles((proc(): Datum = returnVarchar("hello"))())
+    check not compiles((proc(): Datum =
+      var arr: array[8, char]
+      returnVarchar(arr)
+    )())
+
+  test "returnNull and SRF_RETURN_* run finally + ARC =destroy and update PG V1/SRF state":
+    pgx_test_reset_counters()
+    gUnitFinallyRuns = 0
+    gUnitArcDestroyRuns = 0
+    gUnitSrfCtx = FuncCallContextObj(call_cntr: 10'u64, max_calls: 20'u64)
+    gUnitSrfCtxEvalCnt = 0
+    gUnitSrfDatumEvalCnt = 0
+    gUnitSrfNextValue = 777'i32
+    gUnitSrfShouldThrow = false
+
+    # 1. returnNull()
+    var isNull = false
+    var isDone: cint = -1
+    let dNull = pgx_test_invoke_v1(cast[pointer](v1ReturnNullWithFinally), addr isNull, addr isDone)
+    check dNull == Datum(0)
+    check isNull == true
+    check isDone == pgx_test_expr_single_result()
+    check gUnitFinallyRuns == 1
+    check gUnitArcDestroyRuns == 1
+
+    # 2. SRF_RETURN_NEXT(ctx, datum)
+    isNull = true
+    isDone = -1
+    let dNext = pgx_test_invoke_v1(cast[pointer](v1SrfReturnNextWithFinally), addr isNull, addr isDone)
+    check DatumGetInt32(dNext) == 777'i32
+    check isNull == false
+    check isDone == pgx_test_expr_multiple_result()
+    check gUnitSrfCtx.call_cntr == 11'u64
+    check gUnitSrfCtxEvalCnt == 1
+    check gUnitSrfDatumEvalCnt == 1
+    check gUnitFinallyRuns == 2
+    check gUnitArcDestroyRuns == 2
+
+    # 3. SRF_RETURN_NEXT_NULL(ctx)
+    isNull = false
+    isDone = -1
+    let dNextNull = pgx_test_invoke_v1(cast[pointer](v1SrfReturnNextNullWithFinally), addr isNull, addr isDone)
+    check dNextNull == Datum(0)
+    check isNull == true
+    check isDone == pgx_test_expr_multiple_result()
+    check gUnitSrfCtx.call_cntr == 12'u64
+    check gUnitSrfCtxEvalCnt == 2
+    check gUnitFinallyRuns == 3
+    check gUnitArcDestroyRuns == 3
+
+    # 4. SRF_RETURN_DONE(ctx)
+    isNull = false
+    isDone = -1
+    let dDone = pgx_test_invoke_v1(cast[pointer](v1SrfReturnDoneWithFinally), addr isNull, addr isDone)
+    check dDone == Datum(0)
+    check isNull == true
+    check isDone == pgx_test_expr_end_result()
+    check pgx_test_get_end_multifunc_cnt() == 1
+    check pgx_test_get_last_end_ctx() == cast[pointer](addr gUnitSrfCtx)
+    check gUnitSrfCtxEvalCnt == 3
+    check gUnitFinallyRuns == 4
+    check gUnitArcDestroyRuns == 4
+
+    # 5. Exception thrown inside SRF_RETURN_NEXT datum argument does not mutate call_cntr
+    gUnitSrfShouldThrow = true
+    let cntrBefore = gUnitSrfCtx.call_cntr
+    var caughtSrfThrow = false
+    try:
+      discard pgx_test_invoke_v1(cast[pointer](v1SrfReturnNextWithFinally), addr isNull, addr isDone)
+    except ValueError:
+      caughtSrfThrow = true
+    gUnitSrfShouldThrow = false
+    check caughtSrfThrow
+    check gUnitSrfCtx.call_cntr == cntrBefore
+    check gUnitFinallyRuns == 5
+    check gUnitArcDestroyRuns == 5
+
+  test "Nested try/finally, throwing argument expr, and conditional early return + fallthrough":
+    var orderLog: seq[string] = @[]
+    var arcDestroyRuns = 0
+
+    proc nestedFinallyReturn(v: int32): Datum =
+      var outerGuard = ArcDropGuard(counter: addr arcDestroyRuns)
+      try:
+        var innerGuard = ArcDropGuard(counter: addr arcDestroyRuns)
+        try:
+          returnInt32(v)
+        finally:
+          orderLog.add("inner")
+      finally:
+        orderLog.add("outer")
+
+    check DatumGetInt32(nestedFinallyReturn(123'i32)) == 123'i32
+    check orderLog == @["inner", "outer"]
+    check arcDestroyRuns == 2
+
+    # Exception raised inside argument expression: finally & =destroy must still run
+    proc throwingArg(): int32 =
+      raise newException(ValueError, "arg eval failed")
+
+    var throwFinallyRuns = 0
+    var throwDestroyRuns = 0
+    proc returnThrowingArg(): Datum =
+      var g = ArcDropGuard(counter: addr throwDestroyRuns)
+      try:
+        returnInt32(throwingArg())
+      finally:
+        inc throwFinallyRuns
+
+    var caughtArgErr = false
+    try:
+      discard returnThrowingArg()
+    except ValueError:
+      caughtArgErr = true
+    check caughtArgErr
+    check throwFinallyRuns == 1
+    check throwDestroyRuns == 1
+
+    # Conditional early return + fallthrough path
+    var condFinallyRuns = 0
+    var condDestroyRuns = 0
+    proc condReturnOrFallthrough(early: bool, a, b: int32): Datum =
+      var g = ArcDropGuard(counter: addr condDestroyRuns)
+      try:
+        if early:
+          returnInt32(a)
+        result = Int32GetDatum(b)
+      finally:
+        inc condFinallyRuns
+
+    check DatumGetInt32(condReturnOrFallthrough(true, 11'i32, 22'i32)) == 11'i32
+    check DatumGetInt32(condReturnOrFallthrough(false, 11'i32, 22'i32)) == 22'i32
+    check condFinallyRuns == 2
+    check condDestroyRuns == 2

@@ -164,23 +164,42 @@ template returnNull*() =
     return Datum(0)
 
 
-template returnInt32*(value: typed) = {.emit: ["""PG_RETURN_INT32(""", value, ");"].}
+template returnInt32*(value: typed) =
+  return Int32GetDatum(int32(value))
 
-template returnInt16*(value: typed) = {.emit: ["""PG_RETURN_INT16(""", value, ");"].}
+template returnInt16*(value: typed) =
+  return Int16GetDatum(int16(value))
 
-template returnUInt32*(value: typed) = {.emit: ["""PG_RETURN_UINT32(""", value, ");"].}
+template returnUInt32*(value: typed) =
+  return UInt32GetDatum(uint32(value))
 
-template returnUInt16*(value: typed) = {.emit: ["""PG_RETURN_UINT16(""", value, ");"].}
+template returnUInt16*(value: typed) =
+  return UInt16GetDatum(uint16(value))
 
-template returnBool*(value: typed) = {.emit: ["""PG_RETURN_BOOL(""", value, ");"].}
+template returnBool*(value: typed) =
+  return BoolGetDatum(bool(value))
 
-template returnFloat4*(value: typed) = {.emit: ["""PG_RETURN_FLOAT4(""", value, ");"].}
+template returnFloat4*(value: typed) =
+  return Float4GetDatum(float32(value))
 
-template returnFloat8*(value: typed) = {.emit: ["""PG_RETURN_FLOAT8(""", value, ");"].}
+template returnFloat8*(value: typed) =
+  return Float8GetDatum(float64(value))
 
-template returnVarchar*(value: typed) = {.emit: ["""PG_RETURN_VARCHAR_P(""", value, ");"].}
+template returnVarchar*(value: typed) =
+  when value is Pointer or value is pointer or value is ptr or value is typeof(nil):
+    return PointerGetDatum(cast[Pointer](value))
+  else:
+    {.error: "returnVarchar expects a varlena pointer (Pointer, ptr Text, or pointer)".}
 
-template returnCString*(value: typed) = {.emit: ["""PG_RETURN_CSTRING(""", value, ");"].}
+template returnCString*(value: typed) =
+  when value is string:
+    block:
+      let pgxStr = value
+      return CStringGetDatum(pstrdup(cstring(pgxStr)))
+  elif value is cstring or value is typeof(nil):
+    return CStringGetDatum(value)
+  else:
+    return CStringGetDatum(cstring(value))
 
 
 proc DirectFunctionCall1*(fn: PGType, arg1: Datum): Datum {.importc.}
@@ -239,13 +258,29 @@ proc MemoryContextRegisterResetCallback*(context: pointer, cb: ptr MemoryContext
 {.pop.}
 
 template SRF_RETURN_NEXT*(funcctx: typed, resultDatum: typed) =
-  {.emit: ["SRF_RETURN_NEXT(", funcctx, ", ", resultDatum, ");"].}
+  ## Advances the SRF call counter, marks `ExprMultipleResult`, and returns via Nim's
+  ## `return` so `popFrame()`, ARC `=destroy`, and enclosing `finally:` blocks run.
+  block:
+    let pgxSrfCtx = funcctx
+    let pgxSrfRes: Datum = resultDatum
+    {.emit: [pgxSrfCtx, "->call_cntr++; ((ReturnSetInfo *) fcinfo->resultinfo)->isDone = ExprMultipleResult;"].}
+    return pgxSrfRes
 
 template SRF_RETURN_NEXT_NULL*(funcctx: typed) =
-  {.emit: ["SRF_RETURN_NEXT_NULL(", funcctx, ");"].}
+  ## Advances the SRF call counter, marks `ExprMultipleResult` + SQL NULL, and returns via Nim's
+  ## `return` so `popFrame()`, ARC `=destroy`, and enclosing `finally:` blocks run.
+  block:
+    let pgxSrfCtx = funcctx
+    {.emit: [pgxSrfCtx, "->call_cntr++; ((ReturnSetInfo *) fcinfo->resultinfo)->isDone = ExprMultipleResult; fcinfo->isnull = true;"].}
+    return Datum(0)
 
 template SRF_RETURN_DONE*(funcctx: typed) =
-  {.emit: ["SRF_RETURN_DONE(", funcctx, ");"].}
+  ## Ends multi-call SRF execution, marks `ExprEndResult` + SQL NULL, and returns via Nim's
+  ## `return` so `popFrame()`, ARC `=destroy`, and enclosing `finally:` blocks run.
+  block:
+    let pgxSrfCtx = funcctx
+    {.emit: ["end_MultiFuncCall(fcinfo, ", pgxSrfCtx, "); ((ReturnSetInfo *) fcinfo->resultinfo)->isDone = ExprEndResult; fcinfo->isnull = true;"].}
+    return Datum(0)
 
 {.push header: "common/fe_memutils.h".}
 proc pfree*(data: pointer) {.importc, noconv, cdecl, noSideEffect, gcsafe.}

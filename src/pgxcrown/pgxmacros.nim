@@ -234,14 +234,44 @@ proc ReplyLiteralsWithPgxTypes(dt: NimNode): string =
   of nnkFloat64Lit: "Float8"
   else: ""
 
+proc isLegacyReturnCall(node: NimNode): bool {.compileTime.} =
+  ## Recognizes legacy PostgreSQL return templates (`returnNull`, `returnInt32`, ...,
+  ## `SRF_RETURN_*`) so `hasReturn` and `isStatement` treat them as terminal returns.
+  if node.kind notin {nnkCall, nnkCommand} or node.len == 0:
+    return false
+  let callee =
+    if node[0].kind == nnkDotExpr and node[0].len >= 2: node[0][1]
+    else: node[0]
+  if callee.kind notin {nnkIdent, nnkSym}:
+    return false
+  let norm = callee.strVal.replace("_", "").toLowerAscii()
+  norm in [
+    "returnnull",
+    "returnint32", "returnint16", "returnuint32", "returnuint16",
+    "returnbool", "returnfloat4", "returnfloat8",
+    "returnvarchar", "returncstring",
+    "srfreturnnext", "srfreturnnextnull", "srfreturndone"
+  ]
+
 proc hasReturn(node: NimNode): bool =
   case node.kind
   of nnkReturnStmt, nnkRaiseStmt:
     return true
+  of nnkCall, nnkCommand:
+    return isLegacyReturnCall(node)
   of nnkStmtList, nnkStmtListExpr, nnkBlockStmt:
     if node.len > 0:
       return hasReturn(node[^1])
     return false
+  of nnkTryStmt:
+    if node.len == 0 or not hasReturn(node[0]):
+      return false
+    for i in 1 ..< node.len:
+      let branch = node[i]
+      if branch.kind == nnkExceptBranch:
+        if branch.len == 0 or not hasReturn(branch[^1]):
+          return false
+    return true
   of nnkIfStmt, nnkIfExpr:
     var hasElse = false
     for branch in node:
@@ -1637,8 +1667,10 @@ proc isStatement(n: NimNode): bool =
         if hasReturn(body) or isStatement(lastNode):
           return true
     false
-  of nnkCall, nnkInfix:
-    if n.len > 0 and n[0].kind == nnkIdent and n[0].repr.toLowerAscii in [
+  of nnkCall, nnkCommand, nnkInfix:
+    if isLegacyReturnCall(n):
+      true
+    elif n.kind in {nnkCall, nnkInfix} and n.len > 0 and n[0].kind == nnkIdent and n[0].repr.toLowerAscii in [
       "[]=", "add", "del", "delete", "insert", "inc", "dec",
       "withlock", "withspinlock", "withmemorycontext", "withtopmemorycontext",
       "withsubcontext", "withwaiteventset", "report", "spi_init",
