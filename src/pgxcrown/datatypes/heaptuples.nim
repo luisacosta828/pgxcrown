@@ -2,38 +2,20 @@ import datum
 import ../private/pg_abi
 from basic import NameData, OidOutputFunctionCall, PointerGetDatum,
     DatumGetPointer, Pointer,
-  Int8GetDatum, Int32GetDatum, Int64GetDatum, Int16GetDatum, UInt8GetDatum,
-  UInt16GetDatum, UInt64GetDatum, Float4GetDatum, Float8GetDatum, BoolGetDatum,
-  CharGetDatum, ObjectIdGetDatum, CStringGetTextDatum, TextDatumGetCString,
-  DatumToInt32, DatumToInt, DatumToInt64,
-  DatumGetFloat8, DatumGetChar, DatumGetObjectId, DatumToCString,
-  DatumGetInt32, DatumGetInt64, DatumGetInt16, DatumGetUInt64, DatumGetUInt16,
-  DatumGetUInt8, DatumGetFloat4, DatumGetBool
+  ObjectIdGetDatum, CStringGetTextDatum, TextDatumGetCString,
+  DatumGetFloat4, DatumGetFloat8, DatumGetChar, DatumGetObjectId,
+  DatumGetInt16, DatumGetInt32, DatumGetInt64
+import codec
+from strings import PgText
+from bytea import PgBytea
+from uuid import PgUuid
+from temporal import PgDate, PgTimestamp, PgTimestampTz, PgInterval
+from numeric import PgNumeric
 
-from jsonb import JsonNodeToDatum, DatumToJsonNode
-from strings import PgText, getPgText, returnPgText
-from bytea import PgBytea, getPgBytea, returnPgBytea
-from uuid import PgUuid, getPgUuid, returnPgUuid
-from temporal import PgDate, PgTimestamp, PgTimestampTz, PgInterval,
-  getPgDate, returnPgDate, getPgTimestamp, returnPgTimestamp,
-  getPgTimestampTz, returnPgTimestampTz, getPgInterval, returnPgInterval
-from numeric import PgNumeric, getPgNumeric, returnPgNumeric
-
-import std/[options, json, strutils, typetraits]
+import std/[options, json, typetraits]
 
 export pgxDirectCall0, pgxDirectCallN
-
-{.push header: "utils/array.h".}
-proc htup_DatumGetArrayTypeP(x: Datum): pointer {.importc: "DatumGetArrayTypeP".}
-proc htup_deconstruct_array(
-  arr: pointer, elmtype: Oid, elmlen: cint, elmbyval: bool, elmalign: cchar,
-  elemsp: ptr ptr Datum, nullsp: ptr ptr bool, nelemsp: ptr cint
-) {.importc: "deconstruct_array".}
-proc htup_construct_array(
-  elems: ptr Datum, nelems: cint, elmtype: Oid, elmlen: cint, elmbyval: bool,
-      elmalign: cchar
-): pointer {.importc: "construct_array".}
-{.pop.}
+export sqlTypeNameFor, oidToEnum, enumToDatum
 
 {.push header: "access/htup_details.h".}
 type
@@ -115,42 +97,13 @@ proc getHeapTupleHeader*(value: cuint): HeapTupleHeader {.importc: "PG_GETARG_HE
 proc DatumGetHeapTupleHeader*(d: Datum): HeapTupleHeader {.importc: "DatumGetHeapTupleHeader".}
 {.pop.}
 
-proc sqlTypeNameFor*[T](): string {.inline, noSideEffect, tags: [].} =
-  ## Returns the unqualified Nim type name matching SQL `CREATE TYPE` declarations.
-  let raw = typetraits.name(T)
-  if "." in raw: raw.split('.')[^1] else: raw
-
-proc oidToEnum*[E: enum](oid: Oid): E {.noSideEffect, raises: [ValueError], tags: [].} =
-  ## Converts a PostgreSQL `pg_enum.oid` Datum value to its corresponding Nim enum value.
-  if oid == 0.Oid:
-    return default(E)
-  {.cast(noSideEffect).}:
-    {.cast(tags: []).}:
-      let cs = pgx_enum_oid_to_label(oid)
-      if cs == nil:
-        raise newException(ValueError, "Unknown PostgreSQL enum OID " & $uint32(oid) & " for enum " & sqlTypeNameFor[E]())
-      let label = $cs
-      pfree(cast[pointer](cs))
-      parseEnum[E](label)
-
-proc enumToDatum*[E: enum](val: E): Datum {.noSideEffect, raises: [ValueError], tags: [].} =
-  ## Resolves a Nim enum value to its PostgreSQL `pg_enum.oid` Datum via catalog lookup.
-  {.cast(noSideEffect).}:
-    {.cast(tags: []).}:
-      let tname = sqlTypeNameFor[E]()
-      let label = $val
-      let oid = pgx_enum_label_to_oid(cstring(tname), cstring(label))
-      if oid == 0.Oid:
-        raise newException(ValueError, "PostgreSQL enum type/value not found for " & tname & "." & label)
-      ObjectIdGetDatum(oid)
-
 proc get_tuple_attr*[T](element: HeapTupleHeader, row: TupleDesc,
     idx: cint): T =
   var isNull: bool
   if not row.isNil and not element.isNil:
-    var attr = GetAttributeByNum(element, idx, isNull)
+    let attr = GetAttributeByNum(element, idx, isNull)
     if not isNull:
-      result = attr
+      result = fromDatum[T](attr)
     else:
       result = default(T)
 
@@ -217,75 +170,15 @@ proc getTupleAttrOid(tupDesc: TupleDesc, idx: cint): Oid {.inline, noSideEffect,
   if attr == nil: return 0.Oid
   attr.atttypid
 
-proc arrayLayoutForElem[ElemT](): tuple[oid: Oid, len: cint, byVal: bool, align: cchar] =
-  when ElemT is int32 or ElemT is cint: (INT4OID, 4'i32, true, 'i'.cchar)
-  elif ElemT is int64 or ElemT is clonglong or ElemT is int: (INT8OID, 8'i32, true, 'd'.cchar)
-  elif ElemT is int16 or ElemT is cshort or ElemT is uint16: (INT2OID, 2'i32, true, 's'.cchar)
-  elif ElemT is uint64 or ElemT is uint: (INT8OID, 8'i32, true, 'd'.cchar)
-  elif ElemT is uint32 or ElemT is cuint: (OIDOID, 4'i32, true, 'i'.cchar)
-  elif ElemT is float64 or ElemT is float or ElemT is cdouble: (FLOAT8OID, 8'i32, true, 'd'.cchar)
-  elif ElemT is float32 or ElemT is cfloat: (FLOAT4OID, 4'i32, true, 'i'.cchar)
-  elif ElemT is bool: (BOOLOID, 1'i32, true, 'c'.cchar)
-  elif ElemT is PgBytea: (BYTEAOID, -1'i32, false, 'i'.cchar)
-  elif ElemT is PgUuid: (UUIDOID, 16'i32, false, 'c'.cchar)
-  elif ElemT is PgDate: (DATEOID, 4'i32, true, 'i'.cchar)
-  elif ElemT is PgTimestamp: (TIMESTAMPOID, 8'i32, true, 'd'.cchar)
-  elif ElemT is PgTimestampTz: (TIMESTAMPTZOID, 8'i32, true, 'd'.cchar)
-  elif ElemT is PgInterval: (INTERVALOID, 16'i32, false, 'd'.cchar)
-  elif ElemT is PgNumeric: (NUMERICOID, -1'i32, false, 'i'.cchar)
-  elif ElemT is JsonNode: (JSONBOID, -1'i32, false, 'i'.cchar)
-  elif ElemT is enum: (pgx_lookup_type_oid(cstring(sqlTypeNameFor[ElemT]())), 4'i32, true, 'i'.cchar)
-  else: (TEXTOID, -1'i32, false, 'i'.cchar)
-
-proc unpackDatumToElem[ElemT](d: Datum): ElemT =
-  when ElemT is int32 or ElemT is cint: ElemT(DatumGetInt32(d))
-  elif ElemT is int64 or ElemT is clonglong or ElemT is int: ElemT(DatumGetInt64(d))
-  elif ElemT is int16 or ElemT is cshort: ElemT(DatumGetInt16(d))
-  elif ElemT is uint16: uint16(DatumGetUInt16(d))
-  elif ElemT is uint64 or ElemT is uint: ElemT(DatumGetUInt64(d))
-  elif ElemT is uint32 or ElemT is cuint: ElemT(DatumGetObjectId(d))
-  elif ElemT is float64 or ElemT is float or ElemT is cdouble: ElemT(DatumGetFloat8(d))
-  elif ElemT is float32 or ElemT is cfloat: ElemT(DatumGetFloat4(d))
-  elif ElemT is bool: DatumGetBool(d)
-  elif ElemT is PgBytea: getPgBytea(d)
-  elif ElemT is PgUuid: getPgUuid(d)
-  elif ElemT is PgDate: getPgDate(d)
-  elif ElemT is PgTimestamp: getPgTimestamp(d)
-  elif ElemT is PgTimestampTz: getPgTimestampTz(d)
-  elif ElemT is PgInterval: getPgInterval(d)
-  elif ElemT is PgNumeric: getPgNumeric(d)
-  elif ElemT is JsonNode: DatumToJsonNode(d)
-  elif ElemT is enum: oidToEnum[ElemT](DatumGetObjectId(d))
-  elif ElemT is PgText: getPgText(d)
-  elif ElemT is distinct: ElemT(unpackDatumToElem[distinctBase(ElemT)](d))
-  else:
-    let elemCs = TextDatumGetCString(d)
-    if elemCs != nil:
-      let s = $elemCs
-      pfree(elemCs)
-      s
-    else:
-      ""
-
 proc extractField*[FieldT](th: HeapTupleHeader, tupDesc: TupleDesc, idx: cint,
     rawDatum: Datum): FieldT {.tags: [].} =
   {.cast(noSideEffect).}:
     {.cast(tags: []).}:
-      when FieldT is bool: DatumGetBool(rawDatum)
-      elif FieldT is int8: int8(DatumGetChar(rawDatum))
-      elif FieldT is uint8: DatumGetUInt8(rawDatum)
-      elif FieldT is int16 or FieldT is cshort: FieldT(DatumGetInt16(rawDatum))
-      elif FieldT is uint16: DatumGetUInt16(rawDatum)
-      elif FieldT is int32 or FieldT is cint: FieldT(DatumGetInt32(rawDatum))
-      elif FieldT is int:
+      when FieldT is int:
         let colOid = getTupleAttrOid(tupDesc, idx)
         if colOid == INT4OID: int(DatumGetInt32(rawDatum))
         elif colOid == INT2OID: int(DatumGetInt16(rawDatum))
         else: int(DatumGetInt64(rawDatum))
-      elif FieldT is int64 or FieldT is clonglong: FieldT(DatumGetInt64(rawDatum))
-      elif FieldT is uint64 or FieldT is uint: FieldT(DatumGetUInt64(rawDatum))
-      elif FieldT is uint32 or FieldT is cuint: FieldT(DatumGetObjectId(rawDatum))
-      elif FieldT is float32 or FieldT is cfloat: FieldT(DatumGetFloat4(rawDatum))
       elif FieldT is float64 or FieldT is cdouble:
         let colOid = getTupleAttrOid(tupDesc, idx)
         if colOid == FLOAT4OID: FieldT(DatumGetFloat4(rawDatum))
@@ -294,32 +187,11 @@ proc extractField*[FieldT](th: HeapTupleHeader, tupDesc: TupleDesc, idx: cint,
         FieldT(extractField[distinctBase(FieldT)](th, tupDesc, idx, rawDatum))
       elif FieldT is string:
         getTupleStringAttr(th, tupDesc, idx)
-      elif FieldT is PgText:
-        if rawDatum == Datum(0): default(FieldT) else: getPgText(rawDatum)
-      elif FieldT is PgBytea:
-        if rawDatum == Datum(0): default(FieldT) else: getPgBytea(rawDatum)
-      elif FieldT is PgUuid:
-        if rawDatum == Datum(0): default(FieldT) else: getPgUuid(rawDatum)
-      elif FieldT is PgDate:
-        getPgDate(rawDatum)
-      elif FieldT is PgTimestamp:
-        getPgTimestamp(rawDatum)
-      elif FieldT is PgTimestampTz:
-        getPgTimestampTz(rawDatum)
-      elif FieldT is PgInterval:
-        if rawDatum == Datum(0): default(FieldT) else: getPgInterval(rawDatum)
-      elif FieldT is PgNumeric:
-        if rawDatum == Datum(0): default(FieldT) else: getPgNumeric(rawDatum)
       elif FieldT is cstring:
         {.error: "Raw 'cstring' fields in composite objects are unsafe (no memory ownership). Use 'string' (ORC-managed) or 'PgText' (zero-copy) instead.".}
-      elif FieldT is char:
-        DatumGetChar(rawDatum)
-      elif FieldT is JsonNode:
-        if rawDatum == Datum(0): newJNull()
-        else: DatumToJsonNode(rawDatum)
       elif FieldT is enum:
         let colOid = getTupleAttrOid(tupDesc, idx)
-        if colOid == 25.Oid:
+        if colOid == TEXTOID:
           let cs = getTupleStringAttr(th, tupDesc, idx)
           if cs.len > 0:
             try: parseEnum[FieldT](cs)
@@ -334,24 +206,33 @@ proc extractField*[FieldT](th: HeapTupleHeader, tupDesc: TupleDesc, idx: cint,
           result = @[]
         else:
           type ElemT = typeof(default(FieldT)[0])
-          let arrPtr = htup_DatumGetArrayTypeP(rawDatum)
+          let arrPtr = pg_abi.DatumGetArrayTypeP(rawDatum)
           if arrPtr != nil:
             var elemsPtr: ptr Datum
             var nullsPtr: ptr bool
             var nElems: cint
-            let layout = arrayLayoutForElem[ElemT]()
-            htup_deconstruct_array(arrPtr, layout.oid, layout.len, layout.byVal, layout.align,
+            let meta = pgElemMeta[ElemT]()
+            pg_abi.deconstruct_array(arrPtr, meta.oid, meta.len, meta.byVal, meta.align,
                 addr elemsPtr, addr nullsPtr, addr nElems)
             let elemArr = cast[ptr UncheckedArray[Datum]](elemsPtr)
             let nullArr = cast[ptr UncheckedArray[bool]](nullsPtr)
             result = newSeq[ElemT](nElems)
             for k in 0 ..< nElems:
               if nullArr == nil or not nullArr[k]:
-                result[k] = unpackDatumToElem[ElemT](elemArr[k])
+                result[k] = fromDatum[ElemT](elemArr[k])
             if elemsPtr != nil: pfree(elemsPtr)
             if nullsPtr != nil: pfree(nullsPtr)
           else:
             result = @[]
+      elif FieldT is bool or FieldT is int8 or FieldT is uint8 or
+           FieldT is int16 or FieldT is cshort or FieldT is uint16 or
+           FieldT is int32 or FieldT is cint or FieldT is int64 or FieldT is clonglong or
+           FieldT is uint64 or FieldT is uint or FieldT is uint32 or FieldT is cuint or
+           FieldT is float32 or FieldT is cfloat or FieldT is char or FieldT is cchar or
+           FieldT is PgText or FieldT is PgBytea or FieldT is PgUuid or
+           FieldT is PgDate or FieldT is PgTimestamp or FieldT is PgTimestampTz or
+           FieldT is PgInterval or FieldT is PgNumeric or FieldT is JsonNode:
+        fromDatum[FieldT](rawDatum)
       else:
         getTupleStringAttr(th, tupDesc, idx)
 
@@ -398,72 +279,16 @@ proc packScalarDatum*[FieldT](val: FieldT, needFree: var bool): Datum {.tags: []
   ## reporting whether `palloc`'d memory can be safely freed immediately after `heap_form_tuple`.
   {.cast(noSideEffect).}:
     {.cast(tags: []).}:
-      needFree = false
-      when FieldT is bool:
-        BoolGetDatum(val)
-      elif FieldT is int8:
-        Int8GetDatum(val)
-      elif FieldT is uint8:
-        UInt8GetDatum(val)
-      elif FieldT is int16 or FieldT is cshort:
-        Int16GetDatum(int16(val))
-      elif FieldT is uint16:
-        UInt16GetDatum(val)
-      elif FieldT is int32 or FieldT is cint:
-        Int32GetDatum(int32(val))
-      elif FieldT is int64 or FieldT is clonglong or FieldT is int:
-        Int64GetDatum(int64(val))
-      elif FieldT is uint64 or FieldT is uint:
-        UInt64GetDatum(uint64(val))
-      elif FieldT is uint32 or FieldT is cuint:
-        ObjectIdGetDatum(Oid(val))
-      elif FieldT is float32 or FieldT is cfloat:
-        Float4GetDatum(float32(val))
-      elif FieldT is float64 or FieldT is cdouble:
-        Float8GetDatum(float64(val))
-      elif FieldT is char:
-        CharGetDatum(cchar(val))
-      elif FieldT is string:
-        needFree = true
-        CStringGetTextDatum(cstring(val))
-      elif FieldT is cstring:
-        needFree = true
-        CStringGetTextDatum(val)
-      elif FieldT is PgText:
-        needFree = true
-        returnPgText(val)
-      elif FieldT is PgBytea:
-        needFree = true
-        returnPgBytea(val)
-      elif FieldT is PgUuid:
-        needFree = true
-        returnPgUuid(val)
-      elif FieldT is PgDate:
-        returnPgDate(val)
-      elif FieldT is PgTimestamp:
-        returnPgTimestamp(val)
-      elif FieldT is PgTimestampTz:
-        returnPgTimestampTz(val)
-      elif FieldT is PgInterval:
-        needFree = true
-        returnPgInterval(val)
-      elif FieldT is PgNumeric:
-        returnPgNumeric(val)
-      elif FieldT is JsonNode:
-        needFree = true
-        JsonNodeToDatum(val)
-      elif FieldT is enum:
-        enumToDatum(val)
-      elif FieldT is distinct:
-        packScalarDatum(distinctBase(FieldT)(val), needFree)
+      when compiles(toDatum(val)):
+        toDatumTracked(val, needFree)
       else:
         needFree = true
         CStringGetTextDatum(cstring($val))
 
 proc htupPackSeq*[E](s: seq[E]): Datum =
-  let layout = arrayLayoutForElem[E]()
+  let meta = pgElemMeta[E]()
   if s.len == 0:
-    let arrPtr = htup_construct_array(nil, 0'i32, layout.oid, layout.len, layout.byVal, layout.align)
+    let arrPtr = pg_abi.construct_array(nil, 0'i32, meta.oid, meta.len, meta.byVal, meta.align)
     return PointerGetDatum(cast[Pointer](arrPtr))
 
   let elemsBuf = cast[ptr UncheckedArray[Datum]](pg_abi.palloc(cuint(s.len * sizeof(Datum))))
@@ -473,8 +298,8 @@ proc htupPackSeq*[E](s: seq[E]): Datum =
     elemsBuf[i] = packScalarDatum(s[i], itemFree)
     if itemFree:
       needFreeElem = true
-  let arrPtr = htup_construct_array(cast[ptr Datum](elemsBuf), s.len.cint,
-      layout.oid, layout.len, layout.byVal, layout.align)
+  let arrPtr = pg_abi.construct_array(cast[ptr Datum](elemsBuf), s.len.cint,
+      meta.oid, meta.len, meta.byVal, meta.align)
   if needFreeElem:
     for i in 0 ..< s.len:
       if elemsBuf[i] != Datum(0):
@@ -482,51 +307,8 @@ proc htupPackSeq*[E](s: seq[E]): Datum =
   pfree(elemsBuf)
   PointerGetDatum(cast[Pointer](arrPtr))
 
-proc scalarTypeToPgOid[T](): Oid =
-  when T is bool: BOOLOID
-  elif T is int8 or T is uint8 or T is char: CHAROID
-  elif T is int16 or T is cshort or T is uint16: INT2OID
-  elif T is int32 or T is cint: INT4OID
-  elif T is int64 or T is clonglong or T is int or T is uint64 or T is uint: INT8OID
-  elif T is uint32 or T is cuint: OIDOID
-  elif T is float32 or T is cfloat: FLOAT4OID
-  elif T is float64 or T is float or T is cdouble: FLOAT8OID
-  elif T is string or T is cstring or T is PgText: TEXTOID
-  elif T is PgBytea: BYTEAOID
-  elif T is PgUuid: UUIDOID
-  elif T is PgDate: DATEOID
-  elif T is PgTimestamp: TIMESTAMPOID
-  elif T is PgTimestampTz: TIMESTAMPTZOID
-  elif T is PgInterval: INTERVALOID
-  elif T is PgNumeric: NUMERICOID
-  elif T is JsonNode: JSONBOID
-  elif T is enum:
-    let enumOid = pgx_lookup_type_oid(cstring(sqlTypeNameFor[T]()))
-    if enumOid != 0.Oid: enumOid else: TEXTOID
-  elif T is distinct:
-    scalarTypeToPgOid[distinctBase(T)]()
-  elif T is seq:
-    type ElemT = typeof(default(T)[0])
-    when ElemT is bool: BOOLARRAYOID
-    elif ElemT is int16 or ElemT is cshort or ElemT is uint16: INT2ARRAYOID
-    elif ElemT is int32 or ElemT is cint: INT4ARRAYOID
-    elif ElemT is int64 or ElemT is clonglong or ElemT is int or ElemT is uint64 or ElemT is uint: INT8ARRAYOID
-    elif ElemT is float32 or ElemT is cfloat: FLOAT4ARRAYOID
-    elif ElemT is float64 or ElemT is float or ElemT is cdouble: FLOAT8ARRAYOID
-    elif ElemT is PgBytea: BYTEAARRAYOID
-    elif ElemT is PgDate: DATEARRAYOID
-    elif ElemT is PgTimestamp: TIMESTAMPARRAYOID
-    elif ElemT is PgTimestampTz: TIMESTAMPTZARRAYOID
-    elif ElemT is PgInterval: INTERVALARRAYOID
-    elif ElemT is PgNumeric: NUMERICARRAYOID
-    elif ElemT is PgUuid: UUIDARRAYOID
-    elif ElemT is JsonNode: JSONBARRAYOID
-    elif ElemT is enum:
-      let elemOid = pgx_lookup_type_oid(cstring(sqlTypeNameFor[ElemT]()))
-      let arrOid = pgx_get_array_type_oid(elemOid)
-      if arrOid != 0.Oid: arrOid else: RECORDARRAYOID
-    else: TEXTARRAYOID
-  else: TEXTOID
+proc scalarTypeToPgOid[T](): Oid {.inline.} =
+  pgOid[T]()
 
 proc fieldExpectedPgOid[F](): Oid {.inline.} =
   when F is Option:
@@ -679,12 +461,12 @@ proc packObjectSeq*[T: object | tuple](s: seq[T]): Datum {.tags: [].} =
       if elemOid == 0.Oid:
         elemOid = 2249.Oid # RECORDOID
       if s.len == 0:
-        let arrPtr = htup_construct_array(nil, 0'i32, elemOid, -1'i32, false, 'd'.cchar)
+        let arrPtr = pg_abi.construct_array(nil, 0'i32, elemOid, -1'i32, false, 'd'.cchar)
         return PointerGetDatum(cast[Pointer](arrPtr))
       let elemsBuf = cast[ptr UncheckedArray[Datum]](pg_abi.palloc(cuint(s.len * sizeof(Datum))))
       for i in 0 ..< s.len:
         elemsBuf[i] = objectToDatum(s[i])
-      let arrPtr = htup_construct_array(cast[ptr Datum](elemsBuf), s.len.cint,
+      let arrPtr = pg_abi.construct_array(cast[ptr Datum](elemsBuf), s.len.cint,
           elemOid, -1'i32, false, 'd'.cchar)
       pfree(elemsBuf)
       return PointerGetDatum(cast[Pointer](arrPtr))

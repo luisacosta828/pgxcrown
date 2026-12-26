@@ -2,6 +2,7 @@ import pgxcrown/compiler
 import pgxcrown/pragmas
 import pgxcrown/datatypes/datum
 import pgxcrown/datatypes/basic
+import pgxcrown/datatypes/codec
 import pgxcrown/datatypes/heaptuples
 import pgxcrown/datatypes/vector
 import pgxcrown/datatypes/arrays
@@ -11,6 +12,7 @@ import pgxcrown/datatypes/bytea
 import pgxcrown/datatypes/uuid
 import pgxcrown/datatypes/temporal
 import pgxcrown/datatypes/numeric
+import pgxcrown/datatypes/converters
 include pgxcrown/pgxmacros
 import pgxcrown/reports/reports
 import pgxcrown/query_builder
@@ -77,10 +79,10 @@ template ActivateHooks*() =
   proc pgxHookPostNimInit() {.importc: "pgx_hook_post_nim_init", nodecl.}
   pgxHookPostNimInit()
 
-proc toParam*(v: PgText): QueryParam {.inline.} = toParam(toString(v))
+proc toParam*(v: PgText): QueryParam {.inline.} = toQueryParamEx(v)
 proc toColumnExpr*(v: PgText): ColumnExpr {.inline.} =
-  ColumnExpr(expr: quoteLiteral(toString(v)), alias: "")
-converter toQueryParam*(v: PgText): QueryParam = toParam(toString(v))
+  ColumnExpr(expr: quoteLiteral(toOwned(v)), alias: "")
+converter toQueryParam*(v: PgText): QueryParam = toParam(v)
 proc desc*(d: Datum): string {.error: "Raw PostgreSQL Datum cannot be used with .desc; pass a ColumnRef, SqlIdent, or column name string.".}
 proc asc*(d: Datum): string {.error: "Raw PostgreSQL Datum cannot be used with .asc; pass a ColumnRef, SqlIdent, or column name string.".}
 when (NimMajor, NimMinor) >= (2, 2):
@@ -93,22 +95,21 @@ when (NimMajor, NimMinor) >= (2, 2):
   {.pop.}
 proc Set*(step: UpdateStep or UpdateSetStep, col: ColumnRef, val: PgText): UpdateSetStep {.inline.} =
   Set(step, col, toParam(val))
-proc toParam*[T](v: PgVector[T]): QueryParam {.inline.} = toParam(@v)
+proc toParam*[T](v: PgVector[T]): QueryParam {.inline.} = toQueryParamEx(v)
 converter toQueryParam*[T](v: PgVector[T]): QueryParam = toParam(v)
-proc toParam*(v: PgBytea): QueryParam {.inline.} = toParam($v)
-converter toQueryParam*(v: PgBytea): QueryParam = toParam($v)
-proc toParam*(v: PgUuid): QueryParam {.inline.} = toParam($v)
-converter toQueryParam*(v: PgUuid): QueryParam = toParam($v)
-proc toParam*(v: PgDate): QueryParam {.inline.} = toParam($v)
-converter toQueryParam*(v: PgDate): QueryParam = toParam($v)
-proc toParam*(v: PgTimestamp): QueryParam {.inline.} = toParam($v)
-converter toQueryParam*(v: PgTimestamp): QueryParam = toParam($v)
-proc toParam*(v: PgTimestampTz): QueryParam {.inline.} = toParam($v)
-converter toQueryParam*(v: PgTimestampTz): QueryParam = toParam($v)
-proc toParam*(v: PgInterval): QueryParam {.inline.} = toParam($v)
-converter toQueryParam*(v: PgInterval): QueryParam = toParam($v)
-proc toParam*(v: PgNumeric): QueryParam {.inline.} =
-  QueryParam(kind: pkRaw, rawVal: quoteLiteral($v) & "::numeric")
+proc toParam*(v: PgBytea): QueryParam {.inline.} = toQueryParamEx(v)
+converter toQueryParam*(v: PgBytea): QueryParam = toParam(v)
+proc toParam*(v: PgUuid): QueryParam {.inline.} = toQueryParamEx(v)
+converter toQueryParam*(v: PgUuid): QueryParam = toParam(v)
+proc toParam*(v: PgDate): QueryParam {.inline.} = toQueryParamEx(v)
+converter toQueryParam*(v: PgDate): QueryParam = toParam(v)
+proc toParam*(v: PgTimestamp): QueryParam {.inline.} = toQueryParamEx(v)
+converter toQueryParam*(v: PgTimestamp): QueryParam = toParam(v)
+proc toParam*(v: PgTimestampTz): QueryParam {.inline.} = toQueryParamEx(v)
+converter toQueryParam*(v: PgTimestampTz): QueryParam = toParam(v)
+proc toParam*(v: PgInterval): QueryParam {.inline.} = toQueryParamEx(v)
+converter toQueryParam*(v: PgInterval): QueryParam = toParam(v)
+proc toParam*(v: PgNumeric): QueryParam {.inline.} = toQueryParamEx(v)
 converter toQueryParam*(v: PgNumeric): QueryParam = toParam(v)
 
 
@@ -116,6 +117,8 @@ export compiler
 export pragmas
 export datum
 export basic
+export codec
+export converters
 export reports
 export heaptuples
 export vector

@@ -88,22 +88,18 @@ template toOpenArray*(t: PgText, first, last: int): untyped =
 template toOpenArray*(t: PgText): untyped =
   toOpenArray(pgxTextReadPtr(t), 0, t.len - 1)
 
-converter toString*(t: PgText): string {.noSideEffect, tags: [].} =
+proc toOwned*(t: PgText): string {.noSideEffect, tags: [].} =
+  ## Copies the viewed bytes into an owned, ORC/ARC-managed Nim `string`.
   if t.len <= 0 or t.dataPtr == nil:
     return ""
   result = newString(t.len)
   copyMem(addr result[0], t.dataPtr, t.len)
 
-converter optPgTextToOptString*(o: Option[PgText]): Option[string] {.inline, noSideEffect, tags: [].} =
-  ## Converts `Option[PgText]` parameters into `Option[string]` for inter-UDF and return compatibility.
-  if o.isSome: some(toString(o.get))
-  else: none(string)
-
 proc `$`*(t: PgText): string {.inline.} =
-  toString(t)
+  toOwned(t)
 
 proc `%`*(t: PgText): JsonNode {.inline.} =
-  newJString(toString(t))
+  newJString(toOwned(t))
 
 proc `==`*(a, b: PgText): bool =
   if a.len != b.len: return false
@@ -221,11 +217,11 @@ proc toUpperAscii*(t: PgText): string =
     let c = t.dataPtr[i]
     result[i] = if c in 'a'..'z': chr(ord(c) - 32) else: c
 
-proc `&`*(a: PgText, b: string): string {.inline.} = toString(a) & b
-proc `&`*(a: string, b: PgText): string {.inline.} = a & toString(b)
-proc `&`*(a, b: PgText): string {.inline.} = toString(a) & toString(b)
-proc `&`*(a: PgText, b: char): string {.inline.} = toString(a) & b
-proc `&`*(a: char, b: PgText): string {.inline.} = a & toString(b)
+proc `&`*(a: PgText, b: string): string {.inline.} = toOwned(a) & b
+proc `&`*(a: string, b: PgText): string {.inline.} = a & toOwned(b)
+proc `&`*(a, b: PgText): string {.inline.} = toOwned(a) & toOwned(b)
+proc `&`*(a: PgText, b: char): string {.inline.} = toOwned(a) & b
+proc `&`*(a: char, b: PgText): string {.inline.} = a & toOwned(b)
 
 proc hash*(t: PgText): Hash =
   var h: Hash = 0

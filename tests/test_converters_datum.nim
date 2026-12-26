@@ -133,6 +133,7 @@ char *text_to_cstring(const text *t) {
 
 import ../src/pgxcrown/pragmas
 import ../src/pgxcrown/datatypes/basic
+import ../src/pgxcrown/datatypes/converters
 import ../src/pgxcrown/query_builder
 
 converter trapDatumToJsonNode(d: Datum): JsonNode =
@@ -900,3 +901,14 @@ suite "Pgxcrown - Distinct Datum & Concrete Basic Converters Suite":
     check "\"f\" REAL NOT NULL" in wideDdl
     check "\"g\" BIGINT[] NOT NULL" in wideDdl
     check "\"h\" INTEGER[] NOT NULL" in wideDdl
+
+  test "centralized converters module isolates legacy Datum converters":
+    let d32 = UInt32ToDatum(0x12345678'u32)
+    check DatumToUInt32(d32) == 0x12345678'u32
+    let p = DatumToPointer(PointerToDatum(nil))
+    check p == nil
+    let d64 = Int64GetDatum(99'i64)
+    check DatumGetInt64(d64) == 99'i64
+    let dViaConv: Datum = 42'i64
+    let backViaConv: int64 = dViaConv
+    check backViaConv == 42'i64

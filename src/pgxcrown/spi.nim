@@ -25,7 +25,7 @@ from datatypes/temporal import PgDate, PgTimestamp, PgTimestampTz, PgInterval,
   getPgDate, getPgTimestamp, getPgTimestampTz, getPgInterval,
   returnPgDate, returnPgTimestamp, returnPgTimestampTz, returnPgInterval
 from datatypes/numeric import PgNumeric, initPgNumericZero, pgNumeric, returnPgNumeric
-from datatypes/jsonb import DatumToJsonNode, JsonNodeToDatum
+from datatypes/jsonb import decodeJsonNode, encodeJsonNode
 from datatypes/datum import BOOLOID, BYTEAOID, CHAROID, NAMEOID, INT8OID,
   INT2OID, INT4OID, TEXTOID, OIDOID, JSONOID, FLOAT4OID, FLOAT8OID, UNKNOWNOID,
   BPCHAROID, VARCHAROID, DATEOID, TIMESTAMPOID, TIMESTAMPTZOID, INTERVALOID,
@@ -612,7 +612,7 @@ proc datumToNim*[T](d: Datum, typid: Oid, isnull: bool): T {.tags: [].} =
     elif T is JsonNode:
       {.cast(tags: []).}:
         if typid == JSONBOID:
-          DatumToJsonNode(d)
+          decodeJsonNode(d)
         elif isTextOrJsonOid(typid):
           let s = extractDirectText(d)
           if s.len == 0: newJNull() else: parseJson(s)
@@ -980,7 +980,7 @@ proc populateBoundParams(params: openArray[BoundParam],
         values[i] = Datum(0)
         nulls[i] = 'n'
       else:
-        values[i] = JsonNodeToDatum(p.jsonbVal)
+        values[i] = encodeJsonNode(p.jsonbVal)
         nulls[i] = ' '
     of bpBytea:
       argTypes[i] = BYTEAOID

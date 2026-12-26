@@ -513,6 +513,7 @@ converter toQueryParam*(e: SqlExpr): QueryParam = toParam(e)
 converter toQueryParam*[T](s: seq[T]): QueryParam = toParam(s)
 converter toQueryParam*[T](o: Option[T]): QueryParam = toParam(o)
 converter toQueryParam*[T: distinct](v: T): QueryParam =
+  mixin toParam
   when T is SqlIdent:
     {.error: "SqlIdent represents a SQL identifier, not a QueryParam literal value.".}
   elif isDatumOrContainsDatum[T]():
@@ -569,7 +570,7 @@ proc toQueryParamEx*[T](val: T): QueryParam =
   elif typetraits.name(T).startsWith("PgVector["):
     toQueryParamEx(@val)
   elif T is distinct:
-    toQueryParamEx(val.distinctBase)
+    toParam(val)
   elif T is seq:
     let bp = seqToBoundParam(val)
     QueryParam(hasBound: bp.ok, bound: bp.param, kind: pkRaw, rawVal: formatSqlValue(val))

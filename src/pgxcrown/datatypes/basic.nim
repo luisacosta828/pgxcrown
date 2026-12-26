@@ -270,54 +270,9 @@ proc enumOidToString*(oid: Oid): string =
   else:
     result = ""
 
-converter DatumToObjectId*(x: Datum): Oid = DatumGetObjectId(x)
 proc DatumToUInt32*(x: Datum): uint32 {.inline.} = DatumGetUInt32(x)
-converter DatumToInt64*(x: Datum): int64 = DatumGetInt64(x)
-converter DatumToInt32*(x: Datum): int32 = DatumGetInt32(x)
-converter DatumToInt*(x: Datum): int = int(DatumGetInt64(x))
-converter DatumToInt16*(x: Datum): int16 = DatumGetInt16(x)
-converter DatumToInt8*(x: Datum): int8 = DatumGetInt8(x)
-converter DatumToUInt64*(x: Datum): uint64 = DatumGetUInt64(x)
-converter DatumToUInt*(x: Datum): uint = uint(DatumGetUInt64(x))
-converter DatumToUInt16*(x: Datum): uint16 = DatumGetUInt16(x)
-converter DatumToUInt8*(x: Datum): uint8 = DatumGetUInt8(x)
-converter DatumToChar*(x: Datum): cchar = DatumGetChar(x)
-converter DatumToBool*(x: Datum): bool = DatumGetBool(x)
-converter DatumToFloat4*(x: Datum): float32 = DatumGetFloat4(x)
-converter DatumToFloat8*(x: Datum): float64 = DatumGetFloat8(x)
-converter DatumToCString*(x: Datum): cstring = DatumGetCString(x)
 proc DatumToPointer*(x: Datum): Pointer {.inline.} = DatumGetPointer(x)
-converter DatumToNimString*(x: Datum): string =
-  if x == Datum(0):
-    return ""
-  let cs = TextDatumGetCString(x)
-  if cs != nil:
-    result = $cs
-    pfree(cs)
-  else:
-    result = ""
-converter DatumToName*(x: Datum): Name = DatumGetName(x)
-
-converter ObjectIdToDatum*(value: Oid): Datum = ObjectIdGetDatum(value)
 proc UInt32ToDatum*(value: uint32): Datum {.inline.} = UInt32GetDatum(value)
-converter Int64ToDatum*(value: int64): Datum = Int64GetDatum(value)
-converter Int32ToDatum*(value: int32): Datum = Int32GetDatum(value)
-converter IntToDatum*(value: int): Datum = Int64GetDatum(int64(value))
-converter Int16ToDatum*(value: int16): Datum = Int16GetDatum(value)
-converter Int8ToDatum*(value: int8): Datum = Int8GetDatum(value)
-converter UInt64ToDatum*(value: uint64): Datum = UInt64GetDatum(value)
-converter UIntToDatum*(value: uint): Datum = UInt64GetDatum(uint64(value))
-converter UInt16ToDatum*(value: uint16): Datum = UInt16GetDatum(value)
-converter UInt8ToDatum*(value: uint8): Datum = UInt8GetDatum(value)
-converter CharToDatum*(value: cchar): Datum = CharGetDatum(value)
-converter BoolToDatum*(value: bool): Datum = BoolGetDatum(value)
-converter Float4ToDatum*(value: float32): Datum = Float4GetDatum(value)
-converter Float8ToDatum*(value: float64): Datum = Float8GetDatum(value)
-converter CStringToDatum*(value: cstring): Datum = CStringGetDatum(value)
 proc PointerToDatum*(value: Pointer): Datum {.inline.} = PointerGetDatum(value)
-converter NameToDatum*(value: Name): Datum = NameGetDatum(value)
-converter CstringToNimString*(value: cstring): string =
-  if value == nil: "" else: $value
-converter StringToDatum*(value: string): Datum = CStringGetTextDatum(cstring(value))
 
 

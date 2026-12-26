@@ -361,20 +361,23 @@ proc `$`*(j: JsonbView): string =
   return $j.toJsonNode()
 
 # -----------------------------------------------------------------------------
-# 4. Implicit Converters & Templates (scheduled for narrowing in Commit 4)
+# 4. Explicit Datum <-> JSONB Codecs & Templates
 # -----------------------------------------------------------------------------
-converter DatumToJsonbView*(d: Datum): JsonbView {.inline, noSideEffect, tags: [].} =
+proc decodeJsonbView*(d: Datum): JsonbView {.inline, noSideEffect, tags: [].} =
+  ## Wraps a raw PostgreSQL `jsonb` `Datum` in a zero-copy `JsonbView`.
   {.cast(noSideEffect).}:
     {.cast(tags: []).}:
       initJsonbView(d)
 
-converter DatumToJsonNode*(x: Datum): JsonNode {.tags: [].} =
+proc decodeJsonNode*(x: Datum): JsonNode {.noSideEffect, tags: [].} =
+  ## Decodes a raw PostgreSQL `jsonb` `Datum` into a mutable `std/json` `JsonNode`.
   {.cast(noSideEffect).}:
     {.cast(tags: []).}:
       if x == Datum(0): return newJNull()
       return initJsonbView(x).toJsonNode()
 
-converter JsonNodeToDatum*(j: JsonNode): Datum {.noSideEffect, tags: [].} =
+proc encodeJsonNode*(j: JsonNode): Datum {.noSideEffect, tags: [].} =
+  ## Encodes a `std/json` `JsonNode` into a newly allocated PostgreSQL `jsonb` `Datum`.
   {.cast(noSideEffect).}:
     {.cast(tags: []).}:
       if isNil(j) or j.kind == JNull:
@@ -384,15 +387,17 @@ converter JsonNodeToDatum*(j: JsonNode): Datum {.noSideEffect, tags: [].} =
       let csDatum = CStringGetDatum(cstring(jsonStr))
       return DirectFunctionCall1(jsonb_in, csDatum)
 
-converter JsonbViewToDatum*(j: JsonbView): Datum {.noSideEffect, tags: [].} =
+proc encodeJsonbView*(j: JsonbView): Datum {.noSideEffect, tags: [].} =
+  ## Returns the underlying `Datum` when `j` is backed by a backend datum, or encodes it otherwise.
   {.cast(noSideEffect).}:
     {.cast(tags: []).}:
       if j.rawDatum != Datum(0):
         return j.rawDatum
-      return JsonNodeToDatum(j.toJsonNode())
+      return encodeJsonNode(j.toJsonNode())
 
 proc getJsonNode*(datum: Datum): JsonNode {.inline.} =
-  DatumToJsonNode(datum)
+  ## Decodes a `jsonb` `Datum` into a `JsonNode`.
+  decodeJsonNode(datum)
 
 template getJsonbView*(value: cuint): JsonbView =
   initJsonbView(getDatum(value))

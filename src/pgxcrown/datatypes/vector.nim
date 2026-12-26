@@ -237,14 +237,6 @@ proc toOwned*[T](v: PgVector[T]): seq[T] {.inline, noSideEffect, tags: [].} =
 template `@`*[T](v: PgVector[T]): seq[T] =
   toSeqImpl(v)
 
-converter toSeq*[T](v: PgVector[T]): seq[T] {.inline, noSideEffect, tags: [].} =
-  toSeqImpl(v)
-
-converter optPgVectorToOptSeq*[T](o: Option[PgVector[T]]): Option[seq[T]] {.inline, noSideEffect, tags: [].} =
-  ## Converts `Option[PgVector[T]]` into `Option[seq[T]]` for inter-UDF compatibility.
-  if o.isSome: some(toSeqImpl(o.get))
-  else: none(seq[T])
-
 proc clonePgVectorInCtx*[T](v: PgVector[T]): PgVector[T] {.noSideEffect, tags: [].} =
   ## Clones `v`'s element buffer into PostgreSQL's `CurrentMemoryContext`
   ## (`multi_call_memory_ctx`) so closure iterators never dangle past tuple boundaries.
