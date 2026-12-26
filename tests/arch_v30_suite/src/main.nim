@@ -1,4 +1,5 @@
 import pgxcrown
+import pgxcrown/lowlevel
 import pgxcrown/syscache
 import pgxcrown/catalog/[pg_proc, pg_type]
 import std/[options, strutils]

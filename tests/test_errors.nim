@@ -3,6 +3,7 @@ const pgIncludeDirServer = staticExec("pg_config --includedir-server").strip()
 {.passC: "-I" & (if pgIncludeDirServer.len > 0: pgIncludeDirServer else: "/usr/include/postgresql/14/server").}
 import unittest
 import ../src/pgxcrown
+import ../src/pgxcrown/lowlevel
 {.emit: """
 #include "postgres.h"
 #include "utils/elog.h"

@@ -12,7 +12,7 @@ from uuid import PgUuid
 from temporal import PgDate, PgTimestamp, PgTimestampTz, PgInterval
 from numeric import PgNumeric
 
-import std/[options, json, typetraits]
+import std/[options, json, strutils, typetraits]
 
 export pgxDirectCall0, pgxDirectCallN
 export sqlTypeNameFor, oidToEnum, enumToDatum

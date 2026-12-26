@@ -301,6 +301,7 @@ CommandId GetCurrentCommandId(bool used) { (void)used; return 0; }
 """.}
 
 import pgxcrown
+import pgxcrown/lowlevel
 
 proc mockResetStats() {.importc: "mock_reset_stats", nodecl, cdecl.}
 proc mockGetDetoastCopyFreed(): cint {.importc: "mock_get_detoast_copy_freed", nodecl, cdecl.}

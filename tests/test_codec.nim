@@ -110,17 +110,17 @@ type
     y: int32
 
 proc pgxSqlType(_: typedesc[CustomTag]): string = "custom_tag"
-proc pgxToDatum(val: CustomTag): Datum = Int64GetDatum(int64(string(val).len))
+proc pgxToDatum(val: CustomTag): Datum = toDatum(int64(string(val).len))
 proc pgxFromDatum(_: typedesc[CustomTag], d: Datum): CustomTag =
-  CustomTag("len:" & $DatumGetInt64(d))
+  CustomTag("len:" & $fromDatum[int64](d))
 proc toParam(val: CustomTag): QueryParam =
   toParam("custom:" & string(val))
 
 proc pgxSqlType(_: typedesc[PluginCoord]): string = "plugin_coord"
 proc pgxToDatum(val: PluginCoord): Datum =
-  Int64GetDatum((int64(val.x) shl 32) or (int64(val.y) and 0xFFFF_FFFF'i64))
+  toDatum((int64(val.x) shl 32) or (int64(val.y) and 0xFFFF_FFFF'i64))
 proc pgxFromDatum(_: typedesc[PluginCoord], d: Datum): PluginCoord =
-  let raw = DatumGetInt64(d)
+  let raw = fromDatum[int64](d)
   PluginCoord(x: int32(raw shr 32), y: cast[int32](uint32(raw and 0xFFFF_FFFF'i64)))
 
 suite "Pgxcrown - Concept-Based Codec & Binary/Plugin QueryBuilder Suite":
@@ -267,7 +267,7 @@ suite "Pgxcrown - Concept-Based Codec & Binary/Plugin QueryBuilder Suite":
     check needFree
     let rtStr = fromDatum[string](dStr)
     check rtStr == "pgxcrown-codec"
-    allocator.pfree(DatumGetPointer(dStr))
+    allocator.pfree(cast[pointer](uint64(dStr)))
     check pgx_codec_palloc_count() == pgx_codec_pfree_count()
 
     let dDirect = cloneInCtx(99'i32, nil)
@@ -354,3 +354,20 @@ suite "Pgxcrown - Concept-Based Codec & Binary/Plugin QueryBuilder Suite":
     check qpPid.hasBound
     check qpPid.bound.kind == bpInt8
     check qpPid.bound.int8Val == 42'i64
+
+  test "default import pgxcrown hides lowlevel C-bridge and legacy converters":
+    static:
+      doAssert not declared(SRF_RETURN_NEXT)
+      doAssert not declared(SRF_RETURN_DONE)
+      doAssert not declared(SRF_IS_FIRSTCALL)
+      doAssert not declared(returnNull)
+      doAssert not declared(returnInt32)
+      doAssert not declared(DatumToInt64)
+      doAssert not declared(IntToDatum)
+      doAssert not declared(CstringToNimString)
+      doAssert not declared(DatumToJsonNode)
+      doAssert declared(toDatum)
+      doAssert declared(fromDatum)
+      doAssert declared(toString)
+      doAssert declared(toSeq)
+      doAssert int is PgCodec

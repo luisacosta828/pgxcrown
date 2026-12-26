@@ -24,6 +24,70 @@ proc cachePutIfAbsent(tbl: CacheTable, key: string, val: NimNode) {.compileTime.
   if key notin tbl:
     tbl[key] = val
 
+proc bindBasicSym(name: string): NimNode {.compileTime.} =
+  ## Resolves internal `basic` / `pg_abi` symbols hygienically via `bindSym`
+  ## so user extensions do not need `pgxcrown/datatypes/basic` exported.
+  case name
+  of "getDatum": bindSym("getDatum")
+  of "getInt64": bindSym("getInt64")
+  of "getInt32": bindSym("getInt32")
+  of "getInt16": bindSym("getInt16")
+  of "getInt8": bindSym("getInt8")
+  of "getUInt64": bindSym("getUInt64")
+  of "getUInt32": bindSym("getUInt32")
+  of "getUInt16": bindSym("getUInt16")
+  of "getUInt8": bindSym("getUInt8")
+  of "getFloat8": bindSym("getFloat8")
+  of "getFloat4": bindSym("getFloat4")
+  of "getBool": bindSym("getBool")
+  of "getChar": bindSym("getChar")
+  of "getCString": bindSym("getCString")
+  of "getOid": bindSym("getOid")
+  of "isArgNull": bindSym("isArgNull")
+  of "enumOidToString": bindSym("enumOidToString")
+  of "DatumGetObjectId": bindSym("DatumGetObjectId")
+  of "DatumGetInt64": bindSym("DatumGetInt64")
+  of "DatumGetInt32": bindSym("DatumGetInt32")
+  of "DatumGetInt16": bindSym("DatumGetInt16")
+  of "DatumGetInt8": bindSym("DatumGetInt8")
+  of "DatumGetUInt64": bindSym("DatumGetUInt64")
+  of "DatumGetUInt32": bindSym("DatumGetUInt32")
+  of "DatumGetUInt16": bindSym("DatumGetUInt16")
+  of "DatumGetUInt8": bindSym("DatumGetUInt8")
+  of "DatumGetChar": bindSym("DatumGetChar")
+  of "DatumGetBool": bindSym("DatumGetBool")
+  of "DatumGetFloat4": bindSym("DatumGetFloat4")
+  of "DatumGetFloat8": bindSym("DatumGetFloat8")
+  of "DatumGetCString": bindSym("DatumGetCString")
+  of "ObjectIdGetDatum": bindSym("ObjectIdGetDatum")
+  of "Int64GetDatum": bindSym("Int64GetDatum")
+  of "Int32GetDatum": bindSym("Int32GetDatum")
+  of "Int16GetDatum": bindSym("Int16GetDatum")
+  of "Int8GetDatum": bindSym("Int8GetDatum")
+  of "UInt64GetDatum": bindSym("UInt64GetDatum")
+  of "UInt32GetDatum": bindSym("UInt32GetDatum")
+  of "UInt16GetDatum": bindSym("UInt16GetDatum")
+  of "UInt8GetDatum": bindSym("UInt8GetDatum")
+  of "CharGetDatum": bindSym("CharGetDatum")
+  of "BoolGetDatum": bindSym("BoolGetDatum")
+  of "Float4GetDatum": bindSym("Float4GetDatum")
+  of "Float8GetDatum": bindSym("Float8GetDatum")
+  of "CStringGetDatum": bindSym("CStringGetDatum")
+  of "pstrdup": bindSym("pstrdup")
+  of "palloc0": bindSym("palloc0")
+  of "safePfree": bindSym("safePfree")
+  of "PGType": bindSym("PGType")
+  of "DirectFunctionCall1": bindSym("DirectFunctionCall1")
+  of "DirectFunctionCall2": bindSym("DirectFunctionCall2")
+  of "DirectFunctionCall3": bindSym("DirectFunctionCall3")
+  of "DirectFunctionCall4": bindSym("DirectFunctionCall4")
+  of "DirectFunctionCall5": bindSym("DirectFunctionCall5")
+  of "DirectFunctionCall6": bindSym("DirectFunctionCall6")
+  of "DirectFunctionCall7": bindSym("DirectFunctionCall7")
+  of "DirectFunctionCall8": bindSym("DirectFunctionCall8")
+  of "DirectFunctionCall9": bindSym("DirectFunctionCall9")
+  else: ident(name)
+
 proc checkPgxTypeDef(dt: string): string =
   var idx: string = $cacheIteration & "type"
   if dt in pgxEnums:
@@ -180,11 +244,11 @@ proc zeroExprForType(dt: string, typeNode: NimNode): NimNode {.compileTime.} =
 proc buildRawParamFetch(dt: string, typeNode: NimNode, argIdxNode: NimNode, forOption: bool): NimNode {.compileTime.} =
   if dt in pgxEnums:
     return newCall(newTree(nnkBracketExpr, ident("oidToEnum"), ident(dt)),
-                   newCall(ident("getOid"), argIdxNode))
+                   newCall(bindSym("getOid"), argIdxNode))
   if dt in pgxDistinct:
     let baseStr = stripStars(pgxDistinct[dt].repr)
     if baseStr == "string":
-      let txtFetch = newCall(ident("$"), newCall(ident("getPgText"), newCall(ident("getDatum"), argIdxNode)))
+      let txtFetch = newCall(ident("$"), newCall(ident("getPgText"), newCall(bindSym("getDatum"), argIdxNode)))
       return newCall(ident(dt), txtFetch)
     let baseFetch = buildRawParamFetch(baseStr, ident(baseStr), argIdxNode, forOption = true)
     return newCall(ident(dt), baseFetch)
@@ -192,7 +256,7 @@ proc buildRawParamFetch(dt: string, typeNode: NimNode, argIdxNode: NimNode, forO
     let elemStr = stripStars(dt[4 .. ^2])
     if elemStr in pgxEnums:
       return newCall(newTree(nnkBracketExpr, ident("getArrayEnum"), ident(elemStr)),
-                     newCall(ident("getDatum"), argIdxNode))
+                     newCall(bindSym("getDatum"), argIdxNode))
     elif elemStr in pgxDistinct:
       let baseStr = stripStars(pgxDistinct[elemStr].repr)
       let baseSeqType = "seq[" & baseStr & "]"
@@ -210,15 +274,15 @@ proc buildRawParamFetch(dt: string, typeNode: NimNode, argIdxNode: NimNode, forO
           `resSeq`
   let f = PgxToNim(dt)
   if isDatumFetchedParam(dt):
-    newCall(ident(f), [newCall(ident("getDatum"), [argIdxNode])])
+    newCall(bindBasicSym(f), [newCall(bindSym("getDatum"), [argIdxNode])])
   elif dt != "string":
     if (forOption and dt in ["int", "int32", "int16", "int8", "uint", "uint32", "uint16", "uint8", "int64", "uint64", "float", "float32", "float64", "bool", "char"]) or
        dt in ["int", "uint", "float"]:
-      newCall(typeNode, [newCall(ident(f), [argIdxNode])])
+      newCall(typeNode, [newCall(bindBasicSym(f), [argIdxNode])])
     else:
-      newCall(ident(f), [argIdxNode])
+      newCall(bindBasicSym(f), [argIdxNode])
   else:
-    newCall(ident("$"), [newCall(ident(f), [newCall(ident("getDatum"), [argIdxNode])])])
+    newCall(ident("$"), [newCall(bindBasicSym(f), [newCall(bindSym("getDatum"), [argIdxNode])])])
 
 
 proc ReplyWithPgxTypes(dt: string): string =
@@ -299,7 +363,7 @@ proc hasReturn(node: NimNode): bool =
 
 
 template map_enums_params(pvar, ptype) =
-  var ncall = newCall(ident("enumOidToString"), [ident(pvar & "_oid")])
+  var ncall = newCall(bindSym("enumOidToString"), [ident(pvar & "_oid")])
 
   var 
     genericPart = nnkBracketExpr.newTree(ident("parseEnum"),ident(ptype))
@@ -383,7 +447,7 @@ template map_seq_tuplec_params(pvar, elemTypeStr, param, argIdxNode) =
   var thSeqVar = ident(pvar & "ThSeq")
   var tupvar = ident("tupDesc" & $cacheIteration & "fn" & $fnIdx)
   
-  varSection.add newIdentDefs(thSeqVar, newTree(nnkBracketExpr, ident("seq"), ident("HeapTupleHeader")), newCall(ident("getArrayHeapTuples"), newCall(ident("getDatum"), argIdxNode)))
+  varSection.add newIdentDefs(thSeqVar, newTree(nnkBracketExpr, ident("seq"), ident("HeapTupleHeader")), newCall(ident("getArrayHeapTuples"), newCall(bindSym("getDatum"), argIdxNode)))
   varSection.add newIdentDefs(ident(pvar), param[^2], newCall(newTree(nnkBracketExpr, ident("newSeq"), ident(elemTypeStr)), newDotExpr(thSeqVar, ident("len"))))
 
   var treestmt = newNimNode(nnkStmtList)
@@ -420,10 +484,10 @@ template map_seq_tuplec_params(pvar, elemTypeStr, param, argIdxNode) =
       let rawDatum = newCall(newTree(nnkBracketExpr, ident("get_tuple_attr"), ident("Datum")), itemTh, tupvar, pgIdx)
       let ftypeStr = dtype.repr
       let typedVal = case ftypeStr
-        of "int32", "cint": newCall(ident("DatumGetInt32"), rawDatum)
-        of "int", "int64": newCall(ident("DatumGetInt64"), rawDatum)
-        of "float", "float64": newCall(ident("DatumGetFloat8"), rawDatum)
-        of "bool": newCall(ident("DatumGetBool"), rawDatum)
+        of "int32", "cint": newCall(bindSym("DatumGetInt32"), rawDatum)
+        of "int", "int64": newCall(bindSym("DatumGetInt64"), rawDatum)
+        of "float", "float64": newCall(bindSym("DatumGetFloat8"), rawDatum)
+        of "bool": newCall(bindSym("DatumGetBool"), rawDatum)
         of "string": newCall(ident("$"), newCall(ident("getTupleStringAttr"), itemTh, tupvar, pgIdx))
         else: rawDatum
       ifBody.add newTree(nnkAsgn, newTree(nnkBracketExpr, newTree(nnkBracketExpr, ident(pvar), loopIdx), nimIdx), typedVal)
@@ -438,10 +502,10 @@ template map_seq_tuplec_params(pvar, elemTypeStr, param, argIdxNode) =
         let pgIdx = newLit((fieldIdx + 1).int16)
         let rawDatum = newCall(newTree(nnkBracketExpr, ident("get_tuple_attr"), ident("Datum")), itemTh, tupvar, pgIdx)
         let typedVal = case ftypeStr
-          of "int32", "cint": newCall(ident("DatumGetInt32"), rawDatum)
-          of "int", "int64": newCall(ident("DatumGetInt64"), rawDatum)
-          of "float", "float64": newCall(ident("DatumGetFloat8"), rawDatum)
-          of "bool": newCall(ident("DatumGetBool"), rawDatum)
+          of "int32", "cint": newCall(bindSym("DatumGetInt32"), rawDatum)
+          of "int", "int64": newCall(bindSym("DatumGetInt64"), rawDatum)
+          of "float", "float64": newCall(bindSym("DatumGetFloat8"), rawDatum)
+          of "bool": newCall(bindSym("DatumGetBool"), rawDatum)
           of "string": newCall(ident("$"), newCall(ident("getTupleStringAttr"), itemTh, tupvar, pgIdx))
           else: rawDatum
         ifBody.add newTree(nnkAsgn, newDotExpr(newTree(nnkBracketExpr, ident(pvar), loopIdx), fieldNameIdent), typedVal)
@@ -584,7 +648,7 @@ proc buildParamDecls(fn: NimNode, varSection: NimNode, cloneInCtx: bool, addUser
       if isOptionParam:
         getValue = newTree(nnkIfExpr,
           newTree(nnkElifBranch,
-            newCall(ident("isArgNull"), newLit(argIdxVal)),
+            newCall(bindSym("isArgNull"), newLit(argIdxVal)),
             newCall(ident("none"), innerTypeNode)
           ),
           newTree(nnkElse,
@@ -599,7 +663,7 @@ proc buildParamDecls(fn: NimNode, varSection: NimNode, cloneInCtx: bool, addUser
             defaultNode
         getValue = newTree(nnkIfExpr,
           newTree(nnkElifBranch,
-            newCall(ident("isArgNull"), newLit(argIdxVal)),
+            newCall(bindSym("isArgNull"), newLit(argIdxVal)),
             defVal
           ),
           newTree(nnkElse,
@@ -611,7 +675,7 @@ proc buildParamDecls(fn: NimNode, varSection: NimNode, cloneInCtx: bool, addUser
         if zeroVal.kind != nnkEmpty:
           getValue = newTree(nnkIfExpr,
             newTree(nnkElifBranch,
-              newCall(ident("isArgNull"), newLit(argIdxVal)),
+              newCall(bindSym("isArgNull"), newLit(argIdxVal)),
               zeroVal
             ),
             newTree(nnkElse,
@@ -627,7 +691,7 @@ proc buildParamDecls(fn: NimNode, varSection: NimNode, cloneInCtx: bool, addUser
         else:
           let rawOptFetch = newTree(nnkIfExpr,
             newTree(nnkElifBranch,
-              newCall(ident("isArgNull"), newLit(argIdxVal)),
+              newCall(bindSym("isArgNull"), newLit(argIdxVal)),
               newCall(ident("none"), innerTypeNode)
             ),
             newTree(nnkElse,
@@ -639,7 +703,7 @@ proc buildParamDecls(fn: NimNode, varSection: NimNode, cloneInCtx: bool, addUser
         varSection.add(newIdentDefs(ident(pvar), typeNode, getValue))
       elif ptypeNorm.startsWith("seq["):
         let innerElemTypeNode = typeNode[1]
-        let callObjSeq = newCall(newTree(nnkBracketExpr, ident("seqTupleHeaderToObjects"), innerElemTypeNode), newCall(ident("getDatum"), argIdxNode))
+        let callObjSeq = newCall(newTree(nnkBracketExpr, ident("seqTupleHeaderToObjects"), innerElemTypeNode), newCall(bindSym("getDatum"), argIdxNode))
         varSection.add(newIdentDefs(ident(pvar), typeNode, callObjSeq))
       else:
         let callObj = newCall(newTree(nnkBracketExpr, ident("tupleHeaderToObject"), typeNode), getValue)
@@ -868,7 +932,7 @@ proc resolveDatumConverter(typeStr: string): string =
   of "PgTimestampTz": "returnPgTimestampTz"
   of "PgInterval": "returnPgInterval"
   of "PgNumeric": "returnPgNumeric"
-  of "JsonNode", "Json", "json", "Jsonb", "jsonb": "JsonNodeToDatum"
+  of "JsonNode", "Json", "json", "Jsonb", "jsonb": "encodeJsonNode"
   of "PgVector[float64]", "PgVector[float]": "returnPgVectorFloat64"
   of "PgVector[float32]": "returnPgVectorFloat32"
   of "PgVector[int32]": "returnPgVectorInt32"
@@ -884,7 +948,7 @@ proc resolveDatumConverter(typeStr: string): string =
 proc buildDatumConvExpr(typeStr: string, valExpr: NimNode, isPgxOutput: bool = false): NimNode {.compileTime.} =
   ## Builds the AST expression converting `valExpr` of Nim type `typeStr` to a PostgreSQL `Datum`.
   if isPgxOutput:
-    return newCall(ident("CStringGetDatum"), newCall(ident("pstrdup"), newCall(ident("cstring"), valExpr)))
+    return newCall(bindSym("CStringGetDatum"), newCall(bindSym("pstrdup"), newCall(ident("cstring"), valExpr)))
   let clean = stripStars(typeStr)
   if clean in pgxDistinct:
     let baseStr = stripStars(pgxDistinct[clean].repr)
@@ -893,7 +957,7 @@ proc buildDatumConvExpr(typeStr: string, valExpr: NimNode, isPgxOutput: bool = f
     return newCall(ident("enumToDatum"), valExpr)
   case clean
   of "cstring":
-    newCall(ident("CStringGetDatum"), newCall(ident("pstrdup"), newCall(ident("cstring"), valExpr)))
+    newCall(bindSym("CStringGetDatum"), newCall(bindSym("pstrdup"), newCall(ident("cstring"), valExpr)))
   of "PgText":
     newCall(ident("returnPgText"), valExpr)
   of "string", "Text":
@@ -913,33 +977,33 @@ proc buildDatumConvExpr(typeStr: string, valExpr: NimNode, isPgxOutput: bool = f
   of "PgNumeric":
     newCall(ident("returnPgNumeric"), valExpr)
   of "JsonNode", "Json", "json", "Jsonb", "jsonb":
-    newCall(ident("JsonNodeToDatum"), valExpr)
+    newCall(ident("encodeJsonNode"), valExpr)
   of "int32", "cint":
-    newCall(ident("Int32GetDatum"), newCall(ident("int32"), valExpr))
+    newCall(bindSym("Int32GetDatum"), newCall(ident("int32"), valExpr))
   of "int", "int64", "clonglong":
-    newCall(ident("Int64GetDatum"), newCall(ident("int64"), valExpr))
+    newCall(bindSym("Int64GetDatum"), newCall(ident("int64"), valExpr))
   of "int16", "cshort":
-    newCall(ident("Int16GetDatum"), newCall(ident("int16"), valExpr))
+    newCall(bindSym("Int16GetDatum"), newCall(ident("int16"), valExpr))
   of "int8":
-    newCall(ident("Int8GetDatum"), newCall(ident("int8"), valExpr))
+    newCall(bindSym("Int8GetDatum"), newCall(ident("int8"), valExpr))
   of "float32", "cfloat":
-    newCall(ident("Float4GetDatum"), newCall(ident("float32"), valExpr))
+    newCall(bindSym("Float4GetDatum"), newCall(ident("float32"), valExpr))
   of "float", "float64", "cdouble":
-    newCall(ident("Float8GetDatum"), newCall(ident("float64"), valExpr))
+    newCall(bindSym("Float8GetDatum"), newCall(ident("float64"), valExpr))
   of "bool":
-    newCall(ident("BoolGetDatum"), newCall(ident("bool"), valExpr))
+    newCall(bindSym("BoolGetDatum"), newCall(ident("bool"), valExpr))
   of "char":
-    newCall(ident("CharGetDatum"), newCall(ident("cchar"), valExpr))
+    newCall(bindSym("CharGetDatum"), newCall(ident("cchar"), valExpr))
   of "uint32", "cuint":
-    newCall(ident("UInt32GetDatum"), newCall(ident("uint32"), valExpr))
+    newCall(bindSym("UInt32GetDatum"), newCall(ident("uint32"), valExpr))
   of "uint16", "cushort":
-    newCall(ident("UInt16GetDatum"), newCall(ident("uint16"), valExpr))
+    newCall(bindSym("UInt16GetDatum"), newCall(ident("uint16"), valExpr))
   of "uint8":
-    newCall(ident("UInt8GetDatum"), newCall(ident("uint8"), valExpr))
+    newCall(bindSym("UInt8GetDatum"), newCall(ident("uint8"), valExpr))
   of "uint", "uint64", "culonglong":
-    newCall(ident("UInt64GetDatum"), newCall(ident("uint64"), valExpr))
+    newCall(bindSym("UInt64GetDatum"), newCall(ident("uint64"), valExpr))
   else:
-    newCall(ident(resolveDatumConverter(clean)), valExpr)
+    newCall(bindBasicSym(resolveDatumConverter(clean)), valExpr)
 
 proc buildArgDatumExpr(typeStr: string, valExpr: NimNode): NimNode {.compileTime.} =
   ## Converts an exported UDF stub argument of type `typeStr` (including `seq[T]` arrays) into a `Datum`.
@@ -1016,74 +1080,76 @@ proc buildDatumToNimExpr(typeStr: string, typeNode: NimNode, datumExpr: NimNode,
   if isOutputFn and clean in ["string", "Text"]:
     let csSym = genSym(nskLet, "pgxOutCs")
     let resSym = genSym(nskVar, "pgxOutStr")
+    let datumGetCs = bindSym("DatumGetCString")
+    let safePfreeSym = bindSym("safePfree")
     return quote do:
       block:
-        let `csSym` = DatumGetCString(`datumExpr`)
+        let `csSym` = `datumGetCs`(`datumExpr`)
         var `resSym` = ""
         if `csSym` != nil:
           `resSym` = $`csSym`
-          pfree(`csSym`)
+          `safePfreeSym`(`csSym`)
         `resSym`
   if clean in pgxDistinct:
     let baseStr = stripStars(pgxDistinct[clean].repr)
     return newCall(typeNode, buildDatumToNimExpr(baseStr, ident(baseStr), datumExpr, isOutputFn = false))
   if clean in pgxEnums:
     return newCall(newTree(nnkBracketExpr, ident("oidToEnum"), typeNode),
-                   newCall(ident("DatumGetObjectId"), datumExpr))
+                   newCall(bindSym("DatumGetObjectId"), datumExpr))
 
   case clean
   of "int":
-    newCall(ident("int"), newCall(ident("DatumGetInt64"), datumExpr))
+    newCall(ident("int"), newCall(bindSym("DatumGetInt64"), datumExpr))
   of "int32":
-    newCall(ident("DatumGetInt32"), datumExpr)
+    newCall(bindSym("DatumGetInt32"), datumExpr)
   of "cint":
-    newCall(ident("cint"), newCall(ident("DatumGetInt32"), datumExpr))
+    newCall(ident("cint"), newCall(bindSym("DatumGetInt32"), datumExpr))
   of "int64":
-    newCall(ident("DatumGetInt64"), datumExpr)
+    newCall(bindSym("DatumGetInt64"), datumExpr)
   of "clonglong":
-    newCall(ident("clonglong"), newCall(ident("DatumGetInt64"), datumExpr))
+    newCall(ident("clonglong"), newCall(bindSym("DatumGetInt64"), datumExpr))
   of "int16":
-    newCall(ident("DatumGetInt16"), datumExpr)
+    newCall(bindSym("DatumGetInt16"), datumExpr)
   of "cshort":
-    newCall(ident("cshort"), newCall(ident("DatumGetInt16"), datumExpr))
+    newCall(ident("cshort"), newCall(bindSym("DatumGetInt16"), datumExpr))
   of "int8":
-    newTree(nnkCast, ident("int8"), newCall(ident("DatumGetChar"), datumExpr))
+    newTree(nnkCast, ident("int8"), newCall(bindSym("DatumGetChar"), datumExpr))
   of "uint":
-    newCall(ident("uint"), newCall(ident("DatumGetUInt64"), datumExpr))
+    newCall(ident("uint"), newCall(bindSym("DatumGetUInt64"), datumExpr))
   of "uint32":
-    newCall(ident("DatumGetUInt32"), datumExpr)
+    newCall(bindSym("DatumGetUInt32"), datumExpr)
   of "cuint":
-    newCall(ident("cuint"), newCall(ident("DatumGetUInt32"), datumExpr))
+    newCall(ident("cuint"), newCall(bindSym("DatumGetUInt32"), datumExpr))
   of "uint64":
-    newCall(ident("DatumGetUInt64"), datumExpr)
+    newCall(bindSym("DatumGetUInt64"), datumExpr)
   of "culonglong":
-    newCall(ident("culonglong"), newCall(ident("DatumGetUInt64"), datumExpr))
+    newCall(ident("culonglong"), newCall(bindSym("DatumGetUInt64"), datumExpr))
   of "uint16":
-    newCall(ident("DatumGetUInt16"), datumExpr)
+    newCall(bindSym("DatumGetUInt16"), datumExpr)
   of "cushort":
-    newCall(ident("cushort"), newCall(ident("DatumGetUInt16"), datumExpr))
+    newCall(ident("cushort"), newCall(bindSym("DatumGetUInt16"), datumExpr))
   of "uint8":
-    newCall(ident("DatumGetUInt8"), datumExpr)
+    newCall(bindSym("DatumGetUInt8"), datumExpr)
   of "float":
-    newCall(ident("float"), newCall(ident("DatumGetFloat8"), datumExpr))
+    newCall(ident("float"), newCall(bindSym("DatumGetFloat8"), datumExpr))
   of "float32":
-    newCall(ident("float32"), newCall(ident("DatumGetFloat4"), datumExpr))
+    newCall(ident("float32"), newCall(bindSym("DatumGetFloat4"), datumExpr))
   of "cfloat":
-    newCall(ident("cfloat"), newCall(ident("DatumGetFloat4"), datumExpr))
+    newCall(ident("cfloat"), newCall(bindSym("DatumGetFloat4"), datumExpr))
   of "float64":
-    newCall(ident("DatumGetFloat8"), datumExpr)
+    newCall(bindSym("DatumGetFloat8"), datumExpr)
   of "cdouble":
-    newCall(ident("cdouble"), newCall(ident("DatumGetFloat8"), datumExpr))
+    newCall(ident("cdouble"), newCall(bindSym("DatumGetFloat8"), datumExpr))
   of "bool":
-    newCall(ident("DatumGetBool"), datumExpr)
+    newCall(bindSym("DatumGetBool"), datumExpr)
   of "char":
-    newCall(ident("char"), newCall(ident("DatumGetChar"), datumExpr))
+    newCall(ident("char"), newCall(bindSym("DatumGetChar"), datumExpr))
   of "string", "Text":
     newCall(ident("$"), newCall(ident("getPgText"), datumExpr))
   of "PgText":
     newCall(ident("getPgText"), datumExpr)
   of "cstring":
-    newCall(ident("DatumGetCString"), datumExpr)
+    newCall(bindSym("DatumGetCString"), datumExpr)
   of "PgBytea":
     newCall(ident("getPgBytea"), datumExpr)
   of "PgUuid":
@@ -1191,10 +1257,10 @@ proc buildDirectCallWrapper(
     coreStmts.add quote do:
       let `retDatumSym` = pgxDirectCall0(cast[pointer](`cSymIdent`), `retIsNullArg`)
   elif nargs <= 9 and not hasAnyOptionParam and not isOptionReturn:
-    var dfcArgs: seq[NimNode] = @[newTree(nnkCast, ident("PGType"), cSymIdent)]
+    var dfcArgs: seq[NimNode] = @[newTree(nnkCast, bindSym("PGType"), cSymIdent)]
     for pm in flatParams:
       dfcArgs.add buildArgDatumExpr(pm.innerTypeStr, pm.pIdent)
-    let dfcCall = newCall(ident("DirectFunctionCall" & $nargs), dfcArgs)
+    let dfcCall = newCall(bindBasicSym("DirectFunctionCall" & $nargs), dfcArgs)
     coreStmts.add newLetStmt(retDatumSym, dfcCall)
   else:
     let argsArrSym = genSym(nskVar, "pgxArgs")
@@ -1368,6 +1434,17 @@ proc wrapSeqReturn(code: NimNode, retTypeStr: string): NimNode =
   let itemDatumIdent = ident("itemDatum")
   let datumConvCall = buildDatumConvExpr(elemTypeStr, itemValIdent)
 
+  let fccPtrTy = bindSym("FuncCallContextPtr")
+  let srfIsFirst = bindSym("SRF_IS_FIRSTCALL")
+  let srfFirstInit = bindSym("SRF_FIRSTCALL_INIT")
+  let srfPerCall = bindSym("SRF_PERCALL_SETUP")
+  let srfRetNext = bindSym("SRF_RETURN_NEXT")
+  let srfRetDone = bindSym("SRF_RETURN_DONE")
+  let memCtxSwitch = bindSym("MemoryContextSwitchTo")
+  let memCtxCbTy = bindSym("MemoryContextCallback")
+  let memCtxRegCb = bindSym("MemoryContextRegisterResetCallback")
+  let palloc0Sym = bindSym("palloc0")
+
   result = quote do:
     type `srfStateIdent` = object
       items: `typeNode`
@@ -1379,26 +1456,26 @@ proc wrapSeqReturn(code: NimNode, retTypeStr: string): NimNode =
         st.cleanedUp = true
         reset(st.items)
 
-    var `funcctxIdent` {.importc: "funcctx", nodecl.}: FuncCallContextPtr
-    if SRF_IS_FIRSTCALL():
+    var `funcctxIdent` {.importc: "funcctx", nodecl.}: `fccPtrTy`
+    if `srfIsFirst`():
       var `oldcontextIdent` {.importc: "oldcontext", nodecl.}: pointer
-      `funcctxIdent` = SRF_FIRSTCALL_INIT()
-      `oldcontextIdent` = MemoryContextSwitchTo(`funcctxIdent`.multi_call_memory_ctx)
+      `funcctxIdent` = `srfFirstInit`()
+      `oldcontextIdent` = `memCtxSwitch`(`funcctxIdent`.multi_call_memory_ctx)
       try:
         `transformedCode`
-        let `stateObjIdent` = cast[ptr `srfStateIdent`](palloc0(csize_t(sizeof(`srfStateIdent`))))
+        let `stateObjIdent` = cast[ptr `srfStateIdent`](`palloc0Sym`(csize_t(sizeof(`srfStateIdent`))))
         `stateObjIdent`.items = move(userResult)
         `stateObjIdent`.cleanedUp = false
-        let `resetCbIdent` = cast[ptr MemoryContextCallback](palloc0(csize_t(sizeof(MemoryContextCallback))))
+        let `resetCbIdent` = cast[ptr `memCtxCbTy`](`palloc0Sym`(csize_t(sizeof(`memCtxCbTy`))))
         `resetCbIdent`.cbFunc = `srfCleanupCbIdent`
         `resetCbIdent`.arg = `stateObjIdent`
-        MemoryContextRegisterResetCallback(`funcctxIdent`.multi_call_memory_ctx, `resetCbIdent`)
+        `memCtxRegCb`(`funcctxIdent`.multi_call_memory_ctx, `resetCbIdent`)
         `funcctxIdent`.user_fctx = `stateObjIdent`
         `funcctxIdent`.max_calls = cast[uint64](`stateObjIdent`.items.len)
       finally:
-        discard MemoryContextSwitchTo(`oldcontextIdent`)
+        discard `memCtxSwitch`(`oldcontextIdent`)
 
-    `funcctxIdent` = SRF_PERCALL_SETUP()
+    `funcctxIdent` = `srfPerCall`()
     let `callCntrIdent` = `funcctxIdent`.call_cntr
     let `maxCallsIdent` = `funcctxIdent`.max_calls
     let `stateObjIdent` = cast[ptr `srfStateIdent`](`funcctxIdent`.user_fctx)
@@ -1406,12 +1483,12 @@ proc wrapSeqReturn(code: NimNode, retTypeStr: string): NimNode =
       var `itemValIdent` = `stateObjIdent`.items[`callCntrIdent`]
       let `itemDatumIdent` = `datumConvCall`
       reset(`itemValIdent`)
-      SRF_RETURN_NEXT(`funcctxIdent`, `itemDatumIdent`)
+      `srfRetNext`(`funcctxIdent`, `itemDatumIdent`)
     else:
       if `stateObjIdent` != nil and not `stateObjIdent`.cleanedUp:
         `stateObjIdent`.cleanedUp = true
         reset(`stateObjIdent`.items)
-      SRF_RETURN_DONE(`funcctxIdent`)
+      `srfRetDone`(`funcctxIdent`)
 
 proc wrapIteratorReturn(iterBody: NimNode, fn: NimNode, forbidsExpr: NimNode, isImmutable: bool, isStable: bool): NimNode =
   if fn.params.len == 0 or fn.params[0].kind == nnkEmpty:
@@ -1499,19 +1576,31 @@ proc wrapIteratorReturn(iterBody: NimNode, fn: NimNode, forbidsExpr: NimNode, is
   )
   let makeIterCall = newCall(srfMakeIterIdent, makeIterArgs)
 
+  let fccPtrTy = bindSym("FuncCallContextPtr")
+  let srfIsFirst = bindSym("SRF_IS_FIRSTCALL")
+  let srfFirstInit = bindSym("SRF_FIRSTCALL_INIT")
+  let srfPerCall = bindSym("SRF_PERCALL_SETUP")
+  let srfRetNext = bindSym("SRF_RETURN_NEXT")
+  let srfRetNextNull = bindSym("SRF_RETURN_NEXT_NULL")
+  let srfRetDone = bindSym("SRF_RETURN_DONE")
+  let memCtxSwitch = bindSym("MemoryContextSwitchTo")
+  let memCtxCbTy = bindSym("MemoryContextCallback")
+  let memCtxRegCb = bindSym("MemoryContextRegisterResetCallback")
+  let palloc0Sym = bindSym("palloc0")
+
   var firstCallSetup = newStmtList()
   if firstCallParams.len > 0:
     firstCallSetup.add(firstCallParams)
   firstCallSetup.add quote do:
     var `userIterIdent`: `iterTypeIdent` = `makeIterCall`
-    let `stateObjIdent` = cast[ptr `srfStateIdent`](palloc0(csize_t(sizeof(`srfStateIdent`))))
+    let `stateObjIdent` = cast[ptr `srfStateIdent`](`palloc0Sym`(csize_t(sizeof(`srfStateIdent`))))
     `stateObjIdent`.iter = move(`userIterIdent`)
     `stateObjIdent`.cleanedUp = false
     `stateObjIdent`.inStep = false
-    let `resetCbIdent` = cast[ptr MemoryContextCallback](palloc0(csize_t(sizeof(MemoryContextCallback))))
+    let `resetCbIdent` = cast[ptr `memCtxCbTy`](`palloc0Sym`(csize_t(sizeof(`memCtxCbTy`))))
     `resetCbIdent`.cbFunc = `srfCleanupCbIdent`
     `resetCbIdent`.arg = `stateObjIdent`
-    MemoryContextRegisterResetCallback(`funcctxIdent`.multi_call_memory_ctx, `resetCbIdent`)
+    `memCtxRegCb`(`funcctxIdent`.multi_call_memory_ctx, `resetCbIdent`)
     `funcctxIdent`.user_fctx = `stateObjIdent`
 
   let datumEmitBranch =
@@ -1520,17 +1609,17 @@ proc wrapIteratorReturn(iterBody: NimNode, fn: NimNode, forbidsExpr: NimNode, is
       quote do:
         if `stepValIdent`.isNone:
           reset(`stepValIdent`)
-          SRF_RETURN_NEXT_NULL(`funcctxIdent`)
+          `srfRetNextNull`(`funcctxIdent`)
         else:
           let `itemDatumIdent` = `optDatum`
           reset(`stepValIdent`)
-          SRF_RETURN_NEXT(`funcctxIdent`, `itemDatumIdent`)
+          `srfRetNext`(`funcctxIdent`, `itemDatumIdent`)
     else:
       let scalarDatum = buildDatumConvExpr(elemTypeStr, stepValIdent)
       quote do:
         let `itemDatumIdent` = `scalarDatum`
         reset(`stepValIdent`)
-        SRF_RETURN_NEXT(`funcctxIdent`, `itemDatumIdent`)
+        `srfRetNext`(`funcctxIdent`, `itemDatumIdent`)
 
   result = quote do:
     type
@@ -1549,31 +1638,31 @@ proc wrapIteratorReturn(iterBody: NimNode, fn: NimNode, forbidsExpr: NimNode, is
 
     `makeIterDef`
 
-    var `funcctxIdent` {.importc: "funcctx", nodecl.}: FuncCallContextPtr
-    if SRF_IS_FIRSTCALL():
+    var `funcctxIdent` {.importc: "funcctx", nodecl.}: `fccPtrTy`
+    if `srfIsFirst`():
       var `oldcontextIdent` {.importc: "oldcontext", nodecl.}: pointer
-      `funcctxIdent` = SRF_FIRSTCALL_INIT()
-      `oldcontextIdent` = MemoryContextSwitchTo(`funcctxIdent`.multi_call_memory_ctx)
+      `funcctxIdent` = `srfFirstInit`()
+      `oldcontextIdent` = `memCtxSwitch`(`funcctxIdent`.multi_call_memory_ctx)
       try:
         `firstCallSetup`
       finally:
-        discard MemoryContextSwitchTo(`oldcontextIdent`)
+        discard `memCtxSwitch`(`oldcontextIdent`)
 
-    `funcctxIdent` = SRF_PERCALL_SETUP()
+    `funcctxIdent` = `srfPerCall`()
     let `stateObjIdent` = cast[ptr `srfStateIdent`](`funcctxIdent`.user_fctx)
     if `stateObjIdent` == nil or `stateObjIdent`.cleanedUp or `stateObjIdent`.iter == nil:
-      SRF_RETURN_DONE(`funcctxIdent`)
+      `srfRetDone`(`funcctxIdent`)
 
     var `stepValIdent`: `yieldRetType`
     var `isDoneIdent` = false
-    let `stepOldCtxIdent` = MemoryContextSwitchTo(`funcctxIdent`.multi_call_memory_ctx)
+    let `stepOldCtxIdent` = `memCtxSwitch`(`funcctxIdent`.multi_call_memory_ctx)
     `stateObjIdent`.inStep = true
     try:
       `stepValIdent` = `stateObjIdent`.iter()
       `isDoneIdent` = finished(`stateObjIdent`.iter)
     except CatchableError as `stepErrIdent`:
       `stateObjIdent`.inStep = false
-      discard MemoryContextSwitchTo(`stepOldCtxIdent`)
+      discard `memCtxSwitch`(`stepOldCtxIdent`)
       if not `stateObjIdent`.cleanedUp:
         `stateObjIdent`.cleanedUp = true
         reset(`stateObjIdent`.iter)
@@ -1581,21 +1670,21 @@ proc wrapIteratorReturn(iterBody: NimNode, fn: NimNode, forbidsExpr: NimNode, is
       raise `stepErrIdent`
     except Defect as `stepDefIdent`:
       `stateObjIdent`.inStep = false
-      discard MemoryContextSwitchTo(`stepOldCtxIdent`)
+      discard `memCtxSwitch`(`stepOldCtxIdent`)
       if not `stateObjIdent`.cleanedUp:
         `stateObjIdent`.cleanedUp = true
         reset(`stateObjIdent`.iter)
       reset(`stepValIdent`)
       raise `stepDefIdent`
     `stateObjIdent`.inStep = false
-    discard MemoryContextSwitchTo(`stepOldCtxIdent`)
+    discard `memCtxSwitch`(`stepOldCtxIdent`)
 
     if `isDoneIdent`:
       if not `stateObjIdent`.cleanedUp:
         `stateObjIdent`.cleanedUp = true
         reset(`stateObjIdent`.iter)
       reset(`stepValIdent`)
-      SRF_RETURN_DONE(`funcctxIdent`)
+      `srfRetDone`(`funcctxIdent`)
     else:
       `datumEmitBranch`
 
@@ -1625,7 +1714,7 @@ proc wrapScalarReturn(code: NimNode, retTypeStr: string, isOutputFn: bool = fals
       let retExpr = if n[0].kind == nnkEmpty: ident("userResult") else: n[0]
       if retExpr.kind == nnkCall and (retExpr[0].repr.endsWith("GetDatum") or
           retExpr[0].repr.startsWith("returnPg") or
-          retExpr[0].repr in ["JsonNodeToDatum", "objectToDatum", "enumToDatum"]):
+          retExpr[0].repr in ["encodeJsonNode", "JsonNodeToDatum", "objectToDatum", "enumToDatum"]):
         return n
       return newTree(nnkReturnStmt, buildDatumConvExpr(retTypeStr, retExpr, isPgxOutput = isOutputFn))
     elif n.kind in {nnkProcDef, nnkFuncDef, nnkIteratorDef, nnkTemplateDef, nnkMacroDef}:

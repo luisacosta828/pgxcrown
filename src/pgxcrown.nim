@@ -1,3 +1,4 @@
+import std/[options, json]
 import pgxcrown/compiler
 import pgxcrown/pragmas
 import pgxcrown/datatypes/datum
@@ -12,7 +13,7 @@ import pgxcrown/datatypes/bytea
 import pgxcrown/datatypes/uuid
 import pgxcrown/datatypes/temporal
 import pgxcrown/datatypes/numeric
-import pgxcrown/datatypes/converters
+from pgxcrown/datatypes/converters import toString, optPgTextToOptString, toSeq, optPgVectorToOptSeq
 include pgxcrown/pgxmacros
 import pgxcrown/reports/reports
 import pgxcrown/query_builder
@@ -113,12 +114,12 @@ proc toParam*(v: PgNumeric): QueryParam {.inline.} = toQueryParamEx(v)
 converter toQueryParam*(v: PgNumeric): QueryParam = toParam(v)
 
 
+export options, json
 export compiler
 export pragmas
 export datum
-export basic
 export codec
-export converters
+export toString, optPgTextToOptString, toSeq, optPgVectorToOptSeq
 export reports
 export heaptuples
 export vector
