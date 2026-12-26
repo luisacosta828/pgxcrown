@@ -10,6 +10,7 @@ MODULES=(
   src/pgxcrown/lowlevel.nim
   src/pgxcrown/pragmas.nim
   src/pgxcrown/plugin_api.nim
+  src/pgxcrown/pgxmacros.nim
   src/pgxcrown/query_builder.nim
   src/pgxcrown/spi.nim
   src/pgxcrown/datatypes/datum.nim

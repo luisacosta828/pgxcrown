@@ -28,7 +28,7 @@
     <label for="nav-toggle" id="nav-overlay"></label>
     <div class="container">
       <h1 class="title">Index</h1>
-      Modules: <a href="arrays.html">arrays</a>, <a href="basic.html">basic</a>, <a href="bytea.html">bytea</a>, <a href="codec.html">codec</a>, <a href="converters.html">converters</a>, <a href="datum.html">datum</a>, <a href="heaptuples.html">heaptuples</a>, <a href="jsonb.html">jsonb</a>, <a href="lowlevel.html">lowlevel</a>, <a href="numeric.html">numeric</a>, <a href="pgxcrown.html">pgxcrown</a>, <a href="plugin_api.html">plugin_api</a>, <a href="pragmas.html">pragmas</a>, <a href="query_builder.html">query_builder</a>, <a href="spi.html">spi</a>, <a href="strings.html">strings</a>, <a href="temporal.html">temporal</a>, <a href="uuid.html">uuid</a>, <a href="vector.html">vector</a>.<br/><p /><h2>API symbols</h2>
+      Modules: <a href="arrays.html">arrays</a>, <a href="basic.html">basic</a>, <a href="bytea.html">bytea</a>, <a href="codec.html">codec</a>, <a href="converters.html">converters</a>, <a href="datum.html">datum</a>, <a href="heaptuples.html">heaptuples</a>, <a href="jsonb.html">jsonb</a>, <a href="lowlevel.html">lowlevel</a>, <a href="numeric.html">numeric</a>, <a href="pgxcrown.html">pgxcrown</a>, <a href="pgxmacros.html">pgxmacros</a>, <a href="plugin_api.html">plugin_api</a>, <a href="pragmas.html">pragmas</a>, <a href="query_builder.html">query_builder</a>, <a href="spi.html">spi</a>, <a href="strings.html">strings</a>, <a href="temporal.html">temporal</a>, <a href="uuid.html">uuid</a>, <a href="vector.html">vector</a>.<br/><p /><h2>API symbols</h2>
 <dl><dt><a name="%60%21%3D%60" href="#%60%21%3D%60"><span>`!=`:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="pgxcrown: proc `!=`(c: ColumnExpr; val: PgText): SqlExpr" href="pgxcrown.html#%21%3D%2CColumnExpr%2CPgText">pgxcrown: proc `!=`(c: ColumnExpr; val: PgText): SqlExpr</a></li>
@@ -480,10 +480,6 @@
           data-doc-search-tag="spi: proc all[T: object](query: ExecutableQuery; _: typedesc[T]): seq[T]" href="spi.html#all%2CExecutableQuery%2Ctypedesc%5BT%5D">spi: proc all[T: object](query: ExecutableQuery; _: typedesc[T]): seq[T]</a></li>
           <li><a class="reference external"
           data-doc-search-tag="spi: proc all[T](items: openArray[T]; predicate: proc (x: T): bool {.closure.}): bool" href="spi.html#all%2CopenArray%5BT%5D%2Cproc%28T%29">spi: proc all[T](items: openArray[T]; predicate: proc (x: T): bool {.closure.}): bool</a></li>
-          </ul></dd>
-<dt><a name="analyzeNode" href="#analyzeNode"><span>analyzeNode:</span></a></dt><dd><ul class="simple">
-<li><a class="reference external"
-          data-doc-search-tag="pgxcrown: proc analyzeNode(code: NimNode; rewriteResult: bool = true): NimNode" href="pgxcrown.html#analyzeNode%2CNimNode%2Cbool">pgxcrown: proc analyzeNode(code: NimNode; rewriteResult: bool = true): NimNode</a></li>
           </ul></dd>
 <dt><a name="And" href="#And"><span>And:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -2889,7 +2885,7 @@
           </ul></dd>
 <dt><a name="pgx" href="#pgx"><span>pgx:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="pgxcrown: macro pgx(fn: untyped): untyped" href="pgxcrown.html#pgx.m%2Cuntyped">pgxcrown: macro pgx(fn: untyped): untyped</a></li>
+          data-doc-search-tag="pgxmacros: macro pgx(fn: untyped): untyped" href="pgxmacros.html#pgx.m%2Cuntyped">pgxmacros: macro pgx(fn: untyped): untyped</a></li>
           </ul></dd>
 <dt><a name="pgxByteaReadPtr" href="#pgxByteaReadPtr"><span>pgxByteaReadPtr:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -2925,7 +2921,7 @@
           </ul></dd>
 <dt><a name="pgxOverloadSym" href="#pgxOverloadSym"><span>pgxOverloadSym:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="pgxcrown: macro pgxOverloadSym(customSym: static[string]; fn: untyped): untyped" href="pgxcrown.html#pgxOverloadSym.m%2Cstatic%5Bstring%5D%2Cuntyped">pgxcrown: macro pgxOverloadSym(customSym: static[string]; fn: untyped): untyped</a></li>
+          data-doc-search-tag="pgxmacros: macro pgxOverloadSym(customSym: static[string]; fn: untyped): untyped" href="pgxmacros.html#pgxOverloadSym.m%2Cstatic%5Bstring%5D%2Cuntyped">pgxmacros: macro pgxOverloadSym(customSym: static[string]; fn: untyped): untyped</a></li>
           </ul></dd>
 <dt><a name="PgxPluginInitCallback" href="#PgxPluginInitCallback"><span>PgxPluginInitCallback:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -3065,7 +3061,7 @@
           </ul></dd>
 <dt><a name="pgxWithSym" href="#pgxWithSym"><span>pgxWithSym:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="pgxcrown: macro pgxWithSym(customSym: static[string]; fn: untyped): untyped" href="pgxcrown.html#pgxWithSym.m%2Cstatic%5Bstring%5D%2Cuntyped">pgxcrown: macro pgxWithSym(customSym: static[string]; fn: untyped): untyped</a></li>
+          data-doc-search-tag="pgxmacros: macro pgxWithSym(customSym: static[string]; fn: untyped): untyped" href="pgxmacros.html#pgxWithSym.m%2Cstatic%5Bstring%5D%2Cuntyped">pgxmacros: macro pgxWithSym(customSym: static[string]; fn: untyped): untyped</a></li>
           </ul></dd>
 <dt><a name="pgxWorker" href="#pgxWorker"><span>pgxWorker:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -4479,7 +4475,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-26 03:24:15 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-26 23:40:21 UTC</small>
       </div>
     </div>
   </div>

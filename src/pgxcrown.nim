@@ -2,7 +2,6 @@ import std/[options, json]
 import pgxcrown/compiler
 import pgxcrown/pragmas
 import pgxcrown/datatypes/datum
-import pgxcrown/datatypes/basic
 import pgxcrown/datatypes/codec
 import pgxcrown/datatypes/heaptuples
 import pgxcrown/datatypes/vector
@@ -14,7 +13,7 @@ import pgxcrown/datatypes/uuid
 import pgxcrown/datatypes/temporal
 import pgxcrown/datatypes/numeric
 from pgxcrown/datatypes/converters import toString, optPgTextToOptString, toSeq, optPgVectorToOptSeq
-include pgxcrown/pgxmacros
+import pgxcrown/pgxmacros
 import pgxcrown/reports/reports
 import pgxcrown/query_builder
 import pgxcrown/spi
@@ -120,6 +119,7 @@ export pragmas
 export datum
 export codec
 export toString, optPgTextToOptString, toSeq, optPgVectorToOptSeq
+export pgx, pgxWithSym, pgxOverloadSym
 export reports
 export heaptuples
 export vector
