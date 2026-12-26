@@ -1,4 +1,6 @@
 import pgxcrown/compiler
+import pgxcrown/pragmas
+import pgxcrown/datatypes/datum
 import pgxcrown/datatypes/basic
 import pgxcrown/datatypes/heaptuples
 import pgxcrown/datatypes/arrays
@@ -25,40 +27,6 @@ import pgxcrown/integrity_runtime
 import pgxcrown/guc
 import pgxcrown/hooks/registry
 import pgxcrown/plugin_api
-
-template trusted*() {.pragma: [raises: [ValueError], forbids: [IOEffect, TimeEffect], tags: []].}
-template immutable*() {.pragma: [noSideEffect, trusted, forbids: [DbReadEffect, DbWriteEffect]].}
-template stable*() {.pragma: [trusted, forbids: [DbWriteEffect]].}
-template volatile*() {.pragma: [trusted].}
-template parallelSafe*() {.pragma: [trusted].}
-template parallelRestricted*() {.pragma: [trusted].}
-template calledOnNullInput*() {.pragma.}
-
-# Declarative Custom Base Type Pragmas
-template pgxType*(baseType: typed) {.pragma.}
-template pgxInput*() {.pragma.}
-template pgxInput*(customType: typed) {.pragma.}
-template pgxOutput*() {.pragma.}
-template pgxOutput*(customType: typed) {.pragma.}
-template pgxReceive*() {.pragma.}
-template pgxReceive*(customType: typed) {.pragma.}
-template pgxSend*() {.pragma.}
-template pgxSend*(customType: typed) {.pragma.}
-
-# Function Volatility, Security & Extension Metadata Pragmas
-template securityDefiner*() {.pragma.}
-template securityInvoker*() {.pragma.}
-template leakproof*() {.pragma.}
-template searchPath*(path: string) {.pragma.}
-macro pgxExtension*(args: varargs[untyped]): untyped = newStmtList()
-
-# Background Worker & Hook Pragmas
-template pgxWorker*() {.pragma.}
-template pgxWorker*(name: string) {.pragma.}
-template pgxInit*() {.pragma.}
-template pgxShmem*() {.pragma.}
-template noSql*() {.pragma.}
-template pgxPreload*() {.pragma.}
 
 const pgTargetVersion* {.intdefine.}: int = 0
 
@@ -144,6 +112,8 @@ converter toQueryParam*(v: PgNumeric): QueryParam = toParam(v)
 
 
 export compiler
+export pragmas
+export datum
 export basic
 export reports
 export heaptuples

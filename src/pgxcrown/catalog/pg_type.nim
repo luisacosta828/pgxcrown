@@ -2,6 +2,7 @@
 #include "postgres.h"
 """.}
 
+import ../datatypes/datum
 import ../datatypes/basic
 import ../syscache
 
@@ -17,8 +18,6 @@ var
   Anum_pg_type_typndims*      {.importc.}: int16
   Anum_pg_type_typdefault*    {.importc.}: int16
   Anum_pg_type_typdefaultbin* {.importc.}: int16
-
-var TEXTOID* {.importc.}: Oid
 
 {.pop.}
 

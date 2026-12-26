@@ -257,10 +257,10 @@ proc formatSqlValue*[T](val: T): string =
     when typeof(val[0]) is string or typeof(val[0]) is cstring:
       if val.len == 0: "ARRAY[]::text[]"
       else: "ARRAY[" & val.mapIt(quoteLiteral($it)).join(", ") & "]"
-    elif typeof(val[0]) is int or typeof(val[0]) is int32:
+    elif typeof(val[0]) is int32:
       if val.len == 0: "ARRAY[]::integer[]"
       else: "ARRAY[" & val.mapIt($it).join(", ") & "]"
-    elif typeof(val[0]) is int64:
+    elif typeof(val[0]) is int or typeof(val[0]) is int64:
       if val.len == 0: "ARRAY[]::bigint[]"
       else: "ARRAY[" & val.mapIt($it).join(", ") & "]"
     elif typeof(val[0]) is int16 or typeof(val[0]) is int8 or typeof(val[0]) is byte:
@@ -338,11 +338,11 @@ proc intToBoundParam(v: int64): BoundParam {.inline.} =
 proc boundNullOidHint*[T](): uint32 =
   when T is bool: 16'u32
   elif T is int16 or T is int8: 21'u32
-  elif T is int or T is int32 or T is cint: 23'u32
-  elif T is int64 or T is clonglong: 20'u32
+  elif T is int32 or T is cint: 23'u32
+  elif T is int or T is int64 or T is clonglong: 20'u32
   elif T is uint8 or T is byte or T is uint16: 23'u32
-  elif T is uint or T is uint32 or T is cuint: 23'u32
-  elif T is uint64: 20'u32
+  elif T is uint32 or T is cuint: 26'u32
+  elif T is uint or T is uint64: 20'u32
   elif T is float32 or T is cfloat: 700'u32
   elif T is float or T is float64 or T is cdouble: 701'u32
   elif T is string or T is cstring or T is char: 25'u32
@@ -362,15 +362,15 @@ proc boundNullOidHint*[T](): uint32 =
   elif T is seq:
     type ElemT = typeof(default(T)[0])
     when ElemT is string or ElemT is enum or typetraits.name(ElemT) == "PgText": 1009'u32
-    elif ElemT is int or ElemT is int32: 1007'u32
-    elif ElemT is int64: 1016'u32
+    elif ElemT is int32: 1007'u32
+    elif ElemT is int or ElemT is int64: 1016'u32
     elif ElemT is float or ElemT is float64: 1022'u32
     elif ElemT is bool: 1000'u32
     else: 0'u32
   elif typetraits.name(T).startsWith("PgVector["):
     let tn = typetraits.name(T)
-    if "int32" in tn or "int]" in tn: 1007'u32
-    elif "int64" in tn: 1016'u32
+    if "int32" in tn: 1007'u32
+    elif "int64" in tn or "int]" in tn: 1016'u32
     elif "float64" in tn or "float]" in tn: 1022'u32
     elif "bool" in tn: 1000'u32
     else: 0'u32
@@ -386,19 +386,10 @@ proc seqToBoundParam[ElemT](s: seq[ElemT]): tuple[ok: bool, param: BoundParam] =
   elif ElemT is int32:
     (true, BoundParam(kind: bpInt4Array, int4Arr: s))
   elif ElemT is int:
-    var fits32 = true
-    for x in s:
-      if int64(x) < int64(low(int32)) or int64(x) > int64(high(int32)):
-        fits32 = false
-        break
-    if fits32:
-      var arr = newSeq[int32](s.len)
-      for i in 0 ..< s.len: arr[i] = int32(s[i])
-      (true, BoundParam(kind: bpInt4Array, int4Arr: arr))
-    else:
-      var arr = newSeq[int64](s.len)
-      for i in 0 ..< s.len: arr[i] = int64(s[i])
-      (true, BoundParam(kind: bpInt8Array, int8Arr: arr))
+    var arr = newSeq[int64](s.len)
+    for i in 0 ..< s.len:
+      arr[i] = int64(s[i])
+    (true, BoundParam(kind: bpInt8Array, int8Arr: arr))
   elif ElemT is int64:
     (true, BoundParam(kind: bpInt8Array, int8Arr: s))
   elif ElemT is float64 or ElemT is float:
@@ -2134,11 +2125,11 @@ proc toFrag*(st: QueryState): SqlFrag =
 proc nimFieldToSqlColType[F](): string =
   when isDatumOrContainsDatum[F]():
     {.error: "Raw PostgreSQL Datum (or container of Datum) cannot be used as a table column field type in createTableFrom.".}
-  elif F is int or F is int32: "INTEGER"
-  elif F is int64: "BIGINT"
+  elif F is int32: "INTEGER"
+  elif F is int or F is int64: "BIGINT"
   elif F is int16 or F is int8 or F is byte: "SMALLINT"
-  elif F is uint or F is uint32: "BIGINT"
-  elif F is uint64: "NUMERIC(20)"
+  elif F is uint32: "BIGINT"
+  elif F is uint or F is uint64: "NUMERIC(20)"
   elif F is uint16 or F is uint8: "INTEGER"
   elif F is float or F is float64: "DOUBLE PRECISION"
   elif F is float32: "REAL"
@@ -2160,8 +2151,8 @@ proc nimFieldToSqlColType[F](): string =
   elif typetraits.name(F) == "PgNumeric": "NUMERIC"
   elif F is seq:
     type ElemF = typeof(default(F)[0])
-    when ElemF is int or ElemF is int32: "INTEGER[]"
-    elif ElemF is int64: "BIGINT[]"
+    when ElemF is int32: "INTEGER[]"
+    elif ElemF is int or ElemF is int64: "BIGINT[]"
     elif ElemF is string: "TEXT[]"
     elif ElemF is float or ElemF is float64: "DOUBLE PRECISION[]"
     elif ElemF is bool: "BOOLEAN[]"

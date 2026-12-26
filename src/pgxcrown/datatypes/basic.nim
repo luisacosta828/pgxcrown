@@ -1,19 +1,21 @@
 import std/[options, json]
 export options, json
+import ./datum
+export datum
+import ../private/pg_abi
+export pstrdup, VARDATA, VARDATA_ANY, palloc, palloc0, pfree, safePfree,
+  MemoryContextSwitchTo, MemoryContextCallbackFunction, MemoryContextCallback,
+  MemoryContextRegisterResetCallback
 
 # Basic Data Types definitions from postgres.h
 {.push header: "postgres.h".}
 
 type
-  Datum* {.importc: "Datum".} = distinct uint64
-  
   Text* {.importc: "text".} = object
     vl_len {.importc: "vl_len_".}:   array[4, char]
     vl_dat*:  cstring
  
   Pointer* {.importc: "Pointer".} = cstring
-  
-  Oid* {.importc: "Oid".} = cuint
   
   const_char* {.importc: "const char*".} = cstring
   
@@ -35,11 +37,6 @@ type
     lbound1*: cint
     values*: UncheckedArray[Oid]
 {.pop.}
-
-const NullDatum* = Datum(0)
-proc `==`*(a, b: Datum): bool {.borrow.}
-proc `$`*(d: Datum): string {.inline.} = $uint64(d)
-proc isZero*(d: Datum): bool {.inline.} = uint64(d) == 0'u64
 
 {.push header: "postgres.h".}
 proc cstring_to_text*(s: const_char): Text {.importc.}
@@ -75,11 +72,7 @@ proc Float4GetDatum*(x: float32): Datum {.importc.}
 proc Float8GetDatum*(x: float64): Datum {.importc.}
 proc PointerGetDatum*(x: Pointer): Datum {.importc.}
 proc CStringGetDatum*(x: cstring): Datum {.importc.}
-proc pstrdup*(x: cstring): cstring {.importc.}
 proc NameGetDatum*(x: Name): Datum {.importc.}
-proc VARDATA*(x: pointer): cstring {.importc.}
-proc VARDATA_ANY*(x: pointer): cstring {.importc.}
-proc palloc*(x: cuint): pointer {.importc.}
 {.pop.}
 
 proc DatumGetInt8*(x: Datum): int8 {.inline.} = cast[int8](DatumGetChar(x))
@@ -242,19 +235,6 @@ type
 proc SRF_IS_FIRSTCALL*(): bool {.importc: "SRF_IS_FIRSTCALL".}
 proc SRF_FIRSTCALL_INIT*(): FuncCallContextPtr {.importc: "SRF_FIRSTCALL_INIT".}
 proc SRF_PERCALL_SETUP*(): FuncCallContextPtr {.importc: "SRF_PERCALL_SETUP".}
-proc MemoryContextSwitchTo*(context: pointer): pointer {.importc: "MemoryContextSwitchTo".}
-{.pop.}
-
-{.push header: "utils/palloc.h".}
-type
-  MemoryContextCallbackFunction* = proc(arg: pointer) {.cdecl, gcsafe.}
-  MemoryContextCallback* {.importc: "MemoryContextCallback".} = object
-    cbFunc* {.importc: "func".}: MemoryContextCallbackFunction
-    arg*: pointer
-    next*: ptr MemoryContextCallback
-
-proc palloc0*(size: csize_t): pointer {.importc: "palloc0".}
-proc MemoryContextRegisterResetCallback*(context: pointer, cb: ptr MemoryContextCallback) {.importc: "MemoryContextRegisterResetCallback".}
 {.pop.}
 
 template SRF_RETURN_NEXT*(funcctx: typed, resultDatum: typed) =
@@ -281,14 +261,6 @@ template SRF_RETURN_DONE*(funcctx: typed) =
     let pgxSrfCtx = funcctx
     {.emit: ["end_MultiFuncCall(fcinfo, ", pgxSrfCtx, "); ((ReturnSetInfo *) fcinfo->resultinfo)->isDone = ExprEndResult; fcinfo->isnull = true;"].}
     return Datum(0)
-
-{.push header: "common/fe_memutils.h".}
-proc pfree*(data: pointer) {.importc, noconv, cdecl, noSideEffect, gcsafe.}
-{.pop.}
-
-template safePfree*(data: pointer) =
-  if data != nil:
-    pfree(data)
 
 proc enumOidToString*(oid: Oid): string =
   let cs = DatumGetCString(DirectFunctionCall1(enum_out, ObjectIdGetDatum(oid)))

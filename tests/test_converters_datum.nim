@@ -131,6 +131,7 @@ char *text_to_cstring(const text *t) {
 }
 """ .}
 
+import ../src/pgxcrown/pragmas
 import ../src/pgxcrown/datatypes/basic
 import ../src/pgxcrown/query_builder
 
@@ -822,3 +823,80 @@ suite "Pgxcrown - Distinct Datum & Concrete Basic Converters Suite":
     check DatumGetInt32(condReturnOrFallthrough(false, 11'i32, 22'i32)) == 22'i32
     check condFinallyRuns == 2
     check condDestroyRuns == 2
+
+  test "datatypes/datum canonical OIDs, PgElemMeta, pragmas module, and 64-bit int/uint/float consistency":
+    check BOOLOID == 16.Oid
+    check BYTEAOID == 17.Oid
+    check INT8OID == 20.Oid
+    check INT2OID == 21.Oid
+    check INT4OID == 23.Oid
+    check TEXTOID == 25.Oid
+    check OIDOID == 26.Oid
+    check FLOAT4OID == 700.Oid
+    check FLOAT8OID == 701.Oid
+    check DATEOID == 1082.Oid
+    check TIMESTAMPOID == 1114.Oid
+    check TIMESTAMPTZOID == 1184.Oid
+    check INTERVALOID == 1186.Oid
+    check NUMERICOID == 1700.Oid
+    check RECORDOID == 2249.Oid
+    check UUIDOID == 2950.Oid
+    check JSONBOID == 3802.Oid
+    check INT4ARRAYOID == 1007.Oid
+    check INT8ARRAYOID == 1016.Oid
+    check FLOAT8ARRAYOID == 1022.Oid
+    check TEXTARRAYOID == 1009.Oid
+    check JSONBARRAYOID == 3807.Oid
+
+    let meta = initPgElemMeta(INT8OID, 8'i32, true, 'd'.cchar)
+    check meta.oid == INT8OID
+    check meta.len == 8'i32
+    check meta.byVal == true
+    check meta.align == 'd'.cchar
+
+    # Pragmas module exports cleanly and compiles as expected
+    proc pureSample(x: int): int {.immutable, parallelSafe.} = x + 1
+    check pureSample(41) == 42
+    check not declared(pgxPreload)
+
+    # 64-bit int / uint / float consistency in QueryBuilder
+    check boundNullOidHint[int]() == 20'u32
+    check boundNullOidHint[int64]() == 20'u32
+    check boundNullOidHint[int32]() == 23'u32
+    check boundNullOidHint[uint]() == 20'u32
+    check boundNullOidHint[uint64]() == 20'u32
+    check boundNullOidHint[uint32]() == 26'u32
+    check boundNullOidHint[float]() == 701'u32
+    check boundNullOidHint[float64]() == 701'u32
+    check boundNullOidHint[float32]() == 700'u32
+    check boundNullOidHint[seq[int]]() == 1016'u32
+    check boundNullOidHint[seq[int32]]() == 1007'u32
+    check boundNullOidHint[seq[float]]() == 1022'u32
+
+    let bpIntSeq = toBoundParam(@[1, 2, 3])
+    check bpIntSeq.kind == bpInt8Array
+    check bpIntSeq.int8Arr == @[1'i64, 2'i64, 3'i64]
+
+    let bpInt32Seq = toBoundParam(@[1'i32, 2'i32, 3'i32])
+    check bpInt32Seq.kind == bpInt4Array
+    check bpInt32Seq.int4Arr == @[1'i32, 2'i32, 3'i32]
+
+    type WideWidths = object
+      a: int
+      b: int32
+      c: uint
+      d: uint32
+      e: float
+      f: float32
+      g: seq[int]
+      h: seq[int32]
+
+    let wideDdl = createTableFrom(WideWidths)
+    check "\"a\" BIGINT NOT NULL" in wideDdl
+    check "\"b\" INTEGER NOT NULL" in wideDdl
+    check "\"c\" NUMERIC(20) NOT NULL" in wideDdl
+    check "\"d\" BIGINT NOT NULL" in wideDdl
+    check "\"e\" DOUBLE PRECISION NOT NULL" in wideDdl
+    check "\"f\" REAL NOT NULL" in wideDdl
+    check "\"g\" BIGINT[] NOT NULL" in wideDdl
+    check "\"h\" INTEGER[] NOT NULL" in wideDdl

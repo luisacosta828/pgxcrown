@@ -1,25 +1,18 @@
+import datum
 import basic
+import ../private/pg_abi
 import heaptuples
 import jsonb
 import bytea
 import uuid
 import temporal
 import numeric
-import std/[options, os]
+import std/options
 export heaptuples
 export options
-
-const PgxCHeadersDir = currentSourcePath.parentDir.parentDir / "c_headers"
-{.passC: "-I" & quoteShell(PgxCHeadersDir).}
-
-{.push header: "pgx_types.h".}
-proc arr_lookup_type_oid(typname: cstring): Oid {.importc: "pgx_lookup_type_oid".}
-{.pop.}
-
-{.push header: "postgres.h".}
-proc arr_pfree(p: pointer) {.importc: "pfree".}
-proc arr_palloc(size: csize_t): pointer {.importc: "palloc".}
-{.pop.}
+export BOOLOID, BYTEAOID, INT8OID, INT2OID, INT4OID, TEXTOID,
+  FLOAT4OID, FLOAT8OID, DATEOID, TIMESTAMPOID, TIMESTAMPTZOID,
+  INTERVALOID, NUMERICOID, UUIDOID, JSONBOID, RECORDOID
 
 {.push header: "utils/array.h".}
 
@@ -85,25 +78,6 @@ proc buildPgArray*(
   var dims = len
   var lbs = 1'i32
   return construct_md_array(elems, nulls, 1'i32, addr dims, addr lbs, elmtype, elmlen, elmbyval, elmalign)
-
-# Type OIDs for PostgreSQL primitive types
-const
-  BOOLOID*: Oid = 16
-  BYTEAOID*: Oid = 17
-  INT8OID*: Oid = 20
-  INT2OID*: Oid = 21
-  INT4OID*: Oid = 23
-  TEXTOID*: Oid = 25
-  FLOAT4OID*: Oid = 700
-  FLOAT8OID*: Oid = 701
-  DATEOID*: Oid = 1082
-  TIMESTAMPOID*: Oid = 1114
-  TIMESTAMPTZOID*: Oid = 1184
-  INTERVALOID*: Oid = 1186
-  NUMERICOID*: Oid = 1700
-  UUIDOID*: Oid = 2950
-  JSONBOID*: Oid = 3802
-  RECORDOID*: Oid = 2249
 
 # -----------------------------------------------------------------------------
 # Zero-Copy Fast-Path Vector (PgVector[T])
@@ -251,7 +225,7 @@ proc clonePgVectorInCtx*[T](v: PgVector[T]): PgVector[T] {.noSideEffect, tags: [
     return PgVector[T](raw: nil, dataPtr: nil, len: 0, hasNulls: false)
   {.cast(noSideEffect).}:
     let totalBytes = csize_t(v.len * sizeof(T))
-    let buf = arr_palloc(totalBytes)
+    let buf = palloc(cuint(totalBytes))
     copyMem(buf, srcPtr, v.len * sizeof(T))
     if v.hasNulls and v.nullElems.len >= v.len:
       return PgVector[T](
@@ -837,8 +811,8 @@ template unpackArrayWith[T](
           res[i] = default(T)
         else:
           res[i] = elemGetter(elemArray[i])
-      if elemsPtr != nil: arr_pfree(cast[pointer](elemsPtr))
-      if nullsPtr != nil: arr_pfree(cast[pointer](nullsPtr))
+      if elemsPtr != nil: pfree(cast[pointer](elemsPtr))
+      if nullsPtr != nil: pfree(cast[pointer](nullsPtr))
   res
 
 template packArrayWith[T](
@@ -854,7 +828,7 @@ template packArrayWith[T](
     let arrPtr = construct_array(nil, 0'i32, elmOid, elmLen, elmByVal, elmAlign)
     PointerGetDatum(cast[Pointer](arrPtr))
   else:
-    let elemsBuf = cast[ptr UncheckedArray[Datum]](arr_palloc(csize_t(s.len * sizeof(Datum))))
+    let elemsBuf = cast[ptr UncheckedArray[Datum]](palloc(cuint(s.len * sizeof(Datum))))
     for i in 0 ..< s.len:
       elemsBuf[i] = elemPutter(s[i])
     let arrPtr = construct_array(cast[ptr Datum](elemsBuf), s.len.cint,
@@ -862,8 +836,8 @@ template packArrayWith[T](
     when freeAfterConstruct:
       for i in 0 ..< s.len:
         if elemsBuf[i] != Datum(0):
-          arr_pfree(cast[pointer](DatumGetPointer(elemsBuf[i])))
-    arr_pfree(cast[pointer](elemsBuf))
+          pfree(cast[pointer](DatumGetPointer(elemsBuf[i])))
+    pfree(cast[pointer](elemsBuf))
     PointerGetDatum(cast[Pointer](arrPtr))
 
 proc unpackEnumElem[E: enum](d: Datum): E {.inline, noSideEffect, raises: [ValueError], tags: [].} =
@@ -927,14 +901,14 @@ proc returnArrayPgNumeric*(s: seq[PgNumeric]): Datum {.noSideEffect, raises: [Va
 
 proc getArrayEnum*[E: enum](d: Datum): seq[E] {.noSideEffect, raises: [ValueError], tags: [].} =
   {.cast(noSideEffect).}: {.cast(tags: []).}:
-    let enumOid = arr_lookup_type_oid(cstring(sqlTypeNameFor[E]()))
+    let enumOid = pgx_lookup_type_oid(cstring(sqlTypeNameFor[E]()))
     if enumOid == 0.Oid:
       raise newException(ValueError, "PostgreSQL enum type not found for " & sqlTypeNameFor[E]())
     unpackArrayWith[E](d, enumOid, 4'i32, true, 'i'.cchar, unpackEnumElem[E])
 
 proc returnArrayEnum*[E: enum](s: seq[E]): Datum {.noSideEffect, raises: [ValueError], tags: [].} =
   {.cast(noSideEffect).}: {.cast(tags: []).}:
-    let enumOid = arr_lookup_type_oid(cstring(sqlTypeNameFor[E]()))
+    let enumOid = pgx_lookup_type_oid(cstring(sqlTypeNameFor[E]()))
     if enumOid == 0.Oid:
       raise newException(ValueError, "PostgreSQL enum type not found for " & sqlTypeNameFor[E]())
     packArrayWith(s, enumOid, 4'i32, true, 'i'.cchar, false, enumToDatum)

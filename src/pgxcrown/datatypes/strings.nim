@@ -5,12 +5,7 @@
 
 import std/[options, hashes, json]
 import ./basic
-
-{.push header: "postgres.h".}
-proc VARSIZE_ANY_EXHDR*(x: pointer): csize_t {.importc.}
-proc VARDATA_ANY*(x: pointer): cstring {.importc.}
-proc PG_DETOAST_DATUM_PACKED*(d: Datum): pointer {.importc.}
-{.pop.}
+import ../private/pg_abi
 
 {.push header: "utils/builtins.h".}
 proc cstring_to_text_with_len*(s: pointer, len: cint): pointer {.importc.}

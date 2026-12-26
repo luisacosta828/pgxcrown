@@ -43,14 +43,14 @@ proc checkNimTypeDef(dt: string): string =
 
 template NimTypes(dt: string): string =
   case dt
-  of "int", "int32": "cint"
+  of "int", "int64": "clonglong"
+  of "int32": "cint"
   of "int16": "cshort"
   of "int8": "int8"
-  of "uint", "uint32": "culong"
-  of "float", "float32": "cfloat"
-  of "float64": "cdouble"
-  of "int64": "clonglong"
-  of "uint64": "culonglong"
+  of "uint", "uint64": "culonglong"
+  of "uint32": "cuint"
+  of "float", "float64": "cdouble"
+  of "float32": "cfloat"
   of "uint16": "cushort"
   of "uint8": "uint8"
   of "char": "cchar"
@@ -71,18 +71,18 @@ template NimTypes(dt: string): string =
 
 template PgxToNim(dt: string): string =
   case dt
-  of "int", "int32": "getInt32"
+  of "int", "int64": "getInt64"
+  of "int32": "getInt32"
   of "int16": "getInt16"
   of "int8": "getInt8"
   of "uint16": "getUInt16"
   of "uint8": "getUInt8"
-  of "int64": "getInt64"
-  of "uint64": "getUInt64"
+  of "uint", "uint64": "getUInt64"
   of "char": "getChar"
   of "bool": "getBool"
-  of "uint", "uint32": "getUInt32"
-  of "float", "float32": "getFloat4"
-  of "float64": "getFloat8"
+  of "uint32": "getUInt32"
+  of "float", "float64": "getFloat8"
+  of "float32": "getFloat4"
   of "string", "PgText": "getPgText"
   of "cstring": "getCString"
   of "PgBytea": "getPgBytea"
@@ -93,8 +93,8 @@ template PgxToNim(dt: string): string =
   of "PgInterval": "getPgInterval"
   of "PgNumeric": "getPgNumeric"
   of "JsonNode", "Json", "json", "Jsonb", "jsonb": "getJsonNode"
-  of "seq[int]", "seq[int32]": "getArrayInt32"
-  of "seq[int64]": "getArrayInt64"
+  of "seq[int]", "seq[int64]": "getArrayInt64"
+  of "seq[int32]": "getArrayInt32"
   of "seq[float]", "seq[float32]", "seq[float64]": "getArrayFloat64"
   of "seq[bool]": "getArrayBool"
   of "seq[string]": "getArrayString"
@@ -106,10 +106,10 @@ template PgxToNim(dt: string): string =
   of "seq[PgInterval]": "getArrayPgInterval"
   of "seq[PgNumeric]": "getArrayPgNumeric"
   of "seq[JsonNode]", "seq[Jsonb]", "seq[jsonb]": "getArrayJsonNode"
-  of "PgVector[float64]": "getPgVectorFloat64"
-  of "PgVector[float32]", "PgVector[float]": "getPgVectorFloat32"
-  of "PgVector[int32]", "PgVector[int]": "getPgVectorInt32"
-  of "PgVector[int64]": "getPgVectorInt64"
+  of "PgVector[float64]", "PgVector[float]": "getPgVectorFloat64"
+  of "PgVector[float32]": "getPgVectorFloat32"
+  of "PgVector[int32]": "getPgVectorInt32"
+  of "PgVector[int64]", "PgVector[int]": "getPgVectorInt64"
   of "PgVector[int16]": "getPgVectorInt16"
   of "PgVector[bool]": "getPgVectorBool"
   else: 
@@ -151,15 +151,18 @@ proc zeroExprForType(dt: string, typeNode: NimNode): NimNode {.compileTime.} =
   of "PgDate", "PgTimestamp", "PgTimestampTz", "PgInterval": newTree(nnkObjConstr, ident(dt))
   of "PgNumeric": newCall(ident("initPgNumericZero"))
   of "bool": newLit(false)
-  of "int", "int32", "cint": newLit(int32(0))
+  of "int": newLit(int(0))
+  of "int32", "cint": newLit(int32(0))
   of "int16": newLit(int16(0))
   of "int8": newLit(int8(0))
   of "int64": newLit(int64(0))
-  of "uint", "uint32": newLit(uint32(0))
+  of "uint": newLit(uint(0))
+  of "uint32": newLit(uint32(0))
   of "uint16": newLit(uint16(0))
   of "uint8": newLit(uint8(0))
   of "uint64": newLit(uint64(0))
-  of "float", "float32": newLit(float32(0.0))
+  of "float": newLit(float(0.0))
+  of "float32": newLit(float32(0.0))
   of "float64": newLit(float64(0.0))
   of "JsonNode", "Json", "json", "Jsonb", "jsonb": newCall(ident("newJNull"))
   else:
@@ -209,7 +212,8 @@ proc buildRawParamFetch(dt: string, typeNode: NimNode, argIdxNode: NimNode, forO
   if isDatumFetchedParam(dt):
     newCall(ident(f), [newCall(ident("getDatum"), [argIdxNode])])
   elif dt != "string":
-    if forOption and dt in ["int", "int32", "int16", "int8", "uint", "uint32", "uint16", "uint8", "int64", "uint64", "float", "float32", "float64", "bool", "char"]:
+    if (forOption and dt in ["int", "int32", "int16", "int8", "uint", "uint32", "uint16", "uint8", "int64", "uint64", "float", "float32", "float64", "bool", "char"]) or
+       dt in ["int", "uint", "float"]:
       newCall(typeNode, [newCall(ident(f), [argIdxNode])])
     else:
       newCall(ident(f), [argIdxNode])
@@ -219,9 +223,10 @@ proc buildRawParamFetch(dt: string, typeNode: NimNode, argIdxNode: NimNode, forO
 
 proc ReplyWithPgxTypes(dt: string): string =
   case dt
-  of "cint", "int", "int32": "Int32"
-  of "cfloat","float", "float32": "Float4"
-  of "cdouble","float64": "Float8"
+  of "cint", "int32": "Int32"
+  of "int", "int64": "Int64"
+  of "cfloat", "float32": "Float4"
+  of "cdouble", "float", "float64": "Float8"
   else: "unknown"
 
 proc ReplyLiteralsWithPgxTypes(dt: NimNode): string =
@@ -415,8 +420,8 @@ template map_seq_tuplec_params(pvar, elemTypeStr, param, argIdxNode) =
       let rawDatum = newCall(newTree(nnkBracketExpr, ident("get_tuple_attr"), ident("Datum")), itemTh, tupvar, pgIdx)
       let ftypeStr = dtype.repr
       let typedVal = case ftypeStr
-        of "int", "int32", "cint": newCall(ident("DatumGetInt32"), rawDatum)
-        of "int64": newCall(ident("DatumGetInt64"), rawDatum)
+        of "int32", "cint": newCall(ident("DatumGetInt32"), rawDatum)
+        of "int", "int64": newCall(ident("DatumGetInt64"), rawDatum)
         of "float", "float64": newCall(ident("DatumGetFloat8"), rawDatum)
         of "bool": newCall(ident("DatumGetBool"), rawDatum)
         of "string": newCall(ident("$"), newCall(ident("getTupleStringAttr"), itemTh, tupvar, pgIdx))
@@ -433,8 +438,8 @@ template map_seq_tuplec_params(pvar, elemTypeStr, param, argIdxNode) =
         let pgIdx = newLit((fieldIdx + 1).int16)
         let rawDatum = newCall(newTree(nnkBracketExpr, ident("get_tuple_attr"), ident("Datum")), itemTh, tupvar, pgIdx)
         let typedVal = case ftypeStr
-          of "int", "int32", "cint": newCall(ident("DatumGetInt32"), rawDatum)
-          of "int64": newCall(ident("DatumGetInt64"), rawDatum)
+          of "int32", "cint": newCall(ident("DatumGetInt32"), rawDatum)
+          of "int", "int64": newCall(ident("DatumGetInt64"), rawDatum)
           of "float", "float64": newCall(ident("DatumGetFloat8"), rawDatum)
           of "bool": newCall(ident("DatumGetBool"), rawDatum)
           of "string": newCall(ident("$"), newCall(ident("getTupleStringAttr"), itemTh, tupvar, pgIdx))
@@ -531,16 +536,16 @@ proc buildParamDecls(fn: NimNode, varSection: NimNode, cloneInCtx: bool, addUser
 
       if isNumericSeq:
         case ptype:
-        of "seq[float64]":
+        of "seq[float64]", "seq[float]":
           ptype = "PgVector[float64]"
           innerTypeNode = newTree(nnkBracketExpr, ident("PgVector"), ident("float64"))
-        of "seq[float32]", "seq[float]":
+        of "seq[float32]":
           ptype = "PgVector[float32]"
           innerTypeNode = newTree(nnkBracketExpr, ident("PgVector"), ident("float32"))
-        of "seq[int32]", "seq[int]":
+        of "seq[int32]":
           ptype = "PgVector[int32]"
           innerTypeNode = newTree(nnkBracketExpr, ident("PgVector"), ident("int32"))
-        of "seq[int64]":
+        of "seq[int64]", "seq[int]":
           ptype = "PgVector[int64]"
           innerTypeNode = newTree(nnkBracketExpr, ident("PgVector"), ident("int64"))
         of "seq[int16]":
@@ -843,16 +848,16 @@ proc resolveDatumConverter(typeStr: string): string =
   ## Maps a normalized Nim return/element type name to its PostgreSQL Datum converter proc.
   let clean = stripStars(typeStr)
   case clean:
-  of "int", "int32", "cint": "Int32GetDatum"
-  of "int64", "clonglong": "Int64GetDatum"
+  of "int32", "cint": "Int32GetDatum"
+  of "int", "int64", "clonglong": "Int64GetDatum"
   of "int16", "cshort": "Int16GetDatum"
   of "int8": "Int8GetDatum"
-  of "uint", "uint32", "cuint": "UInt32GetDatum"
-  of "uint64", "culonglong": "UInt64GetDatum"
+  of "uint32", "cuint": "UInt32GetDatum"
+  of "uint", "uint64", "culonglong": "UInt64GetDatum"
   of "uint16", "cushort": "UInt16GetDatum"
   of "uint8": "UInt8GetDatum"
-  of "float", "float32", "cfloat": "Float4GetDatum"
-  of "float64", "cdouble": "Float8GetDatum"
+  of "float32", "cfloat": "Float4GetDatum"
+  of "float", "float64", "cdouble": "Float8GetDatum"
   of "bool": "BoolGetDatum"
   of "char": "CharGetDatum"
   of "string", "cstring", "Text", "PgText": "returnPgText"
@@ -864,10 +869,10 @@ proc resolveDatumConverter(typeStr: string): string =
   of "PgInterval": "returnPgInterval"
   of "PgNumeric": "returnPgNumeric"
   of "JsonNode", "Json", "json", "Jsonb", "jsonb": "JsonNodeToDatum"
-  of "PgVector[float64]": "returnPgVectorFloat64"
-  of "PgVector[float32]", "PgVector[float]": "returnPgVectorFloat32"
-  of "PgVector[int32]", "PgVector[int]": "returnPgVectorInt32"
-  of "PgVector[int64]": "returnPgVectorInt64"
+  of "PgVector[float64]", "PgVector[float]": "returnPgVectorFloat64"
+  of "PgVector[float32]": "returnPgVectorFloat32"
+  of "PgVector[int32]": "returnPgVectorInt32"
+  of "PgVector[int64]", "PgVector[int]": "returnPgVectorInt64"
   of "PgVector[int16]": "returnPgVectorInt16"
   of "PgVector[bool]": "returnPgVectorBool"
   else:
@@ -909,29 +914,29 @@ proc buildDatumConvExpr(typeStr: string, valExpr: NimNode, isPgxOutput: bool = f
     newCall(ident("returnPgNumeric"), valExpr)
   of "JsonNode", "Json", "json", "Jsonb", "jsonb":
     newCall(ident("JsonNodeToDatum"), valExpr)
-  of "int", "int32", "cint":
+  of "int32", "cint":
     newCall(ident("Int32GetDatum"), newCall(ident("int32"), valExpr))
-  of "int64", "clonglong":
+  of "int", "int64", "clonglong":
     newCall(ident("Int64GetDatum"), newCall(ident("int64"), valExpr))
   of "int16", "cshort":
     newCall(ident("Int16GetDatum"), newCall(ident("int16"), valExpr))
   of "int8":
     newCall(ident("Int8GetDatum"), newCall(ident("int8"), valExpr))
-  of "float", "float32", "cfloat":
+  of "float32", "cfloat":
     newCall(ident("Float4GetDatum"), newCall(ident("float32"), valExpr))
-  of "float64", "cdouble":
+  of "float", "float64", "cdouble":
     newCall(ident("Float8GetDatum"), newCall(ident("float64"), valExpr))
   of "bool":
     newCall(ident("BoolGetDatum"), newCall(ident("bool"), valExpr))
   of "char":
     newCall(ident("CharGetDatum"), newCall(ident("cchar"), valExpr))
-  of "uint", "uint32", "cuint":
+  of "uint32", "cuint":
     newCall(ident("UInt32GetDatum"), newCall(ident("uint32"), valExpr))
   of "uint16", "cushort":
     newCall(ident("UInt16GetDatum"), newCall(ident("uint16"), valExpr))
   of "uint8":
     newCall(ident("UInt8GetDatum"), newCall(ident("uint8"), valExpr))
-  of "uint64", "culonglong":
+  of "uint", "uint64", "culonglong":
     newCall(ident("UInt64GetDatum"), newCall(ident("uint64"), valExpr))
   else:
     newCall(ident(resolveDatumConverter(clean)), valExpr)
@@ -964,21 +969,10 @@ proc buildArgDatumExpr(typeStr: string, valExpr: NimNode): NimNode {.compileTime
       return newCall(ident("htupPackSeq"), valExpr)
     of "int64", "clonglong":
       return newCall(ident("returnArrayInt64"), valExpr)
-    of "float64", "cdouble":
+    of "float64", "float", "cdouble":
       return newCall(ident("returnArrayFloat64"), valExpr)
     of "float32", "cfloat":
       return newCall(ident("returnArrayFloat32"), valExpr)
-    of "float":
-      let seqValSym = genSym(nskLet, "pgxFltSrc")
-      let mappedSym = genSym(nskVar, "pgxFltArr")
-      let idxSym = genSym(nskForVar, "pgxFltIdx")
-      return quote do:
-        block:
-          let `seqValSym` = `valExpr`
-          var `mappedSym` = newSeq[float32](`seqValSym`.len)
-          for `idxSym` in 0 ..< `seqValSym`.len:
-            `mappedSym`[`idxSym`] = float32(`seqValSym`[`idxSym`])
-          returnArrayFloat32(`mappedSym`)
     of "int16", "cshort":
       return newCall(ident("returnArrayInt16"), valExpr)
     of "bool":
@@ -1039,7 +1033,7 @@ proc buildDatumToNimExpr(typeStr: string, typeNode: NimNode, datumExpr: NimNode,
 
   case clean
   of "int":
-    newCall(ident("int"), newCall(ident("DatumGetInt32"), datumExpr))
+    newCall(ident("int"), newCall(ident("DatumGetInt64"), datumExpr))
   of "int32":
     newCall(ident("DatumGetInt32"), datumExpr)
   of "cint":
@@ -1055,7 +1049,7 @@ proc buildDatumToNimExpr(typeStr: string, typeNode: NimNode, datumExpr: NimNode,
   of "int8":
     newTree(nnkCast, ident("int8"), newCall(ident("DatumGetChar"), datumExpr))
   of "uint":
-    newCall(ident("uint"), newCall(ident("DatumGetUInt32"), datumExpr))
+    newCall(ident("uint"), newCall(ident("DatumGetUInt64"), datumExpr))
   of "uint32":
     newCall(ident("DatumGetUInt32"), datumExpr)
   of "cuint":
@@ -1071,7 +1065,7 @@ proc buildDatumToNimExpr(typeStr: string, typeNode: NimNode, datumExpr: NimNode,
   of "uint8":
     newCall(ident("DatumGetUInt8"), datumExpr)
   of "float":
-    newCall(ident("float"), newCall(ident("DatumGetFloat4"), datumExpr))
+    newCall(ident("float"), newCall(ident("DatumGetFloat8"), datumExpr))
   of "float32":
     newCall(ident("float32"), newCall(ident("DatumGetFloat4"), datumExpr))
   of "cfloat":
@@ -1106,13 +1100,13 @@ proc buildDatumToNimExpr(typeStr: string, typeNode: NimNode, datumExpr: NimNode,
     newCall(ident("getPgNumeric"), datumExpr)
   of "JsonNode", "Json", "json", "Jsonb", "jsonb":
     newCall(ident("getJsonNode"), datumExpr)
-  of "PgVector[float64]":
+  of "PgVector[float64]", "PgVector[float]":
     newCall(ident("getPgVectorFloat64"), datumExpr)
-  of "PgVector[float32]", "PgVector[float]":
+  of "PgVector[float32]":
     newCall(ident("getPgVectorFloat32"), datumExpr)
-  of "PgVector[int32]", "PgVector[int]":
+  of "PgVector[int32]":
     newCall(ident("getPgVectorInt32"), datumExpr)
-  of "PgVector[int64]":
+  of "PgVector[int64]", "PgVector[int]":
     newCall(ident("getPgVectorInt64"), datumExpr)
   of "PgVector[int16]":
     newCall(ident("getPgVectorInt16"), datumExpr)

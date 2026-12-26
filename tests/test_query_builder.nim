@@ -170,6 +170,7 @@ suite "pgxcrown v0.16.0 - Type-Safe SQL Query Builder & SPI Execution Suite":
   test "Object Schema Inspection & createTableFrom with Local Types":
     type Product = object
       id: int
+      stock: int32
       title: string
       price: float
       in_stock: bool
@@ -179,7 +180,8 @@ suite "pgxcrown v0.16.0 - Type-Safe SQL Query Builder & SPI Execution Suite":
     # 1. DDL generation from local type
     let ddl = createTableFrom(Product)
     check "CREATE TABLE IF NOT EXISTS \"product\" (" in ddl
-    check "\"id\" INTEGER PRIMARY KEY" in ddl
+    check "\"id\" BIGINT PRIMARY KEY" in ddl
+    check "\"stock\" INTEGER NOT NULL" in ddl
     check "\"title\" TEXT NOT NULL" in ddl
     check "\"price\" DOUBLE PRECISION NOT NULL" in ddl
     check "\"in_stock\" BOOLEAN NOT NULL" in ddl
@@ -191,6 +193,7 @@ suite "pgxcrown v0.16.0 - Type-Safe SQL Query Builder & SPI Execution Suite":
     # 2. DDL generation from local instance with custom table name
     let sampleProd = Product(
       id: 101,
+      stock: 12'i32,
       title: "Mechanical Keyboard",
       price: 149.99,
       in_stock: true,
@@ -202,10 +205,11 @@ suite "pgxcrown v0.16.0 - Type-Safe SQL Query Builder & SPI Execution Suite":
 
     # 3. Inspect properties (columnsOf and columnTypesOf)
     let cols = columnsOf(Product)
-    check cols == @["id", "title", "price", "in_stock", "tags", "discount_code"]
+    check cols == @["id", "stock", "title", "price", "in_stock", "tags", "discount_code"]
 
     let typeMap = columnTypesOf(sampleProd)
-    check typeMap["id"] == "INTEGER PRIMARY KEY"
+    check typeMap["id"] == "BIGINT PRIMARY KEY"
+    check typeMap["stock"] == "INTEGER NOT NULL"
     check typeMap["title"] == "TEXT NOT NULL"
     check typeMap["price"] == "DOUBLE PRECISION NOT NULL"
 
@@ -216,8 +220,8 @@ suite "pgxcrown v0.16.0 - Type-Safe SQL Query Builder & SPI Execution Suite":
     # 5. Insert statement generated directly from local instance
     let insertQ = insertFrom(sampleProd, tableName = "inventory_items")
     let insertSql = $insertQ
-    check "INSERT INTO \"inventory_items\" (\"id\", \"title\", \"price\", \"in_stock\", \"tags\", \"discount_code\")" in insertSql
-    check "101, 'Mechanical Keyboard', 149.99, TRUE, ARRAY['gaming', 'hardware'], 'SUMMER25'" in insertSql
+    check "INSERT INTO \"inventory_items\" (\"id\", \"stock\", \"title\", \"price\", \"in_stock\", \"tags\", \"discount_code\")" in insertSql
+    check "101, 12, 'Mechanical Keyboard', 149.99, TRUE, ARRAY['gaming', 'hardware'], 'SUMMER25'" in insertSql
 
   test "JSON & JSONB Query Operators":
     # 1. Field extraction as JSON (-> 'profile') and nested chaining
@@ -295,7 +299,7 @@ suite "pgxcrown v0.16.0 - Type-Safe SQL Query Builder & SPI Execution Suite":
 
     let ddl = createTableFrom(Account)
     check "CREATE TABLE IF NOT EXISTS \"account\" (" in ddl
-    check "\"id\" INTEGER PRIMARY KEY" in ddl
+    check "\"id\" BIGINT PRIMARY KEY" in ddl
     check "\"username\" TEXT NOT NULL" in ddl
     check "\"payload\" JSONB NOT NULL" in ddl
     check "\"settings\" JSONB" in ddl
@@ -490,13 +494,15 @@ suite "pgxcrown v0.16.0 - Type-Safe SQL Query Builder & SPI Execution Suite":
   test "PostgreSQL Empty Array Serialization & Type-Casting":
     let emptyStrings: seq[string] = @[]
     let emptyInts: seq[int] = @[]
+    let emptyInt32s: seq[int32] = @[]
     let emptyBigInts: seq[int64] = @[]
     let emptyFloats: seq[float] = @[]
     let emptyBools: seq[bool] = @[]
     let emptyJsons: seq[JsonNode] = @[]
 
     check formatSqlValue(emptyStrings) == "ARRAY[]::text[]"
-    check formatSqlValue(emptyInts) == "ARRAY[]::integer[]"
+    check formatSqlValue(emptyInts) == "ARRAY[]::bigint[]"
+    check formatSqlValue(emptyInt32s) == "ARRAY[]::integer[]"
     check formatSqlValue(emptyBigInts) == "ARRAY[]::bigint[]"
     check formatSqlValue(emptyFloats) == "ARRAY[]::double precision[]"
     check formatSqlValue(emptyBools) == "ARRAY[]::boolean[]"
