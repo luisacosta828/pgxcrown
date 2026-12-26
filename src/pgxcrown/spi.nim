@@ -566,14 +566,14 @@ proc datumToNim*[T](d: Datum, typid: Oid, isnull: bool): T {.tags: [].} =
         let buf = palloc(cuint(n))
         copyMem(buf, cast[pointer](data), n)
         if pgxSpiIsDetoastedCopy(d, detoasted): safePfree(detoasted)
-        PgText(raw: nil, dataPtr: cast[ptr UncheckedArray[char]](buf), len: n)
+        toPgText(buf, n)
       else:
         let s = extractFallbackString(d, typid)
         if s.len == 0:
           return initPgText()
         let buf = palloc(cuint(s.len))
         copyMem(buf, unsafeAddr s[0], s.len)
-        PgText(raw: nil, dataPtr: cast[ptr UncheckedArray[char]](buf), len: s.len)
+        toPgText(buf, s.len)
     elif T is PgBytea:
       if typid == BYTEAOID:
         let detoasted = pgxSpiDetoastPacked(d)
@@ -582,9 +582,7 @@ proc datumToNim*[T](d: Datum, typid: Oid, isnull: bool): T {.tags: [].} =
         let n = int(pgxSpiVarlenaLen(detoasted))
         let data = pgxSpiVarlenaData(detoasted)
         if n > 0 and data != nil:
-          var buf = newSeq[byte](n)
-          copyMem(addr buf[0], cast[pointer](data), n)
-          result = PgBytea(raw: nil, dataPtr: nil, len: n, owned: move(buf))
+          result = toPgBytea(toOpenArray(cast[ptr UncheckedArray[byte]](data), 0, n - 1))
         else:
           result = initPgBytea()
         if pgxSpiIsDetoastedCopy(d, detoasted):

@@ -211,31 +211,40 @@ suite "Pgxcrown - Zero-Cost Fast-Path PgText String Suite":
 
   test "toString handles empty, nil dataPtr, zero/negative lengths, and embedded NUL bytes":
     let empty = initPgText()
+    check empty.isEmpty
     check toString(empty) == ""
     let emptyImplicit: string = empty
     check emptyImplicit == ""
 
-    let nilPos = PgText(raw: nil, dataPtr: nil, len: 5)
+    let nilPos = toPgText(nil, 5)
+    check nilPos.isEmpty
     check toString(nilPos) == ""
     let nilPosImplicit: string = nilPos
     check nilPosImplicit == ""
 
-    let nilNeg = PgText(raw: nil, dataPtr: nil, len: -5)
+    let nilNeg = toPgText(nil, -5)
+    check nilNeg.isEmpty
     check toString(nilNeg) == ""
     let nilNegImplicit: string = nilNeg
     check nilNegImplicit == ""
 
     var buf = ['a', 'b', 'c']
-    let ptrNonNil = cast[ptr UncheckedArray[char]](addr buf[0])
-    let zeroLen = PgText(raw: nil, dataPtr: ptrNonNil, len: 0)
+    let zeroLen = toPgText(addr buf[0], 0)
+    check zeroLen.isEmpty
     check toString(zeroLen) == ""
     let zeroLenImplicit: string = zeroLen
     check zeroLenImplicit == ""
 
-    let negLen = PgText(raw: nil, dataPtr: ptrNonNil, len: -5)
+    let negLen = toPgText(addr buf[0], -5)
+    check negLen.isEmpty
     check toString(negLen) == ""
     let negLenImplicit: string = negLen
     check negLenImplicit == ""
+
+    # Internal pointer fields are private (query_builder.raw(string) shadows `.raw` via toString converter)
+    check not compiles(empty.dataPtr)
+    check not compiles(empty.viewLen)
+    check not compiles(PgText(raw: nil))
 
     var nulBuf = ['a', 'b', '\0', 'c', 'd', '\0', 'e', 'f']
     let nulTxt = toPgText(addr nulBuf[0], nulBuf.len)

@@ -19,6 +19,7 @@
 #include "utils/fmgroids.h"
 #include "utils/fmgrprotos.h"
 #include "utils/lsyscache.h"
+#include "utils/memutils.h"
 #include "utils/numeric.h"
 #include "utils/syscache.h"
 #include "utils/timestamp.h"
@@ -215,6 +216,240 @@ static inline void *pgx_numeric_trunc(void *a, int32 scale) {
     return (void *)DatumGetNumeric(DirectFunctionCall2(numeric_trunc,
                                                        NumericGetDatum((Numeric)a),
                                                        Int32GetDatum(scale)));
+}
+
+/* PG_TRY-safe Numeric & JSONB numeric helpers (prevents siglongjmp across ARC locals) */
+static inline void pgx_types_copy_err_and_flush(MemoryContext old_ctx, char *errbuf, size_t errlen) {
+    ErrorData *edata;
+    MemoryContextSwitchTo(old_ctx);
+    edata = CopyErrorData();
+    FlushErrorState();
+    if (errbuf != NULL && errlen > 0) {
+        const char *msg = (edata != NULL && edata->message != NULL) ? edata->message : "PostgreSQL numeric error";
+        size_t n = strlen(msg);
+        if (n >= errlen) n = errlen - 1;
+        memcpy(errbuf, msg, n);
+        errbuf[n] = '\0';
+    }
+    if (edata != NULL) {
+        FreeErrorData(edata);
+    }
+}
+
+static inline void *pgx_numeric_in_safe(const char *s, bool *had_err, char *errbuf, size_t errlen) {
+    MemoryContext old_ctx = CurrentMemoryContext;
+    void *volatile res = NULL;
+    volatile bool failed = false;
+    PG_TRY();
+    {
+        res = (void *)DatumGetNumeric(
+            DirectFunctionCall3(numeric_in,
+                                CStringGetDatum(s),
+                                ObjectIdGetDatum(InvalidOid),
+                                Int32GetDatum(-1)));
+    }
+    PG_CATCH();
+    {
+        failed = true;
+        pgx_types_copy_err_and_flush(old_ctx, errbuf, errlen);
+    }
+    PG_END_TRY();
+    if (had_err != NULL) *had_err = failed;
+    return res;
+}
+
+static inline void *pgx_float8_to_numeric_safe(double v, bool *had_err, char *errbuf, size_t errlen) {
+    MemoryContext old_ctx = CurrentMemoryContext;
+    void *volatile res = NULL;
+    volatile bool failed = false;
+    PG_TRY();
+    {
+        res = (void *)DatumGetNumeric(DirectFunctionCall1(float8_numeric, Float8GetDatum(v)));
+    }
+    PG_CATCH();
+    {
+        failed = true;
+        pgx_types_copy_err_and_flush(old_ctx, errbuf, errlen);
+    }
+    PG_END_TRY();
+    if (had_err != NULL) *had_err = failed;
+    return res;
+}
+
+static inline int64 pgx_numeric_to_int64_safe(void *n, bool *had_err, char *errbuf, size_t errlen) {
+    MemoryContext old_ctx = CurrentMemoryContext;
+    volatile int64 res = 0;
+    volatile bool failed = false;
+    PG_TRY();
+    {
+        res = DatumGetInt64(DirectFunctionCall1(numeric_int8, NumericGetDatum((Numeric)n)));
+    }
+    PG_CATCH();
+    {
+        failed = true;
+        pgx_types_copy_err_and_flush(old_ctx, errbuf, errlen);
+    }
+    PG_END_TRY();
+    if (had_err != NULL) *had_err = failed;
+    return res;
+}
+
+static inline double pgx_numeric_to_float8_safe(void *n, bool *had_err, char *errbuf, size_t errlen) {
+    MemoryContext old_ctx = CurrentMemoryContext;
+    volatile double res = 0.0;
+    volatile bool failed = false;
+    PG_TRY();
+    {
+        res = DatumGetFloat8(DirectFunctionCall1(numeric_float8, NumericGetDatum((Numeric)n)));
+    }
+    PG_CATCH();
+    {
+        failed = true;
+        pgx_types_copy_err_and_flush(old_ctx, errbuf, errlen);
+    }
+    PG_END_TRY();
+    if (had_err != NULL) *had_err = failed;
+    return res;
+}
+
+static inline int32 pgx_numeric_cmp_safe(void *a, void *b, bool *had_err, char *errbuf, size_t errlen) {
+    MemoryContext old_ctx = CurrentMemoryContext;
+    volatile int32 res = 0;
+    volatile bool failed = false;
+    PG_TRY();
+    {
+        res = DatumGetInt32(DirectFunctionCall2(numeric_cmp,
+                                                NumericGetDatum((Numeric)a),
+                                                NumericGetDatum((Numeric)b)));
+    }
+    PG_CATCH();
+    {
+        failed = true;
+        pgx_types_copy_err_and_flush(old_ctx, errbuf, errlen);
+    }
+    PG_END_TRY();
+    if (had_err != NULL) *had_err = failed;
+    return res;
+}
+
+static inline void *pgx_numeric_abs_safe(void *a, bool *had_err, char *errbuf, size_t errlen) {
+    MemoryContext old_ctx = CurrentMemoryContext;
+    void *volatile res = NULL;
+    volatile bool failed = false;
+    PG_TRY();
+    {
+        res = (void *)DatumGetNumeric(DirectFunctionCall1(numeric_abs, NumericGetDatum((Numeric)a)));
+    }
+    PG_CATCH();
+    {
+        failed = true;
+        pgx_types_copy_err_and_flush(old_ctx, errbuf, errlen);
+    }
+    PG_END_TRY();
+    if (had_err != NULL) *had_err = failed;
+    return res;
+}
+
+static inline void *pgx_numeric_uminus_safe(void *a, bool *had_err, char *errbuf, size_t errlen) {
+    MemoryContext old_ctx = CurrentMemoryContext;
+    void *volatile res = NULL;
+    volatile bool failed = false;
+    PG_TRY();
+    {
+        res = (void *)DatumGetNumeric(DirectFunctionCall1(numeric_uminus, NumericGetDatum((Numeric)a)));
+    }
+    PG_CATCH();
+    {
+        failed = true;
+        pgx_types_copy_err_and_flush(old_ctx, errbuf, errlen);
+    }
+    PG_END_TRY();
+    if (had_err != NULL) *had_err = failed;
+    return res;
+}
+
+static inline void *pgx_numeric_round_safe(void *a, int32 scale, bool *had_err, char *errbuf, size_t errlen) {
+    MemoryContext old_ctx = CurrentMemoryContext;
+    void *volatile res = NULL;
+    volatile bool failed = false;
+    PG_TRY();
+    {
+        res = (void *)DatumGetNumeric(DirectFunctionCall2(numeric_round,
+                                                          NumericGetDatum((Numeric)a),
+                                                          Int32GetDatum(scale)));
+    }
+    PG_CATCH();
+    {
+        failed = true;
+        pgx_types_copy_err_and_flush(old_ctx, errbuf, errlen);
+    }
+    PG_END_TRY();
+    if (had_err != NULL) *had_err = failed;
+    return res;
+}
+
+static inline void *pgx_numeric_trunc_safe(void *a, int32 scale, bool *had_err, char *errbuf, size_t errlen) {
+    MemoryContext old_ctx = CurrentMemoryContext;
+    void *volatile res = NULL;
+    volatile bool failed = false;
+    PG_TRY();
+    {
+        res = (void *)DatumGetNumeric(DirectFunctionCall2(numeric_trunc,
+                                                          NumericGetDatum((Numeric)a),
+                                                          Int32GetDatum(scale)));
+    }
+    PG_CATCH();
+    {
+        failed = true;
+        pgx_types_copy_err_and_flush(old_ctx, errbuf, errlen);
+    }
+    PG_END_TRY();
+    if (had_err != NULL) *had_err = failed;
+    return res;
+}
+
+static inline int64 pgx_jsonb_numeric_to_int64_safe(void *num, bool *had_err) {
+    MemoryContext old_ctx = CurrentMemoryContext;
+    volatile int64 res = 0;
+    volatile bool failed = false;
+    if (num == NULL) {
+        if (had_err != NULL) *had_err = true;
+        return 0;
+    }
+    PG_TRY();
+    {
+        res = DatumGetInt64(DirectFunctionCall1(numeric_int8, NumericGetDatum((Numeric)num)));
+    }
+    PG_CATCH();
+    {
+        failed = true;
+        pgx_types_copy_err_and_flush(old_ctx, NULL, 0);
+    }
+    PG_END_TRY();
+    if (had_err != NULL) *had_err = failed;
+    return res;
+}
+
+static inline double pgx_jsonb_numeric_to_float8_safe(void *num, bool *had_err) {
+    MemoryContext old_ctx = CurrentMemoryContext;
+    volatile double res = 0.0;
+    volatile bool failed = false;
+    if (num == NULL) {
+        if (had_err != NULL) *had_err = true;
+        return 0.0;
+    }
+    PG_TRY();
+    {
+        res = DatumGetFloat8(DirectFunctionCall1(numeric_float8, NumericGetDatum((Numeric)num)));
+    }
+    PG_CATCH();
+    {
+        failed = true;
+        pgx_types_copy_err_and_flush(old_ctx, NULL, 0);
+    }
+    PG_END_TRY();
+    if (had_err != NULL) *had_err = failed;
+    return res;
 }
 
 /* Dynamic type and PostgreSQL enum helpers */

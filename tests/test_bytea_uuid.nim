@@ -57,12 +57,29 @@ suite "Pgxcrown - Zero-Copy NUL-Safe PgBytea & Native PgUuid Suite":
     expect(ValueError):
       discard fromHexBytea("\\x00zz")
 
-  test "PgBytea string conversion and bounds defect":
+  test "PgBytea string conversion, bounds defect, and object-variant encapsulation":
     let b = toPgBytea("A\0B\0C")
     check b.len == 5
+    check b.isOwned
+    check not b.isBorrowed
+    check b.storage == pbsOwned
     check b.toRawString() == "A\0B\0C"
     expect(IndexDefect):
       discard b[5]
+
+    let empty = initPgBytea()
+    check empty.isEmpty
+    check empty.storage == pbsEmpty
+    check not empty.isOwned
+    check not empty.isBorrowed
+
+    var raw = [0x01'u8, 0x02'u8, 0x03'u8]
+    let borrowed = initPgByteaView(addr raw[0], raw.len)
+    check borrowed.isBorrowed
+    check borrowed.storage == pbsBorrowed
+    check not compiles(b.raw)
+    check not compiles(b.dataPtr)
+    check not compiles(b.owned)
 
   test "PgUuid POD size, nilUuid, parsing, formatting, and version/variant":
     check sizeof(PgUuid) == 16

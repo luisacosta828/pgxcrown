@@ -3,6 +3,7 @@ import pgxcrown/pragmas
 import pgxcrown/datatypes/datum
 import pgxcrown/datatypes/basic
 import pgxcrown/datatypes/heaptuples
+import pgxcrown/datatypes/vector
 import pgxcrown/datatypes/arrays
 import pgxcrown/datatypes/jsonb
 import pgxcrown/datatypes/strings
@@ -117,6 +118,7 @@ export datum
 export basic
 export reports
 export heaptuples
+export vector
 export arrays
 export jsonb
 export bytea

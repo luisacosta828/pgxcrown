@@ -1,11 +1,12 @@
-# =============================================================================
-# pgxcrown - High Performance Zero-Copy Binary JSONB Module
-# Direct C FFI over PostgreSQL <utils/jsonb.h>
-# Compatible with PostgreSQL 14, 15, 16, 17
-# =============================================================================
+## High-performance zero-copy binary `jsonb` view for **Pgxcrown**.
+##
+## Wraps PostgreSQL `<utils/jsonb.h>` directly so read access avoids full JSON
+## parsing when inspecting nested keys or array elements. Compatible with
+## PostgreSQL 14–18.
 
 import std/[json, strutils]
 import ./basic
+import ../private/pg_abi
 
 {.push header: "postgres.h".}
 {.push header: "utils/jsonb.h".}
@@ -25,7 +26,7 @@ const
 
 type
   JsonbContainer* {.importc: "JsonbContainer", bycopy.} = object
-  
+
   JsonbStringVal* {.bycopy.} = object
     len*: cint
     val*: cstring
@@ -60,7 +61,7 @@ type
     WJB_END_OBJECT
 
 # -----------------------------------------------------------------------------
-# 2. C Core Functions (PG 14 - 17)
+# 2. C Core Functions (PG 14–18)
 # -----------------------------------------------------------------------------
 proc DatumGetJsonbP*(d: Datum): ptr Jsonb {.importc: "DatumGetJsonbP".}
 
@@ -76,7 +77,7 @@ proc getIthJsonbValueFromContainer*(
   i: cuint
 ): ptr JsonbValue {.importc: "getIthJsonbValueFromContainer".}
 
-proc JsonbIteratorInit*(container: ptr JsonbContainer): ptr JsonbIterator 
+proc JsonbIteratorInit*(container: ptr JsonbContainer): ptr JsonbIterator
   {.importc: "JsonbIteratorInit".}
 
 proc JsonbIteratorNext*(
@@ -88,8 +89,6 @@ proc JsonbIteratorNext*(
 {.pop.} # utils/jsonb.h
 
 {.push header: "utils/fmgrprotos.h".}
-proc numeric_float8*(fcinfo: FunctionCallInfo): Datum {.importc: "numeric_float8", noconv, cdecl, noSideEffect, gcsafe.}
-proc numeric_int4*(fcinfo: FunctionCallInfo): Datum {.importc: "numeric_int4", noconv, cdecl, noSideEffect, gcsafe.}
 proc numeric_out*(fcinfo: FunctionCallInfo): Datum {.importc: "numeric_out", noconv, cdecl, noSideEffect, gcsafe.}
 {.pop.}
 
@@ -112,16 +111,22 @@ proc numericToJsonNode(num: pointer): JsonNode =
     return newJString(s)
 
 # -----------------------------------------------------------------------------
-# 3. High-Level Ergonomic Zero-Copy Type: JsonbView
+# 3. High-Level Ergonomic Zero-Copy Type: JsonbView / PgJsonb
 # -----------------------------------------------------------------------------
 type
   JsonbView* = object
-    container*: ptr JsonbContainer
-    val*: JsonbValue
-    found*: bool
-    rawDatum*: Datum
+    ## Zero-copy read-only view into a PostgreSQL `jsonb` value.
+    ## Internal pointers are private to prevent accidental mutation or corruption.
+    container: ptr JsonbContainer
+    val: JsonbValue
+    found: bool
+    rawDatum: Datum
+
+  PgJsonb* = JsonbView
+    ## Preferred alias matching the `Pg*` naming convention across `datatypes`.
 
 proc initJsonbView*(d: Datum): JsonbView =
+  ## Wraps a PostgreSQL `jsonb` `Datum` as a zero-copy `JsonbView`.
   if d == Datum(0):
     return JsonbView(found: false, rawDatum: Datum(0))
   let jb = DatumGetJsonbP(d)
@@ -133,11 +138,16 @@ proc initJsonbView*(d: Datum): JsonbView =
   result.val.`type` = jbvBinary
   result.val.val.binary.data = addr jb.root
 
-proc isNull*(j: JsonbView): bool {.inline.} =
+proc isFound*(j: JsonbView): bool {.inline, noSideEffect, tags: [].} =
+  ## Returns `true` when the key/index lookup resolved to an existing element.
+  j.found
+
+proc isNull*(j: JsonbView): bool {.inline, noSideEffect, tags: [].} =
+  ## Returns `true` when the view is missing or represents JSON `null`.
   not j.found or j.val.`type` == jbvNull
 
-# Operador [] por clave (Objetos JSON)
 proc `[]`*(j: JsonbView, key: string): JsonbView =
+  ## Looks up `key` inside a JSONB object without materializing the document.
   if not j.found or j.container == nil:
     return JsonbView(found: false, rawDatum: Datum(0))
 
@@ -152,8 +162,9 @@ proc `[]`*(j: JsonbView, key: string): JsonbView =
   if res.`type` == jbvBinary:
     result.container = res.val.binary.data
 
-# Operador [] por índice (Arrays JSON)
 proc `[]`*(j: JsonbView, idx: int): JsonbView =
+  ## Looks up element `idx` inside a JSONB array, freeing PostgreSQL's
+  ## allocated `JsonbValue` wrapper immediately after copying.
   if not j.found or j.container == nil or idx < 0:
     return JsonbView(found: false, rawDatum: Datum(0))
 
@@ -161,24 +172,27 @@ proc `[]`*(j: JsonbView, idx: int): JsonbView =
   if ptrRes == nil:
     return JsonbView(found: false, rawDatum: Datum(0))
 
+  let copied = ptrRes[]
+  pfree(ptrRes)
   result.found = true
-  result.val = ptrRes[]
+  result.val = copied
   result.rawDatum = Datum(0)
-  if ptrRes.`type` == jbvBinary:
-    result.container = ptrRes.val.binary.data
+  if copied.`type` == jbvBinary:
+    result.container = copied.val.binary.data
 
-# Operador {} para navegación anidada profunda (ej: doc{"user", "tier"})
 proc `{}`*(j: JsonbView, keys: varargs[string]): JsonbView =
+  ## Navigates nested JSONB object keys (e.g. `doc{"user", "tier"}`).
   result = j
   for k in keys:
     result = result[k]
     if not result.found: return JsonbView(found: false, rawDatum: Datum(0))
 
 proc hasKey*(j: JsonbView, key: string): bool {.inline.} =
+  ## Returns `true` if `key` exists on the JSONB object.
   j[key].found
 
-# Extractores tipados con valores por defecto (compatibles con std/json)
 proc getStr*(j: JsonbView, default = ""): string =
+  ## Extracts a JSON string value, returning `default` if absent or non-string.
   if not j.found or j.val.`type` != jbvString: return default
   let length = j.val.val.string.len
   if length <= 0: return ""
@@ -186,29 +200,39 @@ proc getStr*(j: JsonbView, default = ""): string =
   copyMem(addr result[0], j.val.val.string.val, length)
 
 proc getFloat*(j: JsonbView, default = 0.0): float =
+  ## Extracts a JSON number as `float64` via `PG_TRY`-guarded `numeric_float8`.
+  ## Returns `default` on missing/non-numeric values or conversion errors.
   if not j.found: return default
   if j.val.`type` == jbvNumeric:
     if j.val.val.numeric == nil: return default
-    return DirectFunctionCall1(numeric_float8, cast[Datum](j.val.val.numeric)).DatumGetFloat8
+    var hadErr = false
+    let v = pgx_jsonb_numeric_to_float8_safe(j.val.val.numeric, addr hadErr)
+    return if hadErr: default else: v
   elif j.val.`type` == jbvString:
     try: return parseFloat(j.getStr()) except CatchableError: return default
   return default
 
 proc getInt*(j: JsonbView, default = 0): int =
+  ## Extracts a JSON number as 64-bit `int` via `PG_TRY`-guarded `numeric_int8`.
+  ## Returns `default` on missing/non-numeric values, fractional truncation errors,
+  ## or integer overflow.
   if not j.found: return default
   if j.val.`type` == jbvNumeric:
     if j.val.val.numeric == nil: return default
-    return DirectFunctionCall1(numeric_int4, cast[Datum](j.val.val.numeric)).DatumGetInt32.int
+    var hadErr = false
+    let v = pgx_jsonb_numeric_to_int64_safe(j.val.val.numeric, addr hadErr)
+    return if hadErr: default else: int(v)
   elif j.val.`type` == jbvString:
     try: return parseInt(j.getStr()) except CatchableError: return default
   return default
 
 proc getBool*(j: JsonbView, default = false): bool =
+  ## Extracts a JSON boolean value, returning `default` if absent or non-boolean.
   if not j.found or j.val.`type` != jbvBool: return default
   return j.val.val.boolean
 
-# Iterador sobre arrays (Zero-Copy)
 iterator items*(j: JsonbView): JsonbView =
+  ## Iterates over elements of a JSONB array without materializing the full array.
   if j.found and j.container != nil:
     var it = JsonbIteratorInit(j.container)
     var val: JsonbValue
@@ -231,11 +255,12 @@ iterator items*(j: JsonbView): JsonbView =
 # Binary Streaming Deserializer from JsonbContainer to JsonNode
 # -----------------------------------------------------------------------------
 proc parseContainer*(container: ptr JsonbContainer): JsonNode =
+  ## Materializes a `JsonbContainer` into a mutable `std/json` `JsonNode`.
   if container == nil: return newJNull()
   var it = JsonbIteratorInit(container)
   var val: JsonbValue
   let startTok = JsonbIteratorNext(addr it, addr val, true)
-  
+
   case startTok
   of WJB_BEGIN_OBJECT:
     result = newJObject()
@@ -247,7 +272,7 @@ proc parseContainer*(container: ptr JsonbContainer): JsonNode =
         let kLen = keyVal.val.string.len
         var kStr = newString(kLen)
         if kLen > 0: copyMem(addr kStr[0], keyVal.val.string.val, kLen)
-        
+
         var vVal: JsonbValue
         let vTok = JsonbIteratorNext(addr it, addr vVal, true)
         case vTok
@@ -316,8 +341,8 @@ proc parseContainer*(container: ptr JsonbContainer): JsonNode =
   else:
     return newJNull()
 
-# Bridge hacia JsonNode (si el usuario quiere mutar o usar std/json)
 proc toJsonNode*(j: JsonbView): JsonNode =
+  ## Converts a `JsonbView` into a mutable `std/json` `JsonNode`.
   if not j.found or j.isNull: return newJNull()
   if j.val.`type` == jbvBinary:
     return parseContainer(j.val.val.binary.data)
@@ -331,13 +356,12 @@ proc toJsonNode*(j: JsonbView): JsonNode =
     of jbvBool: return newJBool(j.getBool())
     else: return newJNull()
 
-
 proc `$`*(j: JsonbView): string =
   if not j.found: return "null"
   return $j.toJsonNode()
 
 # -----------------------------------------------------------------------------
-# 4. Implicit Converters & Templates
+# 4. Implicit Converters & Templates (scheduled for narrowing in Commit 4)
 # -----------------------------------------------------------------------------
 converter DatumToJsonbView*(d: Datum): JsonbView {.inline, noSideEffect, tags: [].} =
   {.cast(noSideEffect).}:
@@ -372,4 +396,3 @@ proc getJsonNode*(datum: Datum): JsonNode {.inline.} =
 
 template getJsonbView*(value: cuint): JsonbView =
   initJsonbView(getDatum(value))
-

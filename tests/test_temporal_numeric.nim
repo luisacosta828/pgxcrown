@@ -151,3 +151,13 @@ suite "Pgxcrown - Temporal Types & Arbitrary-Precision PgNumeric Suite":
   test "Full {.immutable.} / noSideEffect / no-TimeEffect effect compatibility":
     let res = verifyImmutableEffectPurity("2024-02-28", "2024-02-29 12:00:00.5+00", "99999999999999999999.12345")
     check res == "2024-02-29|2024-02-29 12:00:00.5+00|2 days 03:00:00.5|99999999999999999999.12345"
+
+  test "PgNumeric object-variant encapsulation":
+    let lit = pgNumeric("123.45")
+    check lit.kind == pnkLiteral
+    check not lit.isBackend
+    let z = initPgNumericZero()
+    check z.kind == pnkLiteral
+    check $z == "0"
+    check not compiles(lit.raw)
+    check not compiles(lit.lit)

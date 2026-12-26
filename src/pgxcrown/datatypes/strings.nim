@@ -13,32 +13,50 @@ proc cstring_to_text_with_len*(s: pointer, len: cint): pointer {.importc.}
 
 type
   PgText* = object
-    raw*: pointer
-    dataPtr*: ptr UncheckedArray[char]
-    len*: int
+    ## Zero-copy read-only slice over PostgreSQL `text`, `varchar`, or `bpchar`
+    ## varlena memory (or caller-provided character buffers).
+    ## Internal pointer fields are private to prevent accidental mutation.
+    raw: pointer
+    dataPtr: ptr UncheckedArray[char]
+    viewLen: int
 
-proc initPgText*(): PgText {.inline.} =
-  PgText(raw: nil, dataPtr: nil, len: 0)
+proc initPgText*(): PgText {.inline, noSideEffect, tags: [].} =
+  ## Initializes an empty `PgText`.
+  PgText(raw: nil, dataPtr: nil, viewLen: 0)
 
-proc toPgText*(data: pointer, length: int): PgText {.inline.} =
+proc toPgText*(data: pointer, length: int): PgText {.inline, noSideEffect, tags: [].} =
+  ## Wraps `data[0 ..< length]` as a zero-copy `PgText` view.
   if length <= 0 or data == nil:
     return initPgText()
-  PgText(raw: nil, dataPtr: cast[ptr UncheckedArray[char]](data), len: length)
+  PgText(raw: nil, dataPtr: cast[ptr UncheckedArray[char]](data), viewLen: length)
 
-proc toPgText*(s: string): PgText {.inline.} =
+proc toPgText*(s: string): PgText {.inline, noSideEffect, tags: [].} =
+  ## Borrows `s` as a zero-copy `PgText` view (caller must keep `s` alive).
   if s.len == 0:
     return initPgText()
-  PgText(raw: nil, dataPtr: cast[ptr UncheckedArray[char]](unsafeAddr s[0]), len: s.len)
+  PgText(raw: nil, dataPtr: cast[ptr UncheckedArray[char]](unsafeAddr s[0]), viewLen: s.len)
 
-proc toPgText*(cs: cstring): PgText {.inline.} =
+proc toPgText*(cs: cstring): PgText {.inline, noSideEffect, tags: [].} =
+  ## Borrows a NUL-terminated `cstring` as a zero-copy `PgText` view.
   if cs == nil:
     return initPgText()
   let clen = cs.len
   if clen == 0:
     return initPgText()
-  PgText(raw: nil, dataPtr: cast[ptr UncheckedArray[char]](cs), len: clen)
+  PgText(raw: nil, dataPtr: cast[ptr UncheckedArray[char]](cs), viewLen: clen)
 
-template len*(t: PgText): int = t.len
+proc len*(t: PgText): int {.inline, noSideEffect, tags: [].} =
+  ## Returns the byte length of `t`.
+  t.viewLen
+
+proc isEmpty*(t: PgText): bool {.inline, noSideEffect, tags: [].} =
+  ## Returns `true` when `t` has length zero.
+  t.viewLen == 0
+
+proc pgxTextReadPtr*(t: PgText): ptr UncheckedArray[char] {.inline, noSideEffect, tags: [].} =
+  ## Internal read-only character pointer helper used by `toOpenArray`.
+  t.dataPtr
+
 template low*(t: PgText): int = 0
 template high*(t: PgText): int = t.len - 1
 
@@ -54,7 +72,7 @@ proc `[]`*(t: PgText, slice: HSlice[int, int]): PgText =
     return initPgText()
   let subLen = b - a + 1
   let subPtr = cast[ptr UncheckedArray[char]](cast[uint](t.dataPtr) + cast[uint](a))
-  PgText(raw: t.raw, dataPtr: subPtr, len: subLen)
+  PgText(raw: t.raw, dataPtr: subPtr, viewLen: subLen)
 
 iterator items*(t: PgText): char =
   for i in 0 ..< t.len:
@@ -65,10 +83,10 @@ iterator pairs*(t: PgText): (int, char) =
     yield (i, t.dataPtr[i])
 
 template toOpenArray*(t: PgText, first, last: int): untyped =
-  toOpenArray(t.dataPtr, first, last)
+  toOpenArray(pgxTextReadPtr(t), first, last)
 
 template toOpenArray*(t: PgText): untyped =
-  toOpenArray(t.dataPtr, 0, t.len - 1)
+  toOpenArray(pgxTextReadPtr(t), 0, t.len - 1)
 
 converter toString*(t: PgText): string {.noSideEffect, tags: [].} =
   if t.len <= 0 or t.dataPtr == nil:
@@ -189,7 +207,7 @@ proc strip*(t: PgText): PgText =
     return initPgText()
   let subLen = b - a + 1
   let subPtr = cast[ptr UncheckedArray[char]](cast[uint](t.dataPtr) + cast[uint](a))
-  PgText(raw: t.raw, dataPtr: subPtr, len: subLen)
+  PgText(raw: t.raw, dataPtr: subPtr, viewLen: subLen)
 
 proc toLowerAscii*(t: PgText): string =
   result = newString(t.len)
@@ -224,7 +242,7 @@ proc getPgText*(datum: Datum): PgText =
     return initPgText()
   let length = VARSIZE_ANY_EXHDR(p).int
   let data = cast[ptr UncheckedArray[char]](VARDATA_ANY(p))
-  PgText(raw: p, dataPtr: data, len: length)
+  PgText(raw: p, dataPtr: data, viewLen: length)
 
 proc clonePgTextInCtx*(t: PgText): PgText {.noSideEffect, tags: [].} =
   ## Clones `t`'s bytes into PostgreSQL's `CurrentMemoryContext` (e.g. `multi_call_memory_ctx`)
@@ -234,7 +252,7 @@ proc clonePgTextInCtx*(t: PgText): PgText {.noSideEffect, tags: [].} =
   {.cast(noSideEffect).}:
     let buf = palloc(cuint(t.len))
     copyMem(buf, t.dataPtr, t.len)
-    return PgText(raw: nil, dataPtr: cast[ptr UncheckedArray[char]](buf), len: t.len)
+    return PgText(raw: nil, dataPtr: cast[ptr UncheckedArray[char]](buf), viewLen: t.len)
 
 # Return handlers to PostgreSQL Datum
 proc returnPgText*(t: PgText): Datum =
