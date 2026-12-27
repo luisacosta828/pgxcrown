@@ -18,7 +18,6 @@ import ../private/pg_abi
 proc pgx_datum_get_numeric(d: Datum): pointer {.importc.}
 proc pgx_numeric_get_datum(n: pointer): Datum {.importc.}
 proc pgx_numeric_copy(n: pointer): pointer {.importc.}
-proc pgx_numeric_out(n: pointer): cstring {.importc.}
 proc pgx_int64_to_numeric(v: int64): pointer {.importc.}
 proc pgx_numeric_is_nan(n: pointer): bool {.importc.}
 proc pgx_numeric_is_inf(n: pointer): bool {.importc.}
@@ -235,8 +234,10 @@ proc materializeNumeric(n: PgNumeric): pointer {.noSideEffect, raises: [ValueErr
 proc pgxNumOutImpl(raw: pointer): string {.nimcall, noSideEffect, raises: [], tags: [].} =
   {.cast(noSideEffect).}:
     {.cast(tags: []).}:
-      let cs = pgx_numeric_out(raw)
-      if cs == nil:
+      var hadErr = false
+      var errBuf: array[256, char]
+      let cs = pgx_numeric_out_safe(raw, addr hadErr, cast[cstring](addr errBuf[0]), csize_t(errBuf.len))
+      if hadErr or cs == nil:
         return "0"
       result = $cs
       pfree(cs)

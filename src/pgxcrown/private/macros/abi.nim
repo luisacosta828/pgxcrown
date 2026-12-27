@@ -1,4 +1,4 @@
-## Layer 4 — Hygienic C-ABI Bridge, Parameter Marshaling & DirectCall Stubs.
+## Layer 4 — Hygienic C-ABI Bridge & Parameter Marshaling.
 ##
 ## **Internal module — never exported by `src/pgxcrown.nim`.**
 ##
@@ -15,13 +15,16 @@
 ## to `pgxcrown/datatypes/codec` and `pgxcrown/datatypes/arrays` while
 ## preserving exact target-width casts, `pgxOutput`/`cstring` `pstrdup`
 ## semantics, `PgVector` views, and composite `object`/`tuple` handling.
+##
+## Scalar, `Option[T]`, `void`, `pgxInput`, and `pgxOutput` UDFs keep their
+## native Nim proc intact (`buildPureNimProc`) so inter-UDF calls run directly
+## with zero double-boxing and full Nim `try/except`, `finally`, and ARC semantics.
 
 import std/[macros, strutils]
 import ./cache
 import ./checks
 import ../pg_abi
 import ../../datatypes/[datum, basic, codec, arrays, heaptuples, strings, bytea, uuid, temporal, numeric, jsonb, vector]
-import ../../pragmas
 import ../../runtime/spi
 
 proc bindBasicSym*(name: string): NimNode {.compileTime.} =
@@ -111,15 +114,6 @@ proc bindBasicSym*(name: string): NimNode {.compileTime.} =
   of "palloc0": bindSym("palloc0")
   of "safePfree": bindSym("safePfree")
   of "PGType": bindSym("PGType")
-  of "DirectFunctionCall1": bindSym("DirectFunctionCall1")
-  of "DirectFunctionCall2": bindSym("DirectFunctionCall2")
-  of "DirectFunctionCall3": bindSym("DirectFunctionCall3")
-  of "DirectFunctionCall4": bindSym("DirectFunctionCall4")
-  of "DirectFunctionCall5": bindSym("DirectFunctionCall5")
-  of "DirectFunctionCall6": bindSym("DirectFunctionCall6")
-  of "DirectFunctionCall7": bindSym("DirectFunctionCall7")
-  of "DirectFunctionCall8": bindSym("DirectFunctionCall8")
-  of "DirectFunctionCall9": bindSym("DirectFunctionCall9")
   else: ident(name)
 
 # -----------------------------------------------------------------------------
@@ -136,42 +130,6 @@ proc buildNullGuardExpr*(argIdx: cuint, nullBranch, valueBranch: NimNode): NimNo
     ),
     newTree(nnkElse, valueBranch)
   )
-
-proc buildCastEffectBlock*(flags: RoutinePragmaFlags, coreStmts: NimNode): NimNode {.compileTime.} =
-  ## Wraps `DirectFunctionCall` stub statements in the matching effect-cast
-  ## block and DB read/write marker call required by PostgreSQL volatility rules.
-  let dbReadSym = bindSym("DbReadEffect")
-  let dbWriteSym = bindSym("DbWriteEffect")
-  if flags.isImmutable:
-    newTree(
-      nnkPragmaBlock,
-      newTree(nnkPragma, newTree(nnkCast, newEmptyNode(), ident("noSideEffect"))),
-      newStmtList(
-        newTree(
-          nnkPragmaBlock,
-          newTree(nnkPragma, newTree(nnkCast, newEmptyNode(), newColonExpr(ident("tags"), newTree(nnkBracket)))),
-          coreStmts
-        )
-      )
-    )
-  elif flags.isStable:
-    newStmtList(
-      newCall(bindSym("pgxMarkDbRead")),
-      newTree(
-        nnkPragmaBlock,
-        newTree(nnkPragma, newTree(nnkCast, newEmptyNode(), newColonExpr(ident("tags"), newTree(nnkBracket, dbReadSym)))),
-        coreStmts
-      )
-    )
-  else:
-    newStmtList(
-      newCall(bindSym("pgxMarkDbWrite")),
-      newTree(
-        nnkPragmaBlock,
-        newTree(nnkPragma, newTree(nnkCast, newEmptyNode(), newColonExpr(ident("tags"), newTree(nnkBracket, dbWriteSym)))),
-        coreStmts
-      )
-    )
 
 proc normalizeNumericSeqType*(ptype: string): tuple[isVec: bool, vecTypeStr: string, vecTypeNode: NimNode] {.compileTime.} =
   ## Maps numeric/bool `seq[T]` UDF parameter types to their zero-copy
@@ -394,6 +352,19 @@ proc buildRawParamFetch*(dt: string, typeNode: NimNode, argIdxNode: NimNode, for
             `resSeq`[k] = `elemIdent`(`baseIdent`(`loopIt`))
           `resSeq`
   let f = pgxParamGetter(dt)
+  if dt == "seq[int]":
+    let rawSym = genSym(nskLet, "pgxInt64Arr")
+    let outSym = genSym(nskVar, "pgxIntArr")
+    let idxSym = genSym(nskForVar, "i")
+    let valSym = genSym(nskForVar, "v")
+    let getterCall = newCall(bindBasicSym(f), [newCall(bindSym("getDatum"), [argIdxNode])])
+    return quote do:
+      block:
+        let `rawSym` = `getterCall`
+        var `outSym` = newSeq[int](`rawSym`.len)
+        for `idxSym`, `valSym` in `rawSym`:
+          `outSym`[`idxSym`] = int(`valSym`)
+        `outSym`
   if isDatumFetchedParam(dt):
     newCall(bindBasicSym(f), [newCall(bindSym("getDatum"), [argIdxNode])])
   elif dt != "string":
@@ -405,11 +376,14 @@ proc buildRawParamFetch*(dt: string, typeNode: NimNode, argIdxNode: NimNode, for
   else:
     newCall(ident("$"), [newCall(bindBasicSym(f), [newCall(bindSym("getDatum"), [argIdxNode])])])
 
-proc buildParamDecls*(fn: NimNode, varSection: NimNode, cloneInCtx: bool, addUserResult: bool) {.compileTime.} =
-  ## Populates `varSection` with local variable declarations unpacking every
-  ## PostgreSQL argument of `fn`, rewriting `string -> PgText` and numeric
-  ## `seq[T] -> PgVector[T]`, handling `Option[T]` and defaults, and optionally
-  ## adding `userResult {.used.}` for non-void routines.
+proc buildParamDeclsImpl(
+  fn: NimNode,
+  varSection: NimNode,
+  cloneInCtx: bool,
+  addUserResult: bool,
+  keepDeclaredTypes: bool
+): seq[NimNode] {.compileTime.} =
+  result = @[]
   var argPos = 0
   for i in 1 ..< fn.params.len:
     let identDef = fn.params[i]
@@ -423,18 +397,20 @@ proc buildParamDecls*(fn: NimNode, varSection: NimNode, cloneInCtx: bool, addUse
       let isOptionParam = typeNode.kind == nnkBracketExpr and typeNode[0].repr == "Option"
       var innerTypeNode = if isOptionParam: typeNode[1] else: typeNode
       var ptype = stripStars(innerTypeNode.repr)
+      var isRewrittenString = false
 
-      let vecInfo = normalizeNumericSeqType(ptype)
-      if vecInfo.isVec:
-        ptype = vecInfo.vecTypeStr
-        innerTypeNode = vecInfo.vecTypeNode
-        typeNode = if isOptionParam: newTree(nnkBracketExpr, ident("Option"), innerTypeNode) else: innerTypeNode
+      if not keepDeclaredTypes:
+        let vecInfo = normalizeNumericSeqType(ptype)
+        if vecInfo.isVec:
+          ptype = vecInfo.vecTypeStr
+          innerTypeNode = vecInfo.vecTypeNode
+          typeNode = if isOptionParam: newTree(nnkBracketExpr, ident("Option"), innerTypeNode) else: innerTypeNode
 
-      let isStringType = (ptype == "string" or ptype == "PgText")
-      if isStringType:
-        ptype = "PgText"
-        innerTypeNode = ident("PgText")
-        typeNode = if isOptionParam: newTree(nnkBracketExpr, ident("Option"), innerTypeNode) else: innerTypeNode
+        isRewrittenString = (ptype == "string" or ptype == "PgText")
+        if isRewrittenString:
+          ptype = "PgText"
+          innerTypeNode = ident("PgText")
+          typeNode = if isOptionParam: newTree(nnkBracketExpr, ident("Option"), innerTypeNode) else: innerTypeNode
 
       let ptypeNorm = stripStars(ptype)
       let argIdxVal = cuint(argPos)
@@ -458,7 +434,7 @@ proc buildParamDecls*(fn: NimNode, varSection: NimNode, cloneInCtx: bool, addUse
         getValue = buildNullGuardExpr(argIdxVal, newCall(ident("none"), innerTypeNode), newCall(ident("some"), rawFetch))
       elif defaultNode.kind != nnkEmpty:
         let defVal =
-          if isStringType:
+          if isRewrittenString:
             wrapCtxCloneExpr(newCall(bindSym("toPgText"), defaultNode), "PgText", cloneInCtx)
           else:
             defaultNode
@@ -469,29 +445,46 @@ proc buildParamDecls*(fn: NimNode, varSection: NimNode, cloneInCtx: bool, addUse
           if zeroVal.kind != nnkEmpty: buildNullGuardExpr(argIdxVal, zeroVal, rawFetch)
           else: rawFetch
 
+      let targetSym =
+        if keepDeclaredTypes: genSym(nskVar, "pgxArg_" & $argIdxVal)
+        else: ident(pvar)
+      result.add(targetSym)
+
       if isOptionParam:
         if isKnownScalar:
-          varSection.add(newIdentDefs(ident(pvar), typeNode, getValue))
+          varSection.add(newIdentDefs(targetSym, typeNode, getValue))
         else:
           let rawOptFetch = buildNullGuardExpr(
             argIdxVal,
             newCall(ident("none"), innerTypeNode),
             newCall(ident("some"), newCall(newTree(nnkBracketExpr, bindSym("tupleHeaderToObject"), innerTypeNode), rawFetch))
           )
-          varSection.add(newIdentDefs(ident(pvar), typeNode, rawOptFetch))
+          varSection.add(newIdentDefs(targetSym, typeNode, rawOptFetch))
       elif isKnownScalar:
-        varSection.add(newIdentDefs(ident(pvar), typeNode, getValue))
+        varSection.add(newIdentDefs(targetSym, typeNode, getValue))
       elif ptypeNorm.startsWith("seq["):
         let innerElemTypeNode = typeNode[1]
         let callObjSeq = newCall(newTree(nnkBracketExpr, bindSym("seqTupleHeaderToObjects"), innerElemTypeNode), newCall(bindSym("getDatum"), argIdxNode))
-        varSection.add(newIdentDefs(ident(pvar), typeNode, callObjSeq))
+        varSection.add(newIdentDefs(targetSym, typeNode, callObjSeq))
       else:
         let callObj = newCall(newTree(nnkBracketExpr, bindSym("tupleHeaderToObject"), typeNode), getValue)
-        varSection.add(newIdentDefs(ident(pvar), typeNode, callObj))
+        varSection.add(newIdentDefs(targetSym, typeNode, callObj))
 
   if addUserResult and fn.params.len > 0 and fn.params[0].kind != nnkEmpty and
       stripStars(fn.params[0].repr).toLowerAscii != "void":
     varSection.add(newIdentDefs(nnkPragmaExpr.newTree(ident("userResult"), newTree(nnkPragma, ident("used"))), fn.params[0], newEmptyNode()))
+
+proc buildParamDecls*(fn: NimNode, varSection: NimNode, cloneInCtx: bool, addUserResult: bool) {.compileTime.} =
+  ## Populates `varSection` with local variable declarations unpacking every
+  ## PostgreSQL argument of `fn`, rewriting `string -> PgText` and numeric
+  ## `seq[T] -> PgVector[T]` for inline V1/SRF bodies.
+  discard buildParamDeclsImpl(fn, varSection, cloneInCtx, addUserResult, keepDeclaredTypes = false)
+
+proc buildAdapterParamDecls*(fn: NimNode, varSection: NimNode): seq[NimNode] {.compileTime.} =
+  ## Populates `varSection` with hygienic `genSym` argument variables keeping
+  ## `fn`'s exact declared Nim types, returning the symbols to pass to the
+  ## native Nim proc directly (zero shadowing, zero double-boxing).
+  buildParamDeclsImpl(fn, varSection, cloneInCtx = false, addUserResult = false, keepDeclaredTypes = true)
 
 # -----------------------------------------------------------------------------
 # Datum Marshaling (delegating built-ins & arrays to `codec` / `arrays`)
@@ -576,235 +569,43 @@ proc buildDatumConvExpr*(typeStr: string, valExpr: NimNode, isPgxOutput: bool = 
   else:
     newCall(bindSym("objectToDatum"), valExpr)
 
-proc buildArgDatumExpr*(typeStr: string, valExpr: NimNode): NimNode {.compileTime.} =
-  ## Converts an exported UDF stub argument (including `seq[T]` arrays) into a
-  ## PostgreSQL `Datum`, delegating built-in arrays to `arrays.toPgArray`.
-  let clean = stripStars(typeStr)
-  if clean.startsWith("seq[") and clean.endsWith("]"):
-    let elemClean = stripStars(clean[4 .. ^2])
-    if isEnumType(elemClean):
-      return newCall(bindSym("returnArrayEnum"), valExpr)
-    if isDistinctType(elemClean):
-      let baseStr = distinctBaseTypeStr(elemClean)
-      let baseIdent = ident(baseStr)
-      let seqValSym = genSym(nskLet, "pgxDistSrc")
-      let mappedSym = genSym(nskVar, "pgxDistArr")
-      let idxSym = genSym(nskForVar, "pgxDistIdx")
-      let mappedExpr = buildArgDatumExpr("seq[" & baseStr & "]", mappedSym)
-      return quote do:
-        block:
-          let `seqValSym` = `valExpr`
-          var `mappedSym` = newSeq[`baseIdent`](`seqValSym`.len)
-          for `idxSym` in 0 ..< `seqValSym`.len:
-            `mappedSym`[`idxSym`] = `baseIdent`(`seqValSym`[`idxSym`])
-          `mappedExpr`
-    case elemClean
-    of "PgText":
-      let seqValSym = genSym(nskLet, "pgxTxtSrc")
-      let mappedSym = genSym(nskVar, "pgxTxtArr")
-      let idxSym = genSym(nskForVar, "pgxTxtIdx")
-      let toPgArraySym = bindSym("toPgArray")
-      return quote do:
-        block:
-          let `seqValSym` = `valExpr`
-          var `mappedSym` = newSeq[string](`seqValSym`.len)
-          for `idxSym` in 0 ..< `seqValSym`.len:
-            `mappedSym`[`idxSym`] = $(`seqValSym`[`idxSym`])
-          `toPgArraySym`(`mappedSym`)
-    of "int32", "cint", "int", "int64", "clonglong",
-       "uint32", "cuint", "Oid", "uint", "uint64", "culonglong",
-       "float64", "float", "cdouble", "float32", "cfloat",
-       "int16", "cshort", "bool", "string", "Text",
-       "PgUuid", "PgBytea", "PgDate", "PgTimestamp", "PgTimestampTz",
-       "PgInterval", "PgNumeric", "JsonNode", "Json", "json", "Jsonb", "jsonb",
-       "JsonbView", "PgJsonb":
-      return newCall(bindSym("toPgArray"), valExpr)
-    else:
-      return newCall(bindSym("packObjectSeq"), valExpr)
-  buildDatumConvExpr(clean, valExpr, isPgxOutput = false)
+const PgxSqlPragmaNames = [
+  "immutable", "stable", "volatile",
+  "parallelsafe", "parallel_safe",
+  "securitydefiner", "security_definer",
+  "securityinvoker", "security_invoker",
+  "searchpath", "search_path",
+  "leakproof",
+  "calledonnullinput", "called_on_null_input",
+  "strict",
+  "pgxinput", "pgx_input",
+  "pgxoutput", "pgx_output",
+  "pgxreceive", "pgx_receive",
+  "pgxsend", "pgx_send",
+  "pgx", "pgxwithsym", "pgxoverloadsym",
+  "nosideeffect", "tags", "forbids"
+]
 
-proc buildDatumToNimExpr*(typeStr: string, typeNode: NimNode, datumExpr: NimNode, isOutputFn: bool = false): NimNode {.compileTime.} =
-  ## Builds the AST expression decoding a returned PostgreSQL `Datum` into the
-  ## callee's Nim return type, delegating built-ins to `codec.fromDatum`.
-  let clean = stripStars(typeStr)
-  if isOutputFn and clean in ["string", "Text"]:
-    let csSym = genSym(nskLet, "pgxOutCs")
-    let resSym = genSym(nskVar, "pgxOutStr")
-    let datumGetCs = bindSym("DatumGetCString")
-    let safePfreeSym = bindSym("safePfree")
-    return quote do:
-      block:
-        let `csSym` = `datumGetCs`(`datumExpr`)
-        var `resSym` = ""
-        if `csSym` != nil:
-          `resSym` = $`csSym`
-          `safePfreeSym`(`csSym`)
-        `resSym`
-  if isDistinctType(clean):
-    let baseStr = distinctBaseTypeStr(clean)
-    return newCall(typeNode, buildDatumToNimExpr(baseStr, ident(baseStr), datumExpr, isOutputFn = false))
-  if isEnumType(clean):
-    return newCall(newTree(nnkBracketExpr, bindSym("oidToEnum"), typeNode),
-                   newCall(bindSym("DatumGetObjectId"), datumExpr))
-  case clean
-  of "int", "int32", "cint", "int64", "clonglong", "int16", "cshort", "int8",
-     "uint", "uint32", "cuint", "Oid", "uint64", "culonglong", "uint16", "cushort", "uint8",
-     "float", "float32", "cfloat", "float64", "cdouble", "bool", "char",
-     "PgText", "cstring", "PgBytea", "PgUuid", "PgDate", "PgTimestamp",
-     "PgTimestampTz", "PgInterval", "PgNumeric":
-    newCall(bindSym("fromDatum"), typeNode, datumExpr)
-  of "string", "Text":
-    newCall(ident("$"), newCall(bindSym("getPgText"), datumExpr))
-  of "JsonNode", "Json", "json", "Jsonb", "jsonb":
-    newCall(bindSym("decodeJsonNode"), datumExpr)
-  of "JsonbView", "PgJsonb":
-    newCall(bindSym("decodeJsonbView"), datumExpr)
-  of "PgVector[float64]", "PgVector[float]":
-    newCall(bindSym("getPgVectorFloat64"), datumExpr)
-  of "PgVector[float32]":
-    newCall(bindSym("getPgVectorFloat32"), datumExpr)
-  of "PgVector[int32]":
-    newCall(bindSym("getPgVectorInt32"), datumExpr)
-  of "PgVector[int64]", "PgVector[int]":
-    newCall(bindSym("getPgVectorInt64"), datumExpr)
-  of "PgVector[int16]":
-    newCall(bindSym("getPgVectorInt16"), datumExpr)
-  of "PgVector[bool]":
-    newCall(bindSym("getPgVectorBool"), datumExpr)
-  else:
-    newCall(
-      newTree(nnkBracketExpr, bindSym("tupleHeaderToObject"), typeNode),
-      newCall(bindSym("DatumGetHeapTupleHeader"), datumExpr)
-    )
+proc buildPureNimProc*(fn: NimNode, flags: RoutinePragmaFlags, bodyAnalyzer: proc(n: NimNode, rewriteResult: bool): NimNode): NimNode {.compileTime.} =
+  ## Keeps the user's Nim proc intact (exact signature, overloads, defaults,
+  ## native `result`/`return`, `try/except`, `finally`, and ARC destructors) so
+  ## inter-UDF calls run natively without `DirectFunctionCall` double-boxing.
+  ## Injects `checkStackDepth()` and volatility effect markers.
+  result = copyNimTree(fn)
+  var keptPragmas: seq[NimNode] = @[]
+  if fn.pragma.kind != nnkEmpty:
+    for p in fn.pragma:
+      let pName = (if p.kind == nnkExprColonExpr: p[0].repr else: p.repr).toLowerAscii()
+      if pName notin PgxSqlPragmaNames:
+        keptPragmas.add(p.copyNimTree())
+  var procPragmas = buildEffectPragmas(keptPragmas, flags)
+  result.pragma = procPragmas
 
-# -----------------------------------------------------------------------------
-# Exported Typed DirectFunctionCall Stub Builder
-# -----------------------------------------------------------------------------
-
-proc buildDirectCallWrapper*(
-  fn: NimNode,
-  fnBaseName: string,
-  cSym: string,
-  flags: RoutinePragmaFlags
-): tuple[fwdDecl: NimNode, implDecl: NimNode] {.compileTime.} =
-  ## Builds an exported typed Nim stub + forward declaration routing inter-UDF
-  ## calls through PostgreSQL `DirectFunctionCall*` / `pgxDirectCall0` / `pgxDirectCallN`.
-  var stubParams = newNimNode(nnkFormalParams)
-  let retTypeNode = if fn.params.len > 0: fn.params[0].copyNimTree() else: newEmptyNode()
-  stubParams.add(retTypeNode)
-
-  let retTypeStr = if retTypeNode.kind != nnkEmpty: stripStars(retTypeNode.repr) else: ""
-  let isVoid = retTypeStr.len == 0 or retTypeStr.toLowerAscii == "void"
-  let isOptionReturn = retTypeNode.kind == nnkBracketExpr and retTypeNode[0].repr == "Option"
-  let optInnerType = if isOptionReturn: retTypeNode[1].copyNimTree() else: newEmptyNode()
-  let optInnerStr = if isOptionReturn: stripStars(optInnerType.repr) else: ""
-
-  type ParamMeta = tuple[pIdent: NimNode, isOption: bool, innerTypeStr: string]
-  var flatParams: seq[ParamMeta] = @[]
-  var hasAnyOptionParam = false
-
-  for i in 1 ..< fn.params.len:
-    let identDef = fn.params[i]
-    if identDef.kind != nnkIdentDefs or identDef.len < 3:
-      stubParams.add(identDef.copyNimTree())
-      continue
-    let pTypeNode = identDef[^2].copyNimTree()
-    let pDefault = identDef[^1].copyNimTree()
-    let isOpt = pTypeNode.kind == nnkBracketExpr and pTypeNode[0].repr == "Option"
-    if isOpt:
-      hasAnyOptionParam = true
-    let innerNode = if isOpt: pTypeNode[1] else: pTypeNode
-    let innerStr = stripStars(innerNode.repr)
-
-    var newDef = newNimNode(nnkIdentDefs)
-    for nameIdx in 0 ..< identDef.len - 2:
-      let cleanIdent = ident(stripStars(identDef[nameIdx].repr))
-      newDef.add(cleanIdent)
-      flatParams.add((pIdent: cleanIdent, isOption: isOpt, innerTypeStr: innerStr))
-    newDef.add(pTypeNode)
-    newDef.add(pDefault)
-    stubParams.add(newDef)
-
-  let stubPragmas =
-    if flags.isImmutable or flags.isStable:
-      buildEffectPragmas([], flags)
-    else:
-      var p = buildEffectPragmas([], flags)
-      p.add(newColonExpr(ident("tags"), newTree(nnkBracket, bindSym("DbWriteEffect"))))
-      p
-
-  let cSymIdent = ident(cSym)
-  let retDatumSym = genSym(nskLet, "pgxRetDatum")
-  let retIsNullSym = genSym(nskVar, "pgxRetIsNull")
-  let retIsNullArg = if isOptionReturn: newCall(ident("addr"), retIsNullSym) else: newNilLit()
-  let direct0Sym = bindSym("pgxDirectCall0")
-  let directNSym = bindSym("pgxDirectCallN")
-  let datumTySym = bindSym("Datum")
-
-  var coreStmts = newStmtList()
-  if isOptionReturn:
-    coreStmts.add quote do:
-      var `retIsNullSym` = false
-
-  let nargs = flatParams.len
-  if nargs == 0:
-    coreStmts.add quote do:
-      let `retDatumSym` = `direct0Sym`(cast[pointer](`cSymIdent`), `retIsNullArg`)
-  elif nargs <= 9 and not hasAnyOptionParam and not isOptionReturn:
-    var dfcArgs: seq[NimNode] = @[newTree(nnkCast, bindSym("PGType"), cSymIdent)]
-    for pm in flatParams:
-      dfcArgs.add buildArgDatumExpr(pm.innerTypeStr, pm.pIdent)
-    coreStmts.add newLetStmt(retDatumSym, newCall(bindBasicSym("DirectFunctionCall" & $nargs), dfcArgs))
-  else:
-    let argsArrSym = genSym(nskVar, "pgxArgs")
-    let nullsArrSym = genSym(nskVar, "pgxNulls")
-    let nLit = newLit(nargs)
-    coreStmts.add quote do:
-      var `argsArrSym`: array[`nLit`, `datumTySym`]
-      var `nullsArrSym`: array[`nLit`, bool]
-    for idx, pm in flatParams:
-      let idxLit = newLit(idx)
-      let paramId = pm.pIdent
-      if pm.isOption:
-        let convGet = buildArgDatumExpr(pm.innerTypeStr, newDotExpr(paramId, ident("get")))
-        coreStmts.add quote do:
-          if `paramId`.isNone:
-            `nullsArrSym`[`idxLit`] = true
-            `argsArrSym`[`idxLit`] = `datumTySym`(0)
-          else:
-            `nullsArrSym`[`idxLit`] = false
-            `argsArrSym`[`idxLit`] = `convGet`
-      else:
-        let convVal = buildArgDatumExpr(pm.innerTypeStr, paramId)
-        coreStmts.add quote do:
-          `nullsArrSym`[`idxLit`] = false
-          `argsArrSym`[`idxLit`] = `convVal`
-    coreStmts.add quote do:
-      let `retDatumSym` = `directNSym`(
-        cast[pointer](`cSymIdent`),
-        cint(`nLit`),
-        addr `argsArrSym`[0],
-        addr `nullsArrSym`[0],
-        `retIsNullArg`
-      )
-
-  if isVoid:
-    coreStmts.add newTree(nnkDiscardStmt, retDatumSym)
-  elif isOptionReturn:
-    let unpackedSome = buildDatumToNimExpr(optInnerStr, optInnerType, retDatumSym, flags.isOutputFn)
-    coreStmts.add quote do:
-      if `retIsNullSym`:
-        none(`optInnerType`)
-      else:
-        some(`unpackedSome`)
-  else:
-    coreStmts.add buildDatumToNimExpr(retTypeStr, retTypeNode, retDatumSym, flags.isOutputFn)
-
-  let exportName = nnkPostfix.newTree(ident("*"), ident(fnBaseName))
-  let fwdDecl = newTree(
-    nnkProcDef, exportName, newEmptyNode(), newEmptyNode(),
-    stubParams, stubPragmas, newEmptyNode(), newEmptyNode()
-  )
-  var implDecl = fwdDecl.copyNimTree()
-  implDecl[6] = buildCastEffectBlock(flags, coreStmts)
-  (fwdDecl: fwdDecl, implDecl: implDecl)
+  var newBody = newStmtList()
+  newBody.add(newCall(bindSym("checkStackDepth")))
+  if flags.isStable:
+    newBody.add(newCall(bindSym("pgxMarkDbRead")))
+  elif not flags.isImmutable:
+    newBody.add(newCall(bindSym("pgxMarkDbWrite")))
+  newBody.add(bodyAnalyzer(fn.body, false))
+  result.body = newBody

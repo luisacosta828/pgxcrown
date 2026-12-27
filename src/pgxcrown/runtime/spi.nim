@@ -117,7 +117,7 @@ type
 proc pgxMarkDbRead*() {.importc: "pgx_noop_effect", tags: [DbReadEffect].}
 proc pgxMarkDbWrite*() {.importc: "pgx_noop_effect", tags: [DbWriteEffect].}
 proc pgxDatumGetNumeric(d: Datum): pointer {.importc: "pgx_datum_get_numeric".}
-proc pgxNumericOut(n: pointer): cstring {.importc: "pgx_numeric_out".}
+proc pgxNumericOutSafe(n: pointer, hadErr: ptr bool, errbuf: cstring, errlen: csize_t): cstring {.importc: "pgx_numeric_out_safe".}
 proc pgxNumericToInt64Safe(n: pointer, hadErr: ptr bool, errbuf: cstring, errlen: csize_t): int64 {.importc: "pgx_numeric_to_int64_safe".}
 proc pgxNumericToFloat8Safe(n: pointer, hadErr: ptr bool, errbuf: cstring, errlen: csize_t): float64 {.importc: "pgx_numeric_to_float8_safe".}
 {.pop.}
@@ -367,12 +367,19 @@ proc extractNumericOut(d: Datum): string {.tags: [].} =
   let numPtr = pgxDatumGetNumeric(d)
   if numPtr == nil:
     return "0"
-  let cs = pgxNumericOut(numPtr)
-  result = if cs != nil: $cs else: "0"
-  if cs != nil:
-    safePfree(cast[pointer](cs))
-  if isDetoastedPtr(d, numPtr):
-    safePfree(numPtr)
+  try:
+    var hadErr = false
+    var errBuf: array[SpiNumericErrBufLen, char]
+    let cs = pgxNumericOutSafe(numPtr, addr hadErr, cast[cstring](addr errBuf[0]), csize_t(SpiNumericErrBufLen))
+    if hadErr:
+      let msg = $cast[cstring](unsafeAddr errBuf[0])
+      raise newException(ValueError, if msg.len > 0: msg else: "Failed to format PostgreSQL numeric value")
+    result = if cs != nil: $cs else: "0"
+    if cs != nil:
+      safePfree(cast[pointer](cs))
+  finally:
+    if isDetoastedPtr(d, numPtr):
+      safePfree(numPtr)
 
 proc extractInt64(d: Datum, typid: Oid): int64 {.tags: [].} =
   case typid

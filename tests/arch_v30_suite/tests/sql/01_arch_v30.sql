@@ -101,6 +101,10 @@ SELECT v30_udf_direct_recurse(5) AS udf_direct_rec_5;
 SELECT pg_temp.try_call('SELECT v30_udf_direct_recurse(50000)::text') AS udf_direct_stack_guard;
 SELECT v30_udf_direct_recurse(4) AS udf_direct_recovered_4;
 SELECT v30_udf_volatile_ping('dfc') AS udf_volatile_ping;
+SELECT v30_caller_catches_udf(3) AS udf_catch_ok,
+       v30_caller_catches_udf(-5) AS udf_catch_err,
+       v30_inter_udf_finally_count() AS udf_finally_cnt;
+SELECT v30_same_param_name('ok') AS same_param_ok;
 
 -- 10. CREATE PROCEDURE (volatile + explicit : void) & SysCache / pg_proc / pg_type null-safe lookup
 SELECT proname, prokind, prosecdef, proconfig

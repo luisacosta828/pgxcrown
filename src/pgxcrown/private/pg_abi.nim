@@ -50,8 +50,7 @@ proc pgx_lookup_type_oid*(typname: cstring): Oid {.importc.}
 proc pgx_get_array_type_oid*(elemOid: Oid): Oid {.importc.}
 proc pgx_enum_label_to_oid*(typname: cstring, label: cstring): Oid {.importc.}
 proc pgx_enum_oid_to_label*(enumOid: Oid): cstring {.importc.}
-proc pgxDirectCall0*(fn: pointer, retIsNull: ptr bool = nil): Datum {.importc: "pgx_direct_call0", noSideEffect, gcsafe, tags: [].}
-proc pgxDirectCallN*(fn: pointer, nargs: cint, args: ptr Datum, nulls: ptr bool, retIsNull: ptr bool = nil): Datum {.importc: "pgx_direct_call_n", noSideEffect, gcsafe, tags: [].}
+proc pgx_numeric_out_safe*(n: pointer, hadErr: ptr bool, errbuf: cstring, errlen: csize_t): cstring {.importc.}
 proc pgx_numeric_in_safe*(s: cstring, hadErr: ptr bool, errbuf: cstring, errlen: csize_t): pointer {.importc.}
 proc pgx_float8_to_numeric_safe*(v: float64, hadErr: ptr bool, errbuf: cstring, errlen: csize_t): pointer {.importc.}
 proc pgx_numeric_to_int64_safe*(n: pointer, hadErr: ptr bool, errbuf: cstring, errlen: csize_t): int64 {.importc.}

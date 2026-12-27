@@ -11,7 +11,7 @@
 ## - `checks`: security pragma guards, volatility parsing, return analysis.
 ## - `ast`: AST rewriting (`result`, `echo`, stack guards) & return walkers.
 ## - `abi`: `bindSym` C-ABI bridge, parameter fetching, `codec`-delegated
-##   Datum marshaling, and `DirectFunctionCall` stubs.
+##   Datum marshaling, and native `buildPureNimProc` preservation.
 ## - `returns`: scalar, `Option[T]`, `seq[T]` SRF, iterator SRF, and
 ##   panic-shield wrappers.
 ##
@@ -40,9 +40,11 @@ proc generatePgxWrapper(
   customCSym: string = "",
   isOverloadedHint: bool = false
 ): NimNode {.compileTime.} =
-  ## Generates the PostgreSQL V1 entrypoint (`pgx_*`), panic-shielded inner
-  ## implementation (`pgxImpl_*`), and (for scalar non-send/receive routines)
-  ## the exported typed `DirectFunctionCall` Nim stub.
+  ## Generates the PostgreSQL V1 entrypoint (`pgx_*`) and panic-shielded inner
+  ## adapter (`pgxImpl_*`). For modern scalar/`Option[T]`/`void`/`pgxInput`/`pgxOutput`
+  ## UDFs, keeps the user's native Nim proc intact (`buildPureNimProc`) so inter-UDF
+  ## calls run directly without `DirectFunctionCall` double-boxing and preserve
+  ## `try/except`, `finally`, and ARC destructors across UDF boundaries.
   checkSecurityPragmas(fn)
   let fnBaseName = stripStars(fn.name.repr)
   let cSym = if customCSym.len > 0: customCSym else: "pgx_" & fnBaseName
@@ -74,27 +76,7 @@ proc generatePgxWrapper(
     trustedPragma = pruned
   pgxProc.pragma = trustedPragma
 
-  let rbody =
-    if fn.kind == nnkIteratorDef:
-      var iterStmts = newStmtList()
-      for item in fn.body:
-        iterStmts.add analyzeNode(item, rewriteResult = false)
-      wrapIteratorReturn(iterStmts, fn, flags)
-    else:
-      var analyzed = analyzeFnBody(fn)
-      let retTypeStr = if fn.params[0].kind != nnkEmpty: fn.params[0].repr else: ""
-      let isOptionReturn = fn.params[0].kind == nnkBracketExpr and fn.params[0][0].repr == "Option"
-      let isSeqReturn = retTypeStr.startsWith("seq[")
-      let hasRetType = fn.params[0].kind != nnkEmpty and stripStars(retTypeStr).toLowerAscii != "void"
-      finalizeImplicitReturn(analyzed, hasRetType)
-      if isSeqReturn:
-        wrapSeqReturn(analyzed, retTypeStr)
-      elif isOptionReturn:
-        wrapOptionReturn(analyzed, fn.params[0][1].repr)
-      else:
-        wrapScalarReturn(analyzed, retTypeStr, flags.isOutputFn)
-
-  let shieldedBody = buildShieldedBody(newTree(nnkBlockStmt, newEmptyNode(), rbody))
+  let useLegacyInline = isSrf or flags.isReceiveFn or flags.isSendFn or usesLowlevelFcinfo(fn.body)
   let innerProcIdent = ident("pgxImpl_" & fnBaseName & "_" & $currentFnIdx())
   var innerPragma = buildEffectPragmas(
     [ident("nimcall"), newColonExpr(ident("codegenDecl"), newLit("static $# $#(PG_FUNCTION_ARGS)"))],
@@ -103,20 +85,72 @@ proc generatePgxWrapper(
   var innerProc = copyNimTree(pgxProc)
   innerProc[0] = innerProcIdent
   innerProc.pragma = innerPragma
-  innerProc.body = shieldedBody
 
   pgxProc.body = quote do:
     return `runGuardedSym`(Datum, `innerProcIdent`)
 
-  if not isSrf and not flags.isReceiveFn and not flags.isSendFn:
-    let (stubFwd, stubImpl) = buildDirectCallWrapper(fn, fnBaseName, cSym, flags)
+  if not useLegacyInline:
+    let pureProc = buildPureNimProc(fn, flags, analyzeNode)
+    let retTypeNode = if fn.params.len > 0: fn.params[0] else: newEmptyNode()
+    let retTypeStr = if retTypeNode.kind != nnkEmpty: stripStars(retTypeNode.repr) else: ""
+    let isVoid = retTypeStr.len == 0 or retTypeStr.toLowerAscii() == "void"
+    let isOptionReturn = retTypeNode.kind == nnkBracketExpr and retTypeNode[0].repr == "Option"
+
+    var adapterBody = newStmtList()
+    var varSection = newNimNode(nnkVarSection)
+    let argSyms = buildAdapterParamDecls(fn, varSection)
+    if varSection.len > 0:
+      adapterBody.add(varSection)
+    let directCall = newCall(ident(fnBaseName), argSyms)
+    if isVoid:
+      adapterBody.add(directCall)
+      adapterBody.add(newTree(nnkReturnStmt, newCall(datumTy, newLit(0))))
+    elif isOptionReturn:
+      let optInnerStr = stripStars(retTypeNode[1].repr)
+      let optValSym = genSym(nskLet, "pgxOptRet")
+      let convSome = buildDatumConvExpr(optInnerStr, newDotExpr(optValSym, ident("get")))
+      adapterBody.add quote do:
+        let `optValSym` = `directCall`
+        if `optValSym`.isNone:
+          {.emit: "fcinfo->isnull = true;".}
+          return `datumTy`(0)
+        else:
+          return `convSome`
+    else:
+      let retValSym = genSym(nskLet, "pgxRetVal")
+      let convRet = buildDatumConvExpr(retTypeStr, retValSym, isPgxOutput = flags.isOutputFn)
+      adapterBody.add quote do:
+        let `retValSym` = `directCall`
+        return `convRet`
+
+    innerProc.body = buildShieldedBody(newTree(nnkBlockStmt, newEmptyNode(), adapterBody))
     when defined(pgxDebug):
-      echo stubFwd.repr
+      echo pureProc.repr
       echo innerProc.repr
       echo pgxProc.repr
-      echo stubImpl.repr
-    result = newStmtList(stubFwd, innerProc, pgxProc, stubImpl)
+    result = newStmtList(pureProc, innerProc, pgxProc)
   else:
+    let rbody =
+      if fn.kind == nnkIteratorDef:
+        var iterStmts = newStmtList()
+        for item in fn.body:
+          iterStmts.add analyzeNode(item, rewriteResult = false)
+        wrapIteratorReturn(iterStmts, fn, flags)
+      else:
+        var analyzed = analyzeFnBody(fn)
+        let retTypeStr = if fn.params[0].kind != nnkEmpty: fn.params[0].repr else: ""
+        let isOptionReturn = fn.params[0].kind == nnkBracketExpr and fn.params[0][0].repr == "Option"
+        let isSeqReturn = retTypeStr.startsWith("seq[")
+        let hasRetType = fn.params[0].kind != nnkEmpty and stripStars(retTypeStr).toLowerAscii != "void"
+        finalizeImplicitReturn(analyzed, hasRetType)
+        if isSeqReturn:
+          wrapSeqReturn(analyzed, retTypeStr)
+        elif isOptionReturn:
+          wrapOptionReturn(analyzed, fn.params[0][1].repr)
+        else:
+          wrapScalarReturn(analyzed, retTypeStr, flags.isOutputFn)
+
+    innerProc.body = buildShieldedBody(newTree(nnkBlockStmt, newEmptyNode(), rbody))
     when defined(pgxDebug):
       echo innerProc.repr
       echo pgxProc.repr

@@ -263,7 +263,7 @@ template SRF_RETURN_DONE*(funcctx: typed) =
     return Datum(0)
 
 proc enumOidToString*(oid: Oid): string =
-  let cs = DatumGetCString(DirectFunctionCall1(enum_out, ObjectIdGetDatum(oid)))
+  let cs = pgx_enum_oid_to_label(oid)
   if cs != nil:
     result = $cs
     pfree(cs)

@@ -75,6 +75,27 @@ proc v30_udf_direct_recurse*(n: int32): int32 {.immutable, parallelSafe.} =
 proc v30_udf_volatile_ping*(tag: string): string =
   v30_ping() & "|" & v30_ping(tag)
 
+var gInterUdfFinallyCount {.global.}: int32 = 0
+
+proc v30_callee_may_fail*(x: int32): int32 {.immutable, parallelSafe.} =
+  if x < 0'i32:
+    raise newException(ValueError, "negative input")
+  x * 10'i32
+
+proc v30_caller_catches_udf*(x: int32): string {.volatile.} =
+  try:
+    "ok:" & $v30_callee_may_fail(x)
+  except ValueError as e:
+    "caught:" & e.msg
+  finally:
+    inc gInterUdfFinallyCount
+
+proc v30_inter_udf_finally_count*(): int32 {.volatile.} =
+  gInterUdfFinallyCount
+
+proc v30_same_param_name*(v30_same_param_name: string): string {.immutable, parallelSafe.} =
+  "self:" & v30_same_param_name
+
 var archProcAcc {.global.}: int32 = 0
 
 proc v30_volatile_proc*(delta: int32) {.volatile.} =

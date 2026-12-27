@@ -284,6 +284,20 @@ SELECT v30_udf_volatile_ping('dfc') AS udf_volatile_ping;
  pong|pong:dfc
 (1 row)
 
+SELECT v30_caller_catches_udf(3) AS udf_catch_ok,
+       v30_caller_catches_udf(-5) AS udf_catch_err,
+       v30_inter_udf_finally_count() AS udf_finally_cnt;
+ udf_catch_ok |     udf_catch_err     | udf_finally_cnt
+--------------+-----------------------+-----------------
+ ok:30        | caught:negative input |               2
+(1 row)
+
+SELECT v30_same_param_name('ok') AS same_param_ok;
+ same_param_ok
+---------------
+ self:ok
+(1 row)
+
 -- 10. CREATE PROCEDURE (volatile + explicit : void) & SysCache / pg_proc / pg_type null-safe lookup
 SELECT proname, prokind, prosecdef, proconfig
 FROM pg_proc

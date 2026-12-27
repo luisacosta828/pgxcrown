@@ -86,12 +86,12 @@ proc checkSecurityPragmas*(node: NimNode) {.compileTime.} =
 
 proc checkSrfDirectCall*(callee: NimNode, errNode: NimNode) {.compileTime.} =
   ## Rejects direct calls to registered `SETOF`/SRF-only routines inside UDFs,
-  ## because `DirectFunctionCall` provides no `ReturnSetInfo` SRF context.
+  ## because calling an SRF directly provides no PostgreSQL `ReturnSetInfo` context.
   if callee.kind == nnkIdent:
     let fnName = stripStars(callee.repr)
     if isSrfOnlyName(fnName):
       error("❌ Cannot call SETOF/SRF routine '" & fnName &
-            "' via DirectFunctionCall (PostgreSQL DirectFunctionCall does not provide a ReturnSetInfo/SRF context). " &
+            "' directly inside a UDF (SETOF routines require a PostgreSQL ReturnSetInfo/SRF context). " &
             "Move shared pure-Nim logic into 'private/', an unexported helper proc, or a {.noSql.} helper.", errNode)
 
 proc isLegacyReturnCall*(node: NimNode): bool {.compileTime.} =
@@ -112,6 +112,49 @@ proc isLegacyReturnCall*(node: NimNode): bool {.compileTime.} =
     "returnvarchar", "returncstring",
     "srfreturnnext", "srfreturnnextnull", "srfreturndone"
   ]
+
+const LowlevelFcinfoCallees = [
+  "getdatum", "isargnull", "getarg",
+  "getint64", "getint32", "getint16", "getint8",
+  "getuint64", "getuint32", "getuint16", "getuint8",
+  "getfloat8", "getfloat4", "getbool", "getchar", "getoid", "getcstring",
+  "getpgtext", "getjsonnode", "getheaptupleheader", "getjsonbview"
+]
+
+proc usesLowlevelFcinfo*(node: NimNode): bool {.compileTime.} =
+  ## Returns `true` when `node` references PostgreSQL `fcinfo`, `PG_GETARG_*`,
+  ## `PG_RETURN_*`, `return*`/`SRF_RETURN_*` templates, or `get*` argument
+  ## extractors that require the inline V1 `fcinfo` frame.
+  case node.kind
+  of nnkIdent:
+    let s = node.strVal
+    if s == "fcinfo" or s.startsWith("PG_GETARG_") or s.startsWith("PG_RETURN_"):
+      return true
+  of nnkCall, nnkCommand:
+    if isLegacyReturnCall(node):
+      return true
+    if node.len > 0 and node[0].kind == nnkIdent:
+      let raw = node[0].strVal
+      let low = raw.toLowerAscii()
+      if low in LowlevelFcinfoCallees or raw.startsWith("PG_GETARG_") or raw.startsWith("PG_RETURN_"):
+        return true
+  of nnkPragma:
+    for p in node:
+      if p.kind == nnkExprColonExpr and p[0].kind == nnkIdent and p[0].strVal.toLowerAscii() == "emit":
+        let emitRepr = p[1].repr
+        if "fcinfo" in emitRepr or "PG_GETARG_" in emitRepr or "PG_RETURN_" in emitRepr:
+          return true
+    return false
+  of nnkDotExpr:
+    if node.len > 0:
+      return usesLowlevelFcinfo(node[0])
+    return false
+  else:
+    discard
+  for child in node:
+    if usesLowlevelFcinfo(child):
+      return true
+  false
 
 proc hasReturn*(node: NimNode): bool {.compileTime.} =
   ## Returns `true` when every control-flow path ending at `node` terminates in

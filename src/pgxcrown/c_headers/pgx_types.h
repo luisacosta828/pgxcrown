@@ -135,33 +135,8 @@ static inline void *pgx_numeric_copy(void *n) {
     return (void *)DatumGetNumericCopy(NumericGetDatum((Numeric)n));
 }
 
-static inline void *pgx_numeric_in(const char *s) {
-    return (void *)DatumGetNumeric(
-        DirectFunctionCall3(numeric_in,
-                            CStringGetDatum(s),
-                            ObjectIdGetDatum(InvalidOid),
-                            Int32GetDatum(-1)));
-}
-
-static inline char *pgx_numeric_out(void *n) {
-    if (n == NULL) return NULL;
-    return DatumGetCString(DirectFunctionCall1(numeric_out, NumericGetDatum((Numeric)n)));
-}
-
 static inline void *pgx_int64_to_numeric(int64 v) {
     return (void *)int64_to_numeric(v);
-}
-
-static inline void *pgx_float8_to_numeric(double v) {
-    return (void *)DatumGetNumeric(DirectFunctionCall1(float8_numeric, Float8GetDatum(v)));
-}
-
-static inline int64 pgx_numeric_to_int64(void *n) {
-    return DatumGetInt64(DirectFunctionCall1(numeric_int8, NumericGetDatum((Numeric)n)));
-}
-
-static inline double pgx_numeric_to_float8(void *n) {
-    return DatumGetFloat8(DirectFunctionCall1(numeric_float8, NumericGetDatum((Numeric)n)));
 }
 
 static inline bool pgx_numeric_is_nan(void *n) {
@@ -192,32 +167,6 @@ static inline void *pgx_numeric_mod(void *a, void *b, bool *err) {
     return (void *)numeric_mod_opt_error((Numeric)a, (Numeric)b, err);
 }
 
-static inline int32 pgx_numeric_cmp(void *a, void *b) {
-    return DatumGetInt32(DirectFunctionCall2(numeric_cmp,
-                                             NumericGetDatum((Numeric)a),
-                                             NumericGetDatum((Numeric)b)));
-}
-
-static inline void *pgx_numeric_abs(void *a) {
-    return (void *)DatumGetNumeric(DirectFunctionCall1(numeric_abs, NumericGetDatum((Numeric)a)));
-}
-
-static inline void *pgx_numeric_uminus(void *a) {
-    return (void *)DatumGetNumeric(DirectFunctionCall1(numeric_uminus, NumericGetDatum((Numeric)a)));
-}
-
-static inline void *pgx_numeric_round(void *a, int32 scale) {
-    return (void *)DatumGetNumeric(DirectFunctionCall2(numeric_round,
-                                                       NumericGetDatum((Numeric)a),
-                                                       Int32GetDatum(scale)));
-}
-
-static inline void *pgx_numeric_trunc(void *a, int32 scale) {
-    return (void *)DatumGetNumeric(DirectFunctionCall2(numeric_trunc,
-                                                       NumericGetDatum((Numeric)a),
-                                                       Int32GetDatum(scale)));
-}
-
 /* PG_TRY-safe Numeric & JSONB numeric helpers (prevents siglongjmp across ARC locals) */
 static inline void pgx_types_copy_err_and_flush(MemoryContext old_ctx, char *errbuf, size_t errlen) {
     ErrorData *edata;
@@ -236,6 +185,28 @@ static inline void pgx_types_copy_err_and_flush(MemoryContext old_ctx, char *err
     if (edata != NULL) {
         FreeErrorData(edata);
     }
+}
+
+static inline char *pgx_numeric_out_safe(void *n, bool *had_err, char *errbuf, size_t errlen) {
+    MemoryContext old_ctx = CurrentMemoryContext;
+    char *volatile res = NULL;
+    volatile bool failed = false;
+    if (n == NULL) {
+        if (had_err != NULL) *had_err = false;
+        return NULL;
+    }
+    PG_TRY();
+    {
+        res = DatumGetCString(DirectFunctionCall1(numeric_out, NumericGetDatum((Numeric)n)));
+    }
+    PG_CATCH();
+    {
+        failed = true;
+        pgx_types_copy_err_and_flush(old_ctx, errbuf, errlen);
+    }
+    PG_END_TRY();
+    if (had_err != NULL) *had_err = failed;
+    return res;
 }
 
 static inline void *pgx_numeric_in_safe(const char *s, bool *had_err, char *errbuf, size_t errlen) {
@@ -567,75 +538,6 @@ static inline char *pgx_enum_oid_to_label(Oid enum_oid) {
     }
     PG_END_TRY();
     return result;
-}
-
-/* Direct Function Call helpers for 0-arg, NULL-aware (Option[T]), and >9-arg UDFs */
-static inline Datum pgx_direct_call0(void *fn_ptr, bool *ret_isnull) {
-    PGFunction func = (PGFunction)fn_ptr;
-    FmgrInfo flinfo;
-    LOCAL_FCINFO(fcinfo, 0);
-    MemSet(&flinfo, 0, sizeof(flinfo));
-    flinfo.fn_addr = func;
-    flinfo.fn_nargs = 0;
-    flinfo.fn_mcxt = CurrentMemoryContext;
-    InitFunctionCallInfoData(*fcinfo, &flinfo, 0, InvalidOid, NULL, NULL);
-    {
-        Datum result = (*func)(fcinfo);
-        if (ret_isnull != NULL) {
-            *ret_isnull = fcinfo->isnull;
-        } else if (fcinfo->isnull) {
-            elog(ERROR, "function %p returned NULL", fn_ptr);
-        }
-        return result;
-    }
-}
-
-static inline Datum pgx_direct_call_n(void *fn_ptr, int nargs, const Datum *args, const bool *nulls, bool *ret_isnull) {
-    PGFunction func = (PGFunction)fn_ptr;
-    FmgrInfo flinfo;
-    int i;
-    if (nargs < 0 || nargs > FUNC_MAX_ARGS) {
-        ereport(ERROR,
-                (errcode(ERRCODE_TOO_MANY_ARGUMENTS),
-                 errmsg("cannot pass more than %d arguments to a function", FUNC_MAX_ARGS)));
-    }
-    MemSet(&flinfo, 0, sizeof(flinfo));
-    flinfo.fn_addr = func;
-    flinfo.fn_nargs = (short)nargs;
-    flinfo.fn_mcxt = CurrentMemoryContext;
-    if (nargs <= 16) {
-        LOCAL_FCINFO(fcinfo, 16);
-        InitFunctionCallInfoData(*fcinfo, &flinfo, (short)nargs, InvalidOid, NULL, NULL);
-        for (i = 0; i < nargs; i++) {
-            fcinfo->args[i].value = args != NULL ? args[i] : (Datum)0;
-            fcinfo->args[i].isnull = nulls != NULL ? nulls[i] : false;
-        }
-        {
-            Datum result = (*func)(fcinfo);
-            if (ret_isnull != NULL) {
-                *ret_isnull = fcinfo->isnull;
-            } else if (fcinfo->isnull) {
-                elog(ERROR, "function %p returned NULL", fn_ptr);
-            }
-            return result;
-        }
-    } else {
-        LOCAL_FCINFO(fcinfo, FUNC_MAX_ARGS);
-        InitFunctionCallInfoData(*fcinfo, &flinfo, (short)nargs, InvalidOid, NULL, NULL);
-        for (i = 0; i < nargs; i++) {
-            fcinfo->args[i].value = args != NULL ? args[i] : (Datum)0;
-            fcinfo->args[i].isnull = nulls != NULL ? nulls[i] : false;
-        }
-        {
-            Datum result = (*func)(fcinfo);
-            if (ret_isnull != NULL) {
-                *ret_isnull = fcinfo->isnull;
-            } else if (fcinfo->isnull) {
-                elog(ERROR, "function %p returned NULL", fn_ptr);
-            }
-            return result;
-        }
-    }
 }
 
 /* Zero-cost compile-time effect marker for Nim volatility tracking */

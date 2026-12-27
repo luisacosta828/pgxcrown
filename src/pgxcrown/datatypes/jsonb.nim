@@ -88,10 +88,6 @@ proc JsonbIteratorNext*(
 
 {.pop.} # utils/jsonb.h
 
-{.push header: "utils/fmgrprotos.h".}
-proc numeric_out(fcinfo: FunctionCallInfo): Datum {.importc: "numeric_out", noconv, cdecl, noSideEffect, gcsafe.}
-{.pop.}
-
 {.push header: "pgx_types.h".}
 proc pgx_jsonb_in_safe(s: cstring, hadErr: ptr bool, errbuf: cstring, errlen: csize_t): Datum {.importc.}
 {.pop.}
@@ -100,8 +96,10 @@ proc pgx_jsonb_in_safe(s: cstring, hadErr: ptr bool, errbuf: cstring, errlen: cs
 
 proc numericToJsonNode(num: pointer): JsonNode =
   if num == nil: return newJNull()
-  let cs = cast[cstring](DirectFunctionCall1(numeric_out, cast[Datum](num)))
-  if cs == nil: return newJNull()
+  var hadErr = false
+  var errBuf: array[256, char]
+  let cs = pgx_numeric_out_safe(num, addr hadErr, cast[cstring](addr errBuf[0]), csize_t(errBuf.len))
+  if hadErr or cs == nil: return newJNull()
   let s = $cs
   pfree(cs)
   if '.' notin s and 'e' notin s and 'E' notin s:

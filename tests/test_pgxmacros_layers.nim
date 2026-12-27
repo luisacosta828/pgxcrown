@@ -33,7 +33,7 @@ char *pg_strerror(int errnum) { return strerror(errnum); }
 import ../src/pgxcrown
 import ../src/pgxcrown/private/macros/[cache, checks, ast]
 from ../src/pgxcrown/private/macros/abi import isBuiltinParamOrSeq, isDatumFetchedParam,
-  buildDatumConvExpr, buildDatumToNimExpr, buildArgDatumExpr, buildRawParamFetch
+  buildDatumConvExpr, buildRawParamFetch, buildPureNimProc
 from ../src/pgxcrown/private/macros/returns import wrapSeqReturn
 
 macro checkCacheLayer(): bool =
@@ -202,13 +202,7 @@ return @[helper(x)]
 
       let oidConv = buildDatumConvExpr("Oid", macros.ident("x"))
       doAssert "objectToDatum" notin oidConv.repr
-      let oidDecode = buildDatumToNimExpr("Oid", macros.ident("Oid"), macros.ident("d"))
-      doAssert "fromDatum" in oidDecode.repr
-      let oidArg = buildArgDatumExpr("seq[Oid]", macros.ident("xs"))
-      doAssert "toPgArray" in oidArg.repr
 
-      let jbDecode = buildDatumToNimExpr("JsonbView", macros.ident("JsonbView"), macros.ident("d"))
-      doAssert "decodeJsonbView" in jbDecode.repr
       let jbConv = buildDatumConvExpr("PgJsonb", macros.ident("v"))
       doAssert "encodeJsonbView" in jbConv.repr
 
@@ -228,6 +222,25 @@ return @[helper(x)]
       let csConv = buildDatumConvExpr("cstring", macros.ident("c"))
       doAssert "== nil" in csConv.repr
       doAssert "pstrdup" in csConv.repr
+
+      # usesLowlevelFcinfo detects legacy V1 / fcinfo bodies and ignores pure Nim UDFs
+      doAssert usesLowlevelFcinfo(parseStmt("returnInt32(42)"))
+      doAssert usesLowlevelFcinfo(parseStmt("returnNull()"))
+      doAssert usesLowlevelFcinfo(parseStmt("let d = getDatum(0)"))
+      doAssert usesLowlevelFcinfo(parseStmt("let p = fcinfo"))
+      doAssert not usesLowlevelFcinfo(parseStmt("let y = x + 1\nreturn y"))
+
+      # buildPureNimProc keeps signature, strips SQL pragmas, guards stack depth,
+      # and emits volatility markers without DirectFunctionCall stubs
+      let volFn = parseStmt("proc bump*(x: int32): int32 {.volatile, parallelSafe.} = x + 1'i32")[0]
+      let volFlags = parseRoutinePragmas(volFn)
+      let pureVol = buildPureNimProc(volFn, volFlags, analyzeNode)
+      let pureTxt = pureVol.repr
+      doAssert "proc bump*" in pureTxt
+      doAssert "checkStackDepth" in pureTxt
+      doAssert "pgxMarkDbWrite" in pureTxt
+      doAssert "parallelSafe" notin pureTxt
+      doAssert "DirectFunctionCall" notin pureTxt
       newLit(true)
 
     check checkAbiRegressions()
