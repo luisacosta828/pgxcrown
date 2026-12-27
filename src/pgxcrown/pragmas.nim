@@ -105,6 +105,24 @@ template pgxSend*(customType: typed) {.pragma.}
   ## `customType`.
 
 # -----------------------------------------------------------------------------
+# Declarative Custom Aggregate Pragma
+# -----------------------------------------------------------------------------
+
+template pgxAggregate*(
+  name: string = "",
+  parallelSafe: bool = false,
+  parallelRestricted: bool = false,
+  initcond: string = "",
+  sspace: int32 = 0,
+  finalfuncModify: string = ""
+) {.pragma.}
+  ## Declares a Nim `object` or `distinct` scalar type as a custom PostgreSQL
+  ## aggregate (`CREATE AGGREGATE`).
+  ##
+  ## Supports `{.pgxAggregate.}`, `{.pgxAggregate: "agg_name".}`, and named
+  ## arguments such as `{.pgxAggregate(name = "agg_name", parallelSafe = true, initcond = "0").}`.
+
+# -----------------------------------------------------------------------------
 # Function Security & Extension Metadata Pragmas
 # -----------------------------------------------------------------------------
 

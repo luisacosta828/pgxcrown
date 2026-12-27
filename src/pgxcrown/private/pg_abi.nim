@@ -14,13 +14,35 @@ import ../datatypes/datum
 const PgxAbiCHeadersDir = currentSourcePath.parentDir.parentDir / "c_headers"
 {.passC: "-I" & quoteShell(PgxAbiCHeadersDir).}
 
+const
+  AGG_CONTEXT_AGGREGATE*: cint = 1
+  AGG_CONTEXT_WINDOW*: cint = 2
+
+type
+  PgxMemoryContext {.importc: "MemoryContext", nodecl.} = pointer
+
 {.push header: "postgres.h".}
 proc pstrdup*(x: cstring): cstring {.importc.}
 proc VARDATA*(x: pointer): cstring {.importc.}
 proc VARDATA_ANY*(x: pointer): cstring {.importc.}
 proc VARSIZE_ANY_EXHDR*(x: pointer): csize_t {.importc.}
 proc PG_DETOAST_DATUM_PACKED*(d: Datum): pointer {.importc.}
+proc pgxPointerGetDatum*(p: pointer): Datum {.importc: "PointerGetDatum".}
+proc pgxDatumGetPointer*(d: Datum): pointer {.importc: "DatumGetPointer".}
 {.pop.}
+
+{.push header: "pgx_agg.h".}
+proc pgx_agg_check_ctx_raw(fcinfo: pointer, aggctx: ptr PgxMemoryContext): cint {.importc: "pgx_agg_check_ctx".}
+proc pgx_alloc_zero_in_ctx*(ctx: pointer, size: csize_t): pointer {.importc: "pgx_alloc_zero_in_ctx".}
+{.pop.}
+
+proc pgx_agg_check_ctx*(fcinfo: pointer, aggctx: ptr pointer): cint {.inline.} =
+  ## Checks whether `fcinfo` is executing inside an aggregate or window context.
+  if aggctx == nil:
+    return pgx_agg_check_ctx_raw(fcinfo, nil)
+  var ctx: PgxMemoryContext = nil
+  result = pgx_agg_check_ctx_raw(fcinfo, addr ctx)
+  aggctx[] = cast[pointer](ctx)
 
 {.push header: "utils/palloc.h".}
 type

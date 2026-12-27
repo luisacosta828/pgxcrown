@@ -28,6 +28,7 @@ import pgxcrown/runtime/xact
 import pgxcrown/runtime/integrity
 import pgxcrown/runtime/integrity_runtime
 import pgxcrown/runtime/guc
+import pgxcrown/runtime/aggregates
 import pgxcrown/hooks/registry
 import pgxcrown/plugin_api
 
@@ -143,6 +144,7 @@ export xact
 export integrity
 export integrity_runtime
 export guc
+export aggregates
 export registry
 export plugin_api
 

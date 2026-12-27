@@ -61,6 +61,7 @@ const
   NUMERICOID*: Oid = 1700.Oid
   RECORDOID*: Oid = 2249.Oid
   CSTRINGOID*: Oid = 2275.Oid
+  INTERNALOID*: Oid = 2281.Oid
   UUIDOID*: Oid = 2950.Oid
   JSONBOID*: Oid = 3802.Oid
 
