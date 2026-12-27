@@ -1,5 +1,7 @@
 # Example 04: Rich PostgreSQL Data Types (`JSONB`, `UUID`, `BYTEA`, `NUMERIC`, and Temporal)
 
+> [← Prev: 03 — Enums, Composites & Arrays](../03_enums_composites_and_arrays/README.md) · [Examples Index](../README.md) · [Next: 05 — Custom Base Type →](../05_custom_base_type/README.md)
+
 ## What This Example Demonstrates
 
 This example shows how to operate directly on PostgreSQL's rich native data types without lossy text conversions or precision loss:

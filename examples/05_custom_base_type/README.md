@@ -1,5 +1,7 @@
 # Example 05: Custom SQL Base Type (`{.pgxType: string.}`), B-tree Operators, and Index
 
+> [← Prev: 04 — Rich Data Types & JSONB](../04_rich_datatypes_and_jsonb/README.md) · [Examples Index](../README.md) · [Next: 06 — Streaming SRF Iterators →](../06_streaming_srf_iterators/README.md)
+
 ## What This Example Demonstrates
 
 This example builds a custom PostgreSQL base data type (`ex05_iban`) end to end with strict Nim input validation and full B-tree indexing support:

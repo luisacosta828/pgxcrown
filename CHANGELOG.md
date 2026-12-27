@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Modularized `pgxmacros` compiler**: Converted `pgxmacros.nim` from `include` to a real `import` module exporting only `pgx`, `pgxWithSym`, and `pgxOverloadSym` with `bindSym` macro hygiene. Split internals into 5 acyclic layers under `src/pgxcrown/private/macros/{cache,checks,ast,abi,returns}.nim` and renamed `explainWrapper` to `generatePgxWrapper`.
 - **Clean repository layout**: Separated PostgreSQL backend modules into `src/pgxcrown/runtime/` (15 modules) and the host CLI toolchain into `src/pgxcrown/tool/` (`pgxtool`, `scaffolding/`, `security/`, `templates/`, `test_engine/`, and helpers); updated `pgxcrown.nimble` (`bin = @["pgxcrown/tool/pgxtool"]`).
 - **Documentation overhaul**: Streamlined `README.md` into a concise, scannable entry point and moved ongoing release and migration notes into `CHANGELOG.md`.
+- **Progressive `01` → `13` examples learning path**: Added uniform lesson headers, inline Nim feature annotations, and Prev/Next README navigation across `examples/01`–`12`; promoted and renamed `examples/pg_redis_cache` to `examples/13_shmem_kv_cache` with a trademark-free `kv_*` / `pg_kv.*` API; moved standalone workloads under `examples/benchmarks/`.
 
 ### Fixed
 - Replaced raw `{.emit: "PG_RETURN_..."}` in legacy `return*` and `SRF_RETURN_*` templates with native Nim `return` statements so ARC destructors and `finally` blocks execute reliably, and fixed an ARC use-after-free in `returnCString`.

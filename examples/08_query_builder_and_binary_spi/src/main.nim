@@ -1,7 +1,20 @@
+## ============================================================================
+## Lesson 08: Parameterized QueryBuilder & Binary SPI v2
+## ============================================================================
+## Builds on : Lesson 07 (07_multimodule_and_procedures)
+## Teaches   : `{.noSql.}` row DTOs, parameterized Binary SPI v2 (`$1`, `$2`),
+##             fluent `QueryBuilder` (`.scalar()`, `fetch[Row]`), distinguishing
+##             SQL `NULL` vs `""` via `Option[string]`, kept prepared plans
+##             (`spiPrepare(..., keep = true)` + `fetchPlan`), and streaming
+##             binary cursors (`spiCursorOpen`/`Fetch`/`Close` + `stream[Row]`).
+## Next      : Lesson 09 (09_xact_callbacks_and_savepoints)
+## ============================================================================
+
 import pgxcrown
 import std/[options, strutils]
 
 type
+  # Internal query result DTOs marked `{.noSql.}` so no `CREATE TYPE` DDL is emitted.
   Ex08OrderRow {.noSql.} = object
     id*: int32
     code*: string
@@ -13,6 +26,7 @@ type
     sku*: string
     qty*: int32
 
+# Backend-cached prepared plan reused across SQL calls once `keep = true`.
 var gSkuPlan: SpiPlan
 
 proc ex08_insert_order*(code: string, note: Option[string], amount: int64): int32 {.volatile.} =

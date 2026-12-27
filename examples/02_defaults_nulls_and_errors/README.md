@@ -1,5 +1,7 @@
 # Example 02: Default Parameters, NULL Safety, and Panic Shield
 
+> [← Prev: 01 — Scalar UDFs](../01_hello_scalar_udf/README.md) · [Examples Index](../README.md) · [Next: 03 — Enums, Composites & Arrays →](../03_enums_composites_and_arrays/README.md)
+
 ## What This Example Demonstrates
 
 This example shows how to build resilient PostgreSQL UDFs that handle omitted arguments, `NULL` inputs/outputs, validation errors, and runtime defects without crashing the PostgreSQL backend process:

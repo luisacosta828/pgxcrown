@@ -1,7 +1,22 @@
+## ============================================================================
+## Lesson 10: Shared Memory, LWLocks & Dynamic Background Workers
+## ============================================================================
+## Builds on : Lesson 09 (09_xact_callbacks_and_savepoints)
+## Teaches   : `shared_preload_libraries` lifecycle (`installShmemHooks`,
+##             `requestShmemSpace`, `initShmemStruct`), POD `{.pgxShmem, bycopy.}`
+##             structs and `{.pgxShared.}` atomics, named `LWLock` tranches
+##             (`requestNamedTranche`, `getNamedTranche`, `withLock`), and
+##             dynamic `BgWorker` daemons (`{.pgxWorker.}`, `bgWorker`,
+##             `runWorkerLoop`, `workerActivity`, `registerDynamicWorker`).
+## Next      : Lesson 11 (11_secure_gucs_and_composable_hooks)
+## ============================================================================
+
 import pgxcrown
 import std/[atomics, options]
 
 type
+  # `{.pgxShmem, bycopy.}` marks a fixed-size POD struct suitable for PostgreSQL
+  # shared memory (no Nim GC/ARC pointers allowed; excluded from `pg_type`).
   Ex10SharedState* {.pgxShmem, bycopy.} = object
     workerTicks*: pg_atomic_uint64
     sqlUpdates*: int64
@@ -9,13 +24,17 @@ type
     lastWriter*: FixedString[16]
 
 var
+  # `{.pgxShared("name").}` allocates a single named atomic in shared memory.
   gPragmaTicks {.pgxShared("ex10_pragma_ticks").}: Atomic[int64]
   gState: ptr Ex10SharedState = nil
 
+# Runs during postmaster startup (`shared_preload_libraries`) to reserve bytes
+# and named `LWLock` tranches before PostgreSQL freezes shared memory sizing.
 proc onEx10ShmemRequest() =
   requestShmemSpace[Ex10SharedState](256.csize_t)
   requestNamedTranche("ex10_tranche", 2)
 
+# Initializes the reserved shared-memory segment once (and re-attaches in workers).
 proc onEx10ShmemStartup() =
   let (st, _) = initShmemStruct[Ex10SharedState]("ex10_shared_state",
     proc(s: ptr Ex10SharedState) =
@@ -33,6 +52,7 @@ proc ensureEx10State(): ptr Ex10SharedState =
   gState
 
 proc ex10_init*() {.pgxInit.} =
+  # Must be called from `_PG_init` when preloaded via `shared_preload_libraries`.
   installShmemHooks(onEx10ShmemRequest, onEx10ShmemStartup)
 
 proc ex10_metrics_worker*() {.pgxWorker.} =

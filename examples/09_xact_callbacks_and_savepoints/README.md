@@ -1,5 +1,7 @@
 # Example 09: Transaction Callbacks, Savepoints, and Anti-PANIC Shield
 
+> [← Prev: 08 — QueryBuilder & Binary SPI](../08_query_builder_and_binary_spi/README.md) · [Examples Index](../README.md) · [Next: 10 — Shared Memory & BgWorker →](../10_shared_memory_and_bgworker/README.md)
+
 This example demonstrates `pgxcrown`'s transaction callback API (`v0.32`): `registerXactCallback` (`onPreCommit`, `onCommit`, `onAbort`), `registerSubXactCallback` for subtransactions (`SAVEPOINT` / `ROLLBACK TO SAVEPOINT` / `RELEASE SAVEPOINT`), memory lifetime isolation with `pgxWithLibcAlloc`, and the **Anti-PANIC Shield** during `xeAbort`.
 
 ## What This Example Demonstrates

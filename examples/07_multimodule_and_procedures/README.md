@@ -1,5 +1,7 @@
 # Example 07: Multi-Module Extension, SQL Procedures, and Schema Snapshots/Migrations
 
+> [← Prev: 06 — Streaming SRF Iterators](../06_streaming_srf_iterators/README.md) · [Examples Index](../README.md) · [Next: 08 — QueryBuilder & Binary SPI →](../08_query_builder_and_binary_spi/README.md)
+
 This example demonstrates how to structure a production PostgreSQL extension across **multiple Nim modules**, expose SQL procedures (`CALL`), apply privilege hardening (`SECURITY DEFINER`, `search_path`, `LEAKPROOF`), and manage version lifecycles (`0.1.0` → `0.2.0`) using automatic schema snapshots and incremental migrations.
 
 ## What This Example Demonstrates

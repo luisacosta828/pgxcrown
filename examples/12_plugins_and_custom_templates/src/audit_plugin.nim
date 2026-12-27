@@ -1,6 +1,11 @@
+## Lesson 12 reusable plugin module: implements `pgxSql` `pre`/`post` DDL
+## phases, idempotent `registerPgxPluginInit`, a custom `{.pgxType.}`, and the
+## four `mixin` hooks consumed by `plugin_api.nim` bridges.
+
 import pgxcrown
 import std/[atomics, strutils]
 
+# `phase = "pre"` guarantees the table exists before extension types/views run.
 pgxSql("ex12_audit_pre_table", """
 CREATE TABLE IF NOT EXISTS ex12_audit_log (
   id serial PRIMARY KEY,

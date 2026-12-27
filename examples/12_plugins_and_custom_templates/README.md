@@ -1,5 +1,7 @@
 # Example 12: Nim Plugins (`plugin_api`) vs Custom Project Templates (`pgxtool new --template`)
 
+> [← Prev: 11 — Secure GUCs & Hooks](../11_secure_gucs_and_composable_hooks/README.md) · [Examples Index](../README.md) · [Next: 13 — Shared-Memory KV Cache (Capstone) →](../13_shmem_kv_cache/README.md)
+
 This example clearly distinguishes and demonstrates **both complementary extensibility mechanisms in `pgxcrown` v0.33**:
 
 1. **Nim Plugins (`pgxcrown/plugin_api`)**: *code-level* extensibility (reusable Nim modules contributing SQL types, `pre`/`post` DDL, `mixin` traits, and `_PG_init` initialization hooks).

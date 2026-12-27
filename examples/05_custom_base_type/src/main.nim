@@ -1,9 +1,23 @@
+## ============================================================================
+## Lesson 05: Custom SQL Base Types, Operators & B-Tree Index Support
+## ============================================================================
+## Builds on : Lesson 04 (04_rich_datatypes_and_jsonb)
+## Teaches   : `{.pgxType: string.}` distinct custom base types, `{.pgxInput.}`
+##             and `{.pgxOutput.}` parser/formatter hooks, comparison UDFs, and
+##             `pgxSql(..., phase = "post")` DDL for `OPERATOR`, `OPERATOR CLASS`,
+##             tables, and B-tree indexes.
+## Next      : Lesson 06 (06_streaming_srf_iterators)
+## ============================================================================
+
 import pgxcrown
 import std/strutils
 
 type
+  # `{.pgxType: string.}` registers a brand-new PostgreSQL base type backed by
+  # `string` storage, with automatic `CREATE TYPE` / shell-type DDL ordering.
   ex05_iban* {.pgxType: string.} = distinct string
 
+# Unexported helper: pure Nim, never registered in PostgreSQL `pg_proc`.
 proc isValidIbanMod97(iban: string): bool {.noSideEffect.} =
   if iban.len < 15 or iban.len > 34:
     return false
@@ -26,6 +40,8 @@ proc isValidIbanMod97(iban: string): bool {.noSideEffect.} =
   rem == 1
 
 proc parse_ex05_iban*(s: cstring): ex05_iban {.pgxInput, immutable, parallelSafe.} =
+  ## `{.pgxInput.}` binds this proc as the SQL input parser (`cstring -> T`).
+  ## Raising `ValueError` cleanly rejects malformed literals at `INSERT`/`CAST`.
   let cleaned = ($s).strip().replace(" ", "").toUpperAscii()
   if cleaned.len == 0:
     raise newException(ValueError, "ex05_iban cannot be empty")
@@ -34,6 +50,7 @@ proc parse_ex05_iban*(s: cstring): ex05_iban {.pgxInput, immutable, parallelSafe
   ex05_iban(cleaned)
 
 proc format_ex05_iban*(val: ex05_iban): string {.pgxOutput, immutable, parallelSafe.} =
+  ## `{.pgxOutput.}` binds this proc as the SQL output formatter (`T -> cstring`).
   string(val)
 
 proc ex05_iban_country*(val: ex05_iban): string {.immutable, parallelSafe.} =
@@ -43,6 +60,7 @@ proc ex05_iban_masked*(val: ex05_iban): string {.immutable, parallelSafe.} =
   let s = string(val)
   s[0 .. 3] & "****" & s[^4 .. ^1]
 
+# Comparison & 3-way `cmp` UDFs referenced by the B-tree OPERATOR CLASS below.
 proc ex05_iban_lt*(a, b: ex05_iban): bool {.immutable, parallelSafe.} =
   string(a) < string(b)
 
@@ -64,6 +82,9 @@ proc ex05_iban_gt*(a, b: ex05_iban): bool {.immutable, parallelSafe.} =
 proc ex05_iban_cmp*(a, b: ex05_iban): int32 {.immutable, parallelSafe.} =
   int32(cmp(string(a), string(b)))
 
+# `pgxSql(..., phase = "post")` appends custom SQL DDL *after* all types and
+# UDFs have been created, letting operators, operator classes, tables, and
+# indexes safely reference `ex05_iban` and its comparison functions.
 pgxSql("ex05_iban_btree_and_ledger", """
 CREATE OPERATOR < (
   LEFTARG = ex05_iban,

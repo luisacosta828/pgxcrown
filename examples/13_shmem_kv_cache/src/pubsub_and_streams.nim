@@ -1,3 +1,7 @@
+## Bounded ring-buffer event streams and transactional Pub/Sub via PostgreSQL's
+## `Async_Notify` (`LISTEN`/`NOTIFY` fires only on transaction `COMMIT`).
+## Builds on Lessons 06 (composite `SETOF`), 09 (transaction semantics), and 10.
+
 import pgxcrown
 import ./store
 
@@ -7,32 +11,32 @@ import ./store
 """.}
 
 {.emit: """
-static void pgx_redis_async_notify(const char *channel, const char *payload) {
+static void pgx_kv_async_notify(const char *channel, const char *payload) {
   Async_Notify(channel, payload);
 }
 """.}
 
-proc cPgxRedisAsyncNotify(channel, payload: cstring) {.importc: "pgx_redis_async_notify", nodecl.}
+proc cPgxKvAsyncNotify(channel, payload: cstring) {.importc: "pgx_kv_async_notify", nodecl.}
 
 proc doAsyncNotify(ch, pl: string) {.noSql.} =
   try:
     pgTry:
-      cPgxRedisAsyncNotify(cstring(ch), cstring(pl))
+      cPgxKvAsyncNotify(cstring(ch), cstring(pl))
   except PostgresError as e:
     raise newException(ValueError, e.msg)
 
-proc redis_publish*(channel: string, payload: string): int64 {.volatile.} =
+proc kv_publish*(channel: string, payload: string): int64 {.volatile.} =
   ## Publishes a transactional notification using PostgreSQL LISTEN/NOTIFY (delivered on COMMIT).
   validateKey(channel, 64, "channel")
   if payload.len >= 8000:
     raise newException(ValueError, "payload length exceeds PostgreSQL NOTIFY limit (7999 bytes)")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   doAsyncNotify(channel, payload)
 
   int64((addr st.publishedMsgs).addFetch(1'i64))
 
-proc findOrAllocStream(st: ptr PgRedisShmem, nh: uint64, stream: string, createIfMissing: bool): int {.noSql.} =
+proc findOrAllocStream(st: ptr KvCacheShmem, nh: uint64, stream: string, createIfMissing: bool): int {.noSql.} =
   var freeIdx = -1
   for i in 0 ..< STREAM_MAX:
     if st.streams[i].active == KV_EMPTY:
@@ -55,16 +59,16 @@ proc findOrAllocStream(st: ptr PgRedisShmem, nh: uint64, stream: string, createI
   q.lastSeq = 0'u32
   freeIdx
 
-proc redis_xadd*(stream: string, payload: string): string {.volatile.} =
+proc kv_xadd*(stream: string, payload: string): string {.volatile.} =
   ## Appends an event to a bounded ring-buffer stream (MAXLEN = 128), returning "<ms>-<seq>".
   validateKey(stream, 64, "stream")
   validateVal(payload, 160, "payload")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let nh = fnv1a64(stream)
   let now = nowMs()
 
   var genId = ""
-  withLock(redisLock(LOCK_STREAM_PUBSUB), lwExclusive):
+  withLock(kvLock(LOCK_STREAM_PUBSUB), lwExclusive):
     let idx = findOrAllocStream(st, nh, stream, createIfMissing = true)
     let q = addr st.streams[idx]
     var idMs = now
@@ -93,30 +97,30 @@ proc redis_xadd*(stream: string, payload: string): string {.volatile.} =
     genId = $idMs & "-" & $idSeq
   genId
 
-proc redis_xlen*(stream: string): int32 {.volatile.} =
+proc kv_xlen*(stream: string): int32 {.volatile.} =
   ## Returns the current number of buffered entries in a stream.
   validateKey(stream, 64, "stream")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let nh = fnv1a64(stream)
 
   var curLen = 0'i32
-  withLock(redisLock(LOCK_STREAM_PUBSUB), lwShared):
+  withLock(kvLock(LOCK_STREAM_PUBSUB), lwShared):
     let idx = findOrAllocStream(st, nh, stream, createIfMissing = false)
     if idx >= 0:
       curLen = int32(st.streams[idx].count)
   curLen
 
-proc collectStreamRows(stream: string, limitCount: int32): seq[redis_stream_row] {.noSql, trusted.} =
+proc collectStreamRows(stream: string, limitCount: int32): seq[kv_stream_row] {.noSql, trusted.} =
   validateKey(stream, 64, "stream")
   if limitCount < 0'i32:
     raise newException(ValueError, "limitCount must be >= 0")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let nh = fnv1a64(stream)
-  var rows: seq[redis_stream_row] = @[]
+  var rows: seq[kv_stream_row] = @[]
 
   if limitCount > 0'i32:
-    withLock(redisLock(LOCK_STREAM_PUBSUB), lwShared):
+    withLock(kvLock(LOCK_STREAM_PUBSUB), lwShared):
       let idx = findOrAllocStream(st, nh, stream, createIfMissing = false)
       if idx >= 0:
         let q = addr st.streams[idx]
@@ -124,13 +128,13 @@ proc collectStreamRows(stream: string, limitCount: int32): seq[redis_stream_row]
         for i in 0 ..< toTake:
           let pos = (int(q.head) + i) mod STREAM_CAP
           let ent = addr q.entries[pos]
-          rows.add(redis_stream_row(
+          rows.add(kv_stream_row(
             entry_id: $ent.idMs & "-" & $ent.idSeq,
             payload: $ent.payload
           ))
   rows
 
-iterator redis_xrange*(stream: string, limitCount: int32 = 100): redis_stream_row {.volatile.} =
+iterator kv_xrange*(stream: string, limitCount: int32 = 100): kv_stream_row {.volatile.} =
   ## Reads up to limitCount entries from a stream in chronological order.
   let rows = collectStreamRows(stream, limitCount)
   for r in rows:

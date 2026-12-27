@@ -1,9 +1,23 @@
+## ============================================================================
+## Lesson 12: Reusable Nim Plugins & Custom Scaffolding Templates
+## ============================================================================
+## Builds on : Lesson 11 (11_secure_gucs_and_composable_hooks)
+## Teaches   : Consuming and re-exporting reusable Nim plugins (`plugin_api`),
+##             `pgxSql` `pre`/`post` DDL ordering, `registerPgxPluginInit`,
+##             `mixin` type bridges (`pluginSqlType`/`ToDatum`/`FromDatum`/`ToParam`)
+##             with Binary SPI v2, and external `custom_template/` blueprints.
+## Next      : Lesson 13 — Capstone (13_shmem_kv_cache)
+## ============================================================================
+
 import pgxcrown
 import std/[atomics, options, strutils]
 import ./audit_plugin
 
+# Re-exporting the plugin exposes its `{.pgxType.}`, UDFs, and DDL phases
+# as part of this extension's SQL surface.
 export audit_plugin
 
+# `phase = "post"` runs after both plugin `pre` tables and extension UDFs exist.
 pgxSql("ex12_audit_post_view", """
 CREATE OR REPLACE VIEW ex12_audit_summary AS
 SELECT tag,

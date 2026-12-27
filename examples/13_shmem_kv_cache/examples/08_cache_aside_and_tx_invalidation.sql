@@ -1,13 +1,13 @@
 -- =============================================================================
 -- Example 08: ACID Cache-Aside Pattern, Trigger Invalidation & TTL Sweeper
 -- =============================================================================
--- Shows PostgreSQL's unique superpower compared to external Redis:
+-- Shows PostgreSQL's unique superpower compared to external KV:
 --   - Reads hit shared-memory cache first with zero network hops
 --   - Misses load from relational SQL and warm the shared cache
 --   - AFTER UPDATE / DELETE trigger automatically invalidates stale keys
 --   - Dynamic background worker sweeps expired entries asynchronously
 
-SELECT redis_flushall();
+SELECT kv_flushall();
 
 CREATE TABLE IF NOT EXISTS public.demo_products (
   id         int PRIMARY KEY,
@@ -29,7 +29,7 @@ DECLARE
   v_key text := 'product:' || p_id;
   v_val text;
 BEGIN
-  v_val := redis_get(v_key);
+  v_val := kv_get(v_key);
   IF v_val IS NOT NULL THEN
     RETURN v_val;
   END IF;
@@ -40,7 +40,7 @@ BEGIN
   WHERE id = p_id;
 
   IF v_val IS NOT NULL THEN
-    PERFORM redis_set(v_key, v_val, 30000);
+    PERFORM kv_set(v_key, v_val, 30000);
   END IF;
   RETURN v_val;
 END;
@@ -52,7 +52,7 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
-  PERFORM redis_del('product:' || COALESCE(NEW.id, OLD.id));
+  PERFORM kv_del('product:' || COALESCE(NEW.id, OLD.id));
   RETURN NULL;
 END;
 $$;
@@ -69,31 +69,31 @@ SELECT public.get_product_cached(1) AS second_read_hit;
 
 -- 3. Update SQL row -> trigger invalidates cache key immediately
 UPDATE public.demo_products SET price_cent = 7999 WHERE id = 1;
-SELECT redis_exists('product:1') AS invalidated_by_trigger;
+SELECT kv_exists('product:1') AS invalidated_by_trigger;
 
 -- 4. Next read repopulates fresh price automatically
 SELECT public.get_product_cached(1) AS refreshed_after_update;
 
 -- 5. Start dynamic background TTL sweeper worker & sweep short-lived keys
-SELECT redis_start_sweeper() > 0 AS sweeper_started;
-SELECT redis_set('ephemeral:promo', 'flash20', 120) AS short_key_set;
+SELECT kv_start_sweeper() > 0 AS sweeper_started;
+SELECT kv_set('ephemeral:promo', 'flash20', 120) AS short_key_set;
 
 DO $$
 DECLARE
   i int;
 BEGIN
   FOR i IN 1..50 LOOP
-    EXIT WHEN NOT redis_exists('ephemeral:promo')
-      AND (redis_stats()).sweeper_runs > 0;
+    EXIT WHEN NOT kv_exists('ephemeral:promo')
+      AND (kv_stats()).sweeper_runs > 0;
     PERFORM pg_sleep(0.05);
   END LOOP;
 END $$;
 
-SELECT redis_sweeper_status() AS sweeper_running_status;
-SELECT redis_info();
+SELECT kv_sweeper_status() AS sweeper_running_status;
+SELECT kv_info();
 
 -- Cleanup demo objects and stop sweeper cleanly
-SELECT redis_stop_sweeper() AS sweeper_stopped;
+SELECT kv_stop_sweeper() AS sweeper_stopped;
 DROP TRIGGER IF EXISTS trg_demo_products_cache ON public.demo_products;
 DROP FUNCTION IF EXISTS public.trg_invalidate_product_cache();
 DROP FUNCTION IF EXISTS public.get_product_cached(int);

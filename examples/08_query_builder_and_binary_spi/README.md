@@ -1,5 +1,7 @@
 # Example 08: Fluent `QueryBuilder` and Binary SPI v2
 
+> [← Prev: 07 — Multi-Module & Procedures](../07_multimodule_and_procedures/README.md) · [Examples Index](../README.md) · [Next: 09 — Xact Callbacks & Savepoints →](../09_xact_callbacks_and_savepoints/README.md)
+
 This example demonstrates `pgxcrown`'s **Binary SPI v2** layer alongside the typed **`QueryBuilder`**: parameterized execution (`$1`, `$2`, ...), direct binary deserialization into Nim `object` types (`fetch[Row]`), strict distinction between SQL `NULL` and empty string `""` via `Option[string]`, persistent prepared plans (`spiPrepare(..., keep = true)`), and streaming cursors (`spiCursorOpen` / `spiCursorFetch` / `spiCursorClose` and `stream[Row]`).
 
 ## What This Example Demonstrates

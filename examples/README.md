@@ -1,10 +1,10 @@
-# Pgxcrown Progressive Examples (01 → 12)
+# Pgxcrown Progressive Examples (01 → 13)
 
-A progressive learning guide for building, auditing, and testing **PostgreSQL 14–18** extensions with **Pgxcrown (Nim + C)**—from basic scalar UDFs to production-grade services featuring RBAC-hardened GUCs, composable hooks, shared memory, Background Workers, Nim plugins, and custom scaffolding templates.
+A step-by-step learning path for building, auditing, and testing **PostgreSQL 14–18** extensions with **Pgxcrown (Nim + C)**. Each lesson builds incrementally on the previous one—with annotated Nim source headers and inline comments explaining the exact Pgxcrown features introduced at each step—culminating in the **Lesson 13 shared-memory key-value cache capstone**.
 
 ---
 
-## Progressive Learning Path (01 → 12)
+## Progressive Learning Path (01 → 13)
 
 | # | Example | Level | Key Features Covered | Requires `shared_preload_libraries`? |
 |:-:|:--------|:-----:|:---------------------|:------------------------------------:|
@@ -20,6 +20,7 @@ A progressive learning guide for building, auditing, and testing **PostgreSQL 14
 | **10** | [`10_shared_memory_and_bgworker/`](10_shared_memory_and_bgworker/) | Production / Architecture | Shared memory (`{.pgxShared.}`, `initShmemStruct` + `{.pgxShmem.}`), atomics & `LWLock` tranches (`getNamedTranche` + `withLock`), and dynamic `BgWorker` lifecycle (`bgWorker`, `runWorkerLoop`, start/status/stop) | **Yes (`tests/preload`)** |
 | **11** | [`11_secure_gucs_and_composable_hooks/`](11_secure_gucs_and_composable_hooks/) | Production / Architecture | RBAC-hardened GUCs (`gcUserset`, `gcSuset`, `superuserOnly`, `reserveGucPrefix`, `SET LOCAL`), composable hooks (`ExecutorEnd` + `ProcessUtility`), 3-layer Security v2 audit (`--require-signature`), and live catalog/ELF SHA-256 attestation (`verifyCatalogIntegrity`, `loadedSoSha256`) | **Yes (`tests/preload`)** |
 | **12** | [`12_plugins_and_custom_templates/`](12_plugins_and_custom_templates/) | Production / Architecture | Dual v0.33 extensibility: reusable Nim plugin (`plugin_api`: `pgxSql` `pre`/`post`, `mixin` traits, `registerPgxPluginInit` + Binary SPI v2) and external project scaffolding template (`custom_template/` for `pgxtool new --template`) | No |
+| **13** | [`13_shmem_kv_cache/`](13_shmem_kv_cache/) | **Capstone** | Combines Lessons 01–12 into a multi-module in-memory key-value cache: 16-shard `LWLock` tranche, POD `{.pgxShmem.}` storage, TTL/LRU eviction, rate limiters, lease locks, hashes/lists/sets/sorted sets, bounded streams, `Async_Notify` Pub/Sub, `pg_kv.*` GUCs, and a background TTL sweeper | **Yes (`tests/preload`)** |
 
 ---
 
@@ -99,11 +100,11 @@ pgxtool test ./my_ext --all
 
 ---
 
-## Legacy Examples
+## Benchmarks & Stress Workloads
 
-In addition to the progressive `01`–`12` series, this directory preserves the following benchmark and stress-test workloads:
+Standalone benchmark and stress workloads live under [`benchmarks/`](benchmarks/) so the top level stays focused on the `01` → `13` learning path:
 
-### [`payment_benchmark.sql`](payment_benchmark.sql)
+### [`benchmarks/payment_benchmark.sql`](benchmarks/payment_benchmark.sql)
 Generates a realistic 10,000-row transactional `payments` table and `payments_history` archive table for benchmarking Pgxcrown **Background Workers (`pgxWorker` / `bgWorker`)** doing batch archival.
 
 Run directly inside a prebuilt GHCR container:
@@ -112,8 +113,8 @@ docker run -d --name pgxcrown-bench -e POSTGRES_PASSWORD=postgres \
   -v "$PWD/examples":/workspace/examples -w /workspace \
   ghcr.io/luisacosta828/pgxcrown:17
 
-docker exec -i pgxcrown-bench psql -U postgres -f /workspace/examples/payment_benchmark.sql
+docker exec -i pgxcrown-bench psql -U postgres -f /workspace/examples/benchmarks/payment_benchmark.sql
 ```
 
-### [`memory_chaos_test/`](memory_chaos_test)
+### [`benchmarks/memory_chaos_test/`](benchmarks/memory_chaos_test/)
 Stress scenario exercising Nim `--mm:arc` memory allocations, PostgreSQL `MemoryContext` cleanup across errors, and SPI guards (`memory_chaos_test.nim` + `test_chaos.sql`).

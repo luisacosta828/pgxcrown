@@ -1,20 +1,24 @@
+## Atomic 64-bit integer counters, fixed-window & token-bucket rate limiters,
+## and owner-verified lease locks built on sharded `LWLock` critical sections.
+## Builds on Lessons 01, 02 (`ValueError` Panic Shield), and 10 (`withLock`).
+
 import pgxcrown
 import std/strutils
 import ./store
 
-proc redis_incrby*(key: string, delta: int64, ttlMs: int64 = 0): int64 {.volatile.} =
+proc kv_incrby*(key: string, delta: int64, ttlMs: int64 = 0): int64 {.volatile.} =
   ## Atomically increments (or initializes to 0 + delta) an integer counter key.
   validateKey(key, 96, "key")
   if ttlMs < 0'i64:
     raise newException(ValueError, "ttlMs must be >= 0")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let h = fnv1a64(key)
   let sIdx = shardIndex(h)
   let now = nowMs()
 
   var outVal = 0'i64
-  withLock(redisLock(sIdx), lwExclusive):
+  withLock(kvLock(sIdx), lwExclusive):
     let shard = addr st.shards[sIdx]
     let (found, firstFree) = findKvSlot(st, sIdx, h, key, now, reclaimExpired = true)
     if found >= 0:
@@ -66,21 +70,21 @@ proc redis_incrby*(key: string, delta: int64, ttlMs: int64 = 0): int64 {.volatil
       outVal = delta
   outVal
 
-proc redis_incr*(key: string, ttlMs: int64 = 0): int64 {.volatile.} =
+proc kv_incr*(key: string, ttlMs: int64 = 0): int64 {.volatile.} =
   ## Atomically increments a counter by 1.
-  redis_incrby(key, 1'i64, ttlMs)
+  kv_incrby(key, 1'i64, ttlMs)
 
-proc redis_decr*(key: string): int64 {.volatile.} =
+proc kv_decr*(key: string): int64 {.volatile.} =
   ## Atomically decrements a counter by 1.
-  redis_incrby(key, -1'i64, 0'i64)
+  kv_incrby(key, -1'i64, 0'i64)
 
-proc redis_decrby*(key: string, delta: int64): int64 {.volatile.} =
+proc kv_decrby*(key: string, delta: int64): int64 {.volatile.} =
   ## Atomically decrements a counter by delta.
   if delta == int64.low:
     raise newException(ValueError, "decrement delta out of range")
-  redis_incrby(key, -delta, 0'i64)
+  kv_incrby(key, -delta, 0'i64)
 
-proc redis_rate_limit*(key: string, maxRequests: int64, windowMs: int64): bool {.volatile.} =
+proc kv_rate_limit*(key: string, maxRequests: int64, windowMs: int64): bool {.volatile.} =
   ## Fixed-window rate limiter: allows up to maxRequests hits per windowMs.
   validateKey(key, 96, "key")
   if maxRequests <= 0'i64:
@@ -88,13 +92,13 @@ proc redis_rate_limit*(key: string, maxRequests: int64, windowMs: int64): bool {
   if windowMs <= 0'i64:
     raise newException(ValueError, "windowMs must be > 0")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let h = fnv1a64(key)
   let sIdx = shardIndex(h)
   let now = nowMs()
 
   var allowed = false
-  withLock(redisLock(sIdx), lwExclusive):
+  withLock(kvLock(sIdx), lwExclusive):
     let shard = addr st.shards[sIdx]
     let (found, firstFree) = findKvSlot(st, sIdx, h, key, now, reclaimExpired = true)
     if found >= 0:
@@ -129,7 +133,7 @@ proc redis_rate_limit*(key: string, maxRequests: int64, windowMs: int64): bool {
       allowed = true
   allowed
 
-proc redis_token_bucket*(key: string, capacity: int64, refillPerSec: int64, cost: int64 = 1): bool {.volatile.} =
+proc kv_token_bucket*(key: string, capacity: int64, refillPerSec: int64, cost: int64 = 1): bool {.volatile.} =
   ## Token-bucket rate limiter (fixed-point milli-tokens for smooth sub-second refill).
   validateKey(key, 96, "key")
   if capacity <= 0'i64:
@@ -146,13 +150,13 @@ proc redis_token_bucket*(key: string, capacity: int64, refillPerSec: int64, cost
   if costMilli > capMilli:
     return false
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let h = fnv1a64(key)
   let sIdx = shardIndex(h)
   let now = nowMs()
 
   var allowed = false
-  withLock(redisLock(sIdx), lwExclusive):
+  withLock(kvLock(sIdx), lwExclusive):
     let shard = addr st.shards[sIdx]
     let (found, firstFree) = findKvSlot(st, sIdx, h, key, now, reclaimExpired = true)
     if found >= 0:
@@ -201,20 +205,20 @@ proc redis_token_bucket*(key: string, capacity: int64, refillPerSec: int64, cost
       allowed = true
   allowed
 
-proc redis_lock*(resource: string, owner: string, ttlMs: int64): bool {.volatile.} =
+proc kv_lock*(resource: string, owner: string, ttlMs: int64): bool {.volatile.} =
   ## Distributed lease lock (SET resource owner NX PX ttlMs).
   validateKey(resource, 96, "resource")
   validateKey(owner, 256, "owner")
   if ttlMs <= 0'i64:
     raise newException(ValueError, "ttlMs must be > 0")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let h = fnv1a64(resource)
   let sIdx = shardIndex(h)
   let now = nowMs()
 
   var acquired = false
-  withLock(redisLock(sIdx), lwExclusive):
+  withLock(kvLock(sIdx), lwExclusive):
     let shard = addr st.shards[sIdx]
     let (found, firstFree) = findKvSlot(st, sIdx, h, resource, now, reclaimExpired = true)
     if found < 0:
@@ -240,20 +244,20 @@ proc redis_lock*(resource: string, owner: string, ttlMs: int64): bool {.volatile
       acquired = true
   acquired
 
-proc redis_lock_renew*(resource: string, owner: string, ttlMs: int64): bool {.volatile.} =
+proc kv_lock_renew*(resource: string, owner: string, ttlMs: int64): bool {.volatile.} =
   ## Extends a distributed lock lease only if still held by owner.
   validateKey(resource, 96, "resource")
   validateKey(owner, 256, "owner")
   if ttlMs <= 0'i64:
     raise newException(ValueError, "ttlMs must be > 0")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let h = fnv1a64(resource)
   let sIdx = shardIndex(h)
   let now = nowMs()
 
   var renewed = false
-  withLock(redisLock(sIdx), lwExclusive):
+  withLock(kvLock(sIdx), lwExclusive):
     let shard = addr st.shards[sIdx]
     let (found, _) = findKvSlot(st, sIdx, h, resource, now, reclaimExpired = true)
     if found >= 0:
@@ -264,18 +268,18 @@ proc redis_lock_renew*(resource: string, owner: string, ttlMs: int64): bool {.vo
         renewed = true
   renewed
 
-proc redis_unlock*(resource: string, owner: string): bool {.volatile.} =
+proc kv_unlock*(resource: string, owner: string): bool {.volatile.} =
   ## Safely releases a distributed lock only if held by the specified owner.
   validateKey(resource, 96, "resource")
   validateKey(owner, 256, "owner")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let h = fnv1a64(resource)
   let sIdx = shardIndex(h)
   let now = nowMs()
 
   var unlocked = false
-  withLock(redisLock(sIdx), lwExclusive):
+  withLock(kvLock(sIdx), lwExclusive):
     let shard = addr st.shards[sIdx]
     let (found, _) = findKvSlot(st, sIdx, h, resource, now, reclaimExpired = true)
     if found >= 0:

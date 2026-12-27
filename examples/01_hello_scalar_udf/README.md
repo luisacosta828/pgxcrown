@@ -1,5 +1,7 @@
 # Example 01: Basic Scalar UDFs, Volatility, and Parallel Safety
 
+> [Examples Index](../README.md) · [Next: 02 — Defaults, Nulls & Errors →](../02_defaults_nulls_and_errors/README.md)
+
 ## What This Example Demonstrates
 
 This first example shows how to write PostgreSQL scalar user-defined functions (UDFs) in Nim using `pgxcrown`:

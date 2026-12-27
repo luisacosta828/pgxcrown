@@ -1,3 +1,7 @@
+## In-memory hashes, ring-buffer lists/queues, sets, and sorted sets backed by
+## dedicated `LWLock` slots in `KvCacheShmem`, returning composite `SETOF` rows.
+## Builds on Lessons 03 (composites), 06 (streaming SRFs), and 10 (shmem).
+
 import pgxcrown
 import std/[math, options, strutils]
 import ./store
@@ -11,7 +15,7 @@ proc clearHashSlot(h: var HashEntry) {.noSql, inline.} =
   h.val.len = 0
 
 proc findHashSlot(
-  st: ptr PgRedisShmem,
+  st: ptr KvCacheShmem,
   kh: uint64,
   key, field: string,
   now: int64,
@@ -38,7 +42,7 @@ proc findHashSlot(
 # Hashes (HSET, HGET, HDEL, HEXISTS, HINCRBY, HLEN, HGETALL)
 # =============================================================================
 
-proc redis_hset*(key: string, field: string, val: string, ttlMs: int64 = 0): bool {.volatile.} =
+proc kv_hset*(key: string, field: string, val: string, ttlMs: int64 = 0): bool {.volatile.} =
   ## Sets field in hash stored at key. Returns true if new field, false if updated.
   validateKey(key, 64, "key")
   validateKey(field, 64, "field")
@@ -46,13 +50,13 @@ proc redis_hset*(key: string, field: string, val: string, ttlMs: int64 = 0): boo
   if ttlMs < 0'i64:
     raise newException(ValueError, "ttlMs must be >= 0")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
   let now = nowMs()
   let expiresAt = if ttlMs > 0'i64: now + ttlMs else: 0'i64
 
   var insertedNew = false
-  withLock(redisLock(LOCK_HASH), lwExclusive):
+  withLock(kvLock(LOCK_HASH), lwExclusive):
     let (found, firstFree) = findHashSlot(st, kh, key, field, now, reclaimExpired = true)
     if found >= 0:
       st.hashes[found].val.setStr(val)
@@ -72,17 +76,17 @@ proc redis_hset*(key: string, field: string, val: string, ttlMs: int64 = 0): boo
       insertedNew = true
   insertedNew
 
-proc redis_hget*(key: string, field: string): Option[string] {.volatile.} =
+proc kv_hget*(key: string, field: string): Option[string] {.volatile.} =
   ## Gets field value from hash stored at key (or NULL if missing/expired).
   validateKey(key, 64, "key")
   validateKey(field, 64, "field")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
   let now = nowMs()
 
   var outVal = none(string)
-  withLock(redisLock(LOCK_HASH), lwExclusive):
+  withLock(kvLock(LOCK_HASH), lwExclusive):
     let (found, _) = findHashSlot(st, kh, key, field, now, reclaimExpired = true)
     if found < 0:
       discard (addr st.misses).addFetch(1'i64)
@@ -91,17 +95,17 @@ proc redis_hget*(key: string, field: string): Option[string] {.volatile.} =
       outVal = some($st.hashes[found].val)
   outVal
 
-proc redis_hdel*(key: string, field: string): bool {.volatile.} =
+proc kv_hdel*(key: string, field: string): bool {.volatile.} =
   ## Deletes a field from a hash stored at key.
   validateKey(key, 64, "key")
   validateKey(field, 64, "field")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
   let now = nowMs()
 
   var deleted = false
-  withLock(redisLock(LOCK_HASH), lwExclusive):
+  withLock(kvLock(LOCK_HASH), lwExclusive):
     let (found, _) = findHashSlot(st, kh, key, field, now, reclaimExpired = true)
     if found >= 0:
       clearHashSlot(st.hashes[found])
@@ -109,32 +113,32 @@ proc redis_hdel*(key: string, field: string): bool {.volatile.} =
       deleted = true
   deleted
 
-proc redis_hexists*(key: string, field: string): bool {.volatile.} =
+proc kv_hexists*(key: string, field: string): bool {.volatile.} =
   ## Returns true if field exists in hash stored at key.
   validateKey(key, 64, "key")
   validateKey(field, 64, "field")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
   let now = nowMs()
 
   var ok = false
-  withLock(redisLock(LOCK_HASH), lwExclusive):
+  withLock(kvLock(LOCK_HASH), lwExclusive):
     let (found, _) = findHashSlot(st, kh, key, field, now, reclaimExpired = true)
     ok = found >= 0
   ok
 
-proc redis_hincrby*(key: string, field: string, delta: int64): int64 {.volatile.} =
+proc kv_hincrby*(key: string, field: string, delta: int64): int64 {.volatile.} =
   ## Increments the integer value of a hash field by delta.
   validateKey(key, 64, "key")
   validateKey(field, 64, "field")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
   let now = nowMs()
 
   var outVal = 0'i64
-  withLock(redisLock(LOCK_HASH), lwExclusive):
+  withLock(kvLock(LOCK_HASH), lwExclusive):
     let (found, firstFree) = findHashSlot(st, kh, key, field, now, reclaimExpired = true)
     if found >= 0:
       let curStr = $st.hashes[found].val
@@ -164,15 +168,15 @@ proc redis_hincrby*(key: string, field: string, delta: int64): int64 {.volatile.
       outVal = delta
   outVal
 
-proc redis_hlen*(key: string): int32 {.volatile.} =
+proc kv_hlen*(key: string): int32 {.volatile.} =
   ## Returns the number of live fields in hash stored at key.
   validateKey(key, 64, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
   let now = nowMs()
   var cnt = 0'i32
 
-  withLock(redisLock(LOCK_HASH), lwExclusive):
+  withLock(kvLock(LOCK_HASH), lwExclusive):
     for i in 0 ..< HASH_SLOTS:
       if st.hashes[i].state == KV_OCCUPIED:
         if isExpired(st.hashes[i].expiresAtMs, now):
@@ -182,26 +186,26 @@ proc redis_hlen*(key: string): int32 {.volatile.} =
           inc cnt
   cnt
 
-proc collectHashRows(key: string): seq[redis_kv_row] {.noSql, trusted.} =
+proc collectHashRows(key: string): seq[kv_entry_row] {.noSql, trusted.} =
   validateKey(key, 64, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
   let now = nowMs()
-  var rows: seq[redis_kv_row] = @[]
+  var rows: seq[kv_entry_row] = @[]
 
-  withLock(redisLock(LOCK_HASH), lwExclusive):
+  withLock(kvLock(LOCK_HASH), lwExclusive):
     for i in 0 ..< HASH_SLOTS:
       if st.hashes[i].state == KV_OCCUPIED:
         if isExpired(st.hashes[i].expiresAtMs, now):
           clearHashSlot(st.hashes[i])
           discard (addr st.expirations).addFetch(1'i64)
         elif st.hashes[i].keyHash == kh and fixedEq(st.hashes[i].key, key):
-          rows.add(redis_kv_row(field: $st.hashes[i].field, value: $st.hashes[i].val))
+          rows.add(kv_entry_row(field: $st.hashes[i].field, value: $st.hashes[i].val))
 
   sortKvRows(rows)
   rows
 
-iterator redis_hgetall*(key: string): redis_kv_row {.volatile.} =
+iterator kv_hgetall*(key: string): kv_entry_row {.volatile.} =
   ## Returns all (field, value) pairs in a hash sorted by field name.
   let rows = collectHashRows(key)
   for r in rows:
@@ -211,7 +215,7 @@ iterator redis_hgetall*(key: string): redis_kv_row {.volatile.} =
 # Lists / Queues (LPUSH, RPUSH, LPOP, RPOP, LLEN, LRANGE)
 # =============================================================================
 
-proc findOrAllocList(st: ptr PgRedisShmem, nh: uint64, key: string, createIfMissing: bool): int {.noSql.} =
+proc findOrAllocList(st: ptr KvCacheShmem, nh: uint64, key: string, createIfMissing: bool): int {.noSql.} =
   var freeIdx = -1
   for i in 0 ..< LIST_MAX_QUEUES:
     if st.lists[i].active == KV_EMPTY:
@@ -231,15 +235,15 @@ proc findOrAllocList(st: ptr PgRedisShmem, nh: uint64, key: string, createIfMiss
   q.count = 0'u32
   freeIdx
 
-proc redis_lpush*(key: string, val: string): int32 {.volatile.} =
+proc kv_lpush*(key: string, val: string): int32 {.volatile.} =
   ## Prepends value to the head of list key and returns the new length.
   validateKey(key, 64, "key")
   validateVal(val, 128, "value")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let nh = fnv1a64(key)
 
   var newLen = 0'i32
-  withLock(redisLock(LOCK_LIST), lwExclusive):
+  withLock(kvLock(LOCK_LIST), lwExclusive):
     let idx = findOrAllocList(st, nh, key, createIfMissing = true)
     let q = addr st.lists[idx]
     if int(q.count) >= LIST_CAP:
@@ -254,15 +258,15 @@ proc redis_lpush*(key: string, val: string): int32 {.volatile.} =
     newLen = int32(q.count)
   newLen
 
-proc redis_rpush*(key: string, val: string): int32 {.volatile.} =
+proc kv_rpush*(key: string, val: string): int32 {.volatile.} =
   ## Appends value to the tail of list key and returns the new length.
   validateKey(key, 64, "key")
   validateVal(val, 128, "value")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let nh = fnv1a64(key)
 
   var newLen = 0'i32
-  withLock(redisLock(LOCK_LIST), lwExclusive):
+  withLock(kvLock(LOCK_LIST), lwExclusive):
     let idx = findOrAllocList(st, nh, key, createIfMissing = true)
     let q = addr st.lists[idx]
     if int(q.count) >= LIST_CAP:
@@ -274,14 +278,14 @@ proc redis_rpush*(key: string, val: string): int32 {.volatile.} =
     newLen = int32(q.count)
   newLen
 
-proc redis_lpop*(key: string): Option[string] {.volatile.} =
+proc kv_lpop*(key: string): Option[string] {.volatile.} =
   ## Removes and returns the first element of list key (or NULL if empty).
   validateKey(key, 64, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let nh = fnv1a64(key)
 
   var popped = none(string)
-  withLock(redisLock(LOCK_LIST), lwExclusive):
+  withLock(kvLock(LOCK_LIST), lwExclusive):
     let idx = findOrAllocList(st, nh, key, createIfMissing = false)
     if idx >= 0:
       let q = addr st.lists[idx]
@@ -297,14 +301,14 @@ proc redis_lpop*(key: string): Option[string] {.volatile.} =
         popped = some(v)
   popped
 
-proc redis_rpop*(key: string): Option[string] {.volatile.} =
+proc kv_rpop*(key: string): Option[string] {.volatile.} =
   ## Removes and returns the last element of list key (or NULL if empty).
   validateKey(key, 64, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let nh = fnv1a64(key)
 
   var popped = none(string)
-  withLock(redisLock(LOCK_LIST), lwExclusive):
+  withLock(kvLock(LOCK_LIST), lwExclusive):
     let idx = findOrAllocList(st, nh, key, createIfMissing = false)
     if idx >= 0:
       let q = addr st.lists[idx]
@@ -320,14 +324,14 @@ proc redis_rpop*(key: string): Option[string] {.volatile.} =
         popped = some(v)
   popped
 
-proc redis_llen*(key: string): int32 {.volatile.} =
+proc kv_llen*(key: string): int32 {.volatile.} =
   ## Returns the length of list key (0 if missing).
   validateKey(key, 64, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let nh = fnv1a64(key)
 
   var curLen = 0'i32
-  withLock(redisLock(LOCK_LIST), lwShared):
+  withLock(kvLock(LOCK_LIST), lwShared):
     let idx = findOrAllocList(st, nh, key, createIfMissing = false)
     if idx >= 0:
       curLen = int32(st.lists[idx].count)
@@ -348,11 +352,11 @@ proc normalizeSlice(totalLen: int, startIdx, stopIdx: int32): tuple[ok: bool, s,
 
 proc collectListSlice(key: string, startIdx, stopIdx: int32): seq[string] {.noSql, trusted.} =
   validateKey(key, 64, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let nh = fnv1a64(key)
   var itemsOut: seq[string] = @[]
 
-  withLock(redisLock(LOCK_LIST), lwShared):
+  withLock(kvLock(LOCK_LIST), lwShared):
     let idx = findOrAllocList(st, nh, key, createIfMissing = false)
     if idx >= 0:
       let q = addr st.lists[idx]
@@ -364,7 +368,7 @@ proc collectListSlice(key: string, startIdx, stopIdx: int32): seq[string] {.noSq
           itemsOut.add($q.items[pos])
   itemsOut
 
-iterator redis_lrange*(key: string, startIdx: int32, stopIdx: int32): string {.volatile.} =
+iterator kv_lrange*(key: string, startIdx: int32, stopIdx: int32): string {.volatile.} =
   ## Returns elements from list key between startIdx and stopIdx (supports negative indices).
   let itemsOut = collectListSlice(key, startIdx, stopIdx)
   for item in itemsOut:
@@ -374,15 +378,15 @@ iterator redis_lrange*(key: string, startIdx: int32, stopIdx: int32): string {.v
 # Sets (SADD, SREM, SISMEMBER, SCARD, SMEMBERS)
 # =============================================================================
 
-proc redis_sadd*(key: string, member: string): bool {.volatile.} =
+proc kv_sadd*(key: string, member: string): bool {.volatile.} =
   ## Adds member to set key. Returns true if newly added, false if already present.
   validateKey(key, 64, "key")
   validateKey(member, 96, "member")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
 
   var added = false
-  withLock(redisLock(LOCK_SET_ZSET), lwExclusive):
+  withLock(kvLock(LOCK_SET_ZSET), lwExclusive):
     var firstFree = -1
     var alreadyExists = false
     for i in 0 ..< SET_SLOTS:
@@ -404,15 +408,15 @@ proc redis_sadd*(key: string, member: string): bool {.volatile.} =
       added = true
   added
 
-proc redis_srem*(key: string, member: string): bool {.volatile.} =
+proc kv_srem*(key: string, member: string): bool {.volatile.} =
   ## Removes member from set key.
   validateKey(key, 64, "key")
   validateKey(member, 96, "member")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
 
   var removed = false
-  withLock(redisLock(LOCK_SET_ZSET), lwExclusive):
+  withLock(kvLock(LOCK_SET_ZSET), lwExclusive):
     for i in 0 ..< SET_SLOTS:
       if st.setsPool[i].state == KV_OCCUPIED and st.setsPool[i].keyHash == kh and
          fixedEq(st.setsPool[i].key, key) and fixedEq(st.setsPool[i].member, member):
@@ -424,15 +428,15 @@ proc redis_srem*(key: string, member: string): bool {.volatile.} =
         break
   removed
 
-proc redis_sismember*(key: string, member: string): bool {.volatile.} =
+proc kv_sismember*(key: string, member: string): bool {.volatile.} =
   ## Returns true if member is present in set key.
   validateKey(key, 64, "key")
   validateKey(member, 96, "member")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
 
   var present = false
-  withLock(redisLock(LOCK_SET_ZSET), lwShared):
+  withLock(kvLock(LOCK_SET_ZSET), lwShared):
     for i in 0 ..< SET_SLOTS:
       if st.setsPool[i].state == KV_OCCUPIED and st.setsPool[i].keyHash == kh and
          fixedEq(st.setsPool[i].key, key) and fixedEq(st.setsPool[i].member, member):
@@ -440,14 +444,14 @@ proc redis_sismember*(key: string, member: string): bool {.volatile.} =
         break
   present
 
-proc redis_scard*(key: string): int32 {.volatile.} =
+proc kv_scard*(key: string): int32 {.volatile.} =
   ## Returns cardinality (member count) of set key.
   validateKey(key, 64, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
   var cnt = 0'i32
 
-  withLock(redisLock(LOCK_SET_ZSET), lwShared):
+  withLock(kvLock(LOCK_SET_ZSET), lwShared):
     for i in 0 ..< SET_SLOTS:
       if st.setsPool[i].state == KV_OCCUPIED and st.setsPool[i].keyHash == kh and fixedEq(st.setsPool[i].key, key):
         inc cnt
@@ -455,11 +459,11 @@ proc redis_scard*(key: string): int32 {.volatile.} =
 
 proc collectSetMembers(key: string): seq[string] {.noSql, trusted.} =
   validateKey(key, 64, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
   var members: seq[string] = @[]
 
-  withLock(redisLock(LOCK_SET_ZSET), lwShared):
+  withLock(kvLock(LOCK_SET_ZSET), lwShared):
     for i in 0 ..< SET_SLOTS:
       if st.setsPool[i].state == KV_OCCUPIED and st.setsPool[i].keyHash == kh and fixedEq(st.setsPool[i].key, key):
         members.add($st.setsPool[i].member)
@@ -467,7 +471,7 @@ proc collectSetMembers(key: string): seq[string] {.noSql, trusted.} =
   sortStrings(members)
   members
 
-iterator redis_smembers*(key: string): string {.volatile.} =
+iterator kv_smembers*(key: string): string {.volatile.} =
   ## Returns all members of set key sorted alphabetically.
   let members = collectSetMembers(key)
   for m in members:
@@ -477,29 +481,29 @@ iterator redis_smembers*(key: string): string {.volatile.} =
 # Sorted Sets / Leaderboards (ZADD, ZINCRBY, ZSCORE, ZREM, ZCARD, ZRANK, ZRANGE, ZREVRANGE)
 # =============================================================================
 
-proc snapshotZSetSorted(st: ptr PgRedisShmem, kh: uint64, key: string, descOrder: bool): seq[redis_zset_row] {.noSql.} =
-  var rows: seq[redis_zset_row] = @[]
-  withLock(redisLock(LOCK_SET_ZSET), lwShared):
+proc snapshotZSetSorted(st: ptr KvCacheShmem, kh: uint64, key: string, descOrder: bool): seq[kv_zset_row] {.noSql.} =
+  var rows: seq[kv_zset_row] = @[]
+  withLock(kvLock(LOCK_SET_ZSET), lwShared):
     for i in 0 ..< ZSET_SLOTS:
       if st.zsets[i].state == KV_OCCUPIED and st.zsets[i].keyHash == kh and fixedEq(st.zsets[i].key, key):
-        rows.add(redis_zset_row(member: $st.zsets[i].member, score: st.zsets[i].score, rank: 0'i32))
+        rows.add(kv_zset_row(member: $st.zsets[i].member, score: st.zsets[i].score, rank: 0'i32))
   sortZSetRows(rows, descOrder)
   for i in 0 ..< rows.len:
     rows[i].rank = int32(i)
   rows
 
-proc redis_zadd*(key: string, score: float64, member: string): bool {.volatile.} =
+proc kv_zadd*(key: string, score: float64, member: string): bool {.volatile.} =
   ## Adds or updates a member's score in a sorted set. Returns true if newly added.
   validateKey(key, 64, "key")
   validateKey(member, 64, "member")
   if classify(score) in {fcNan, fcInf, fcNegInf}:
     raise newException(ValueError, "sorted set score must be finite")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
 
   var addedNew = false
-  withLock(redisLock(LOCK_SET_ZSET), lwExclusive):
+  withLock(kvLock(LOCK_SET_ZSET), lwExclusive):
     var firstFree = -1
     var foundIdx = -1
     for i in 0 ..< ZSET_SLOTS:
@@ -525,18 +529,18 @@ proc redis_zadd*(key: string, score: float64, member: string): bool {.volatile.}
       addedNew = true
   addedNew
 
-proc redis_zincrby*(key: string, delta: float64, member: string): float64 {.volatile.} =
+proc kv_zincrby*(key: string, delta: float64, member: string): float64 {.volatile.} =
   ## Increments member's score in sorted set key by delta (creating if absent).
   validateKey(key, 64, "key")
   validateKey(member, 64, "member")
   if classify(delta) in {fcNan, fcInf, fcNegInf}:
     raise newException(ValueError, "sorted set delta must be finite")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
 
   var outScore = 0.0
-  withLock(redisLock(LOCK_SET_ZSET), lwExclusive):
+  withLock(kvLock(LOCK_SET_ZSET), lwExclusive):
     var firstFree = -1
     var foundIdx = -1
     for i in 0 ..< ZSET_SLOTS:
@@ -566,15 +570,15 @@ proc redis_zincrby*(key: string, delta: float64, member: string): float64 {.vola
       outScore = delta
   outScore
 
-proc redis_zscore*(key: string, member: string): Option[float64] {.volatile.} =
+proc kv_zscore*(key: string, member: string): Option[float64] {.volatile.} =
   ## Returns the score of member in sorted set key, or NULL if absent.
   validateKey(key, 64, "key")
   validateKey(member, 64, "member")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
 
   var outScore = none(float64)
-  withLock(redisLock(LOCK_SET_ZSET), lwShared):
+  withLock(kvLock(LOCK_SET_ZSET), lwShared):
     for i in 0 ..< ZSET_SLOTS:
       if st.zsets[i].state == KV_OCCUPIED and st.zsets[i].keyHash == kh and
          fixedEq(st.zsets[i].key, key) and fixedEq(st.zsets[i].member, member):
@@ -582,15 +586,15 @@ proc redis_zscore*(key: string, member: string): Option[float64] {.volatile.} =
         break
   outScore
 
-proc redis_zrem*(key: string, member: string): bool {.volatile.} =
+proc kv_zrem*(key: string, member: string): bool {.volatile.} =
   ## Removes member from sorted set key.
   validateKey(key, 64, "key")
   validateKey(member, 64, "member")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
 
   var removed = false
-  withLock(redisLock(LOCK_SET_ZSET), lwExclusive):
+  withLock(kvLock(LOCK_SET_ZSET), lwExclusive):
     for i in 0 ..< ZSET_SLOTS:
       if st.zsets[i].state == KV_OCCUPIED and st.zsets[i].keyHash == kh and
          fixedEq(st.zsets[i].key, key) and fixedEq(st.zsets[i].member, member):
@@ -603,24 +607,24 @@ proc redis_zrem*(key: string, member: string): bool {.volatile.} =
         break
   removed
 
-proc redis_zcard*(key: string): int32 {.volatile.} =
+proc kv_zcard*(key: string): int32 {.volatile.} =
   ## Returns cardinality of sorted set key.
   validateKey(key, 64, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
   var cnt = 0'i32
 
-  withLock(redisLock(LOCK_SET_ZSET), lwShared):
+  withLock(kvLock(LOCK_SET_ZSET), lwShared):
     for i in 0 ..< ZSET_SLOTS:
       if st.zsets[i].state == KV_OCCUPIED and st.zsets[i].keyHash == kh and fixedEq(st.zsets[i].key, key):
         inc cnt
   cnt
 
-proc redis_zrank*(key: string, member: string, descOrder: bool = false): Option[int32] {.volatile.} =
+proc kv_zrank*(key: string, member: string, descOrder: bool = false): Option[int32] {.volatile.} =
   ## Returns 0-based rank of member in sorted set (ascending by default, or descending if descOrder=true).
   validateKey(key, 64, "key")
   validateKey(member, 64, "member")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
   let rows = snapshotZSetSorted(st, kh, key, descOrder)
   for r in rows:
@@ -628,25 +632,25 @@ proc redis_zrank*(key: string, member: string, descOrder: bool = false): Option[
       return some(r.rank)
   none(int32)
 
-proc collectZSetSlice(key: string, startIdx, stopIdx: int32, descOrder: bool): seq[redis_zset_row] {.noSql, trusted.} =
+proc collectZSetSlice(key: string, startIdx, stopIdx: int32, descOrder: bool): seq[kv_zset_row] {.noSql, trusted.} =
   validateKey(key, 64, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let kh = fnv1a64(key)
   let rows = snapshotZSetSorted(st, kh, key, descOrder)
   let sl = normalizeSlice(rows.len, startIdx, stopIdx)
-  var outRows: seq[redis_zset_row] = @[]
+  var outRows: seq[kv_zset_row] = @[]
   if sl.ok:
     for i in sl.s .. sl.e:
       outRows.add(rows[i])
   outRows
 
-iterator redis_zrange*(key: string, startIdx: int32, stopIdx: int32): redis_zset_row {.volatile.} =
+iterator kv_zrange*(key: string, startIdx: int32, stopIdx: int32): kv_zset_row {.volatile.} =
   ## Returns sorted set entries by ascending score (supports negative indices).
   let rows = collectZSetSlice(key, startIdx, stopIdx, descOrder = false)
   for r in rows:
     yield r
 
-iterator redis_zrevrange*(key: string, startIdx: int32, stopIdx: int32): redis_zset_row {.volatile.} =
+iterator kv_zrevrange*(key: string, startIdx: int32, stopIdx: int32): kv_zset_row {.volatile.} =
   ## Returns sorted set entries by descending score (supports negative indices).
   let rows = collectZSetSlice(key, startIdx, stopIdx, descOrder = true)
   for r in rows:

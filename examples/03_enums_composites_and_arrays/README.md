@@ -1,5 +1,7 @@
 # Example 03: `{.pure.}` Enums, Composite Types, and Arrays (`seq[T]` & `PgVector[T]`)
 
+> [← Prev: 02 — Defaults, Nulls & Errors](../02_defaults_nulls_and_errors/README.md) · [Examples Index](../README.md) · [Next: 04 — Rich Data Types & JSONB →](../04_rich_datatypes_and_jsonb/README.md)
+
 ## What This Example Demonstrates
 
 This example shows how to model structured domain types between Nim and PostgreSQL without writing manual SQL DDL:

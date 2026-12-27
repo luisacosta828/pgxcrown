@@ -1,5 +1,7 @@
 # Example 06: `O(1)` Streaming SRF Iterators
 
+> [← Prev: 05 — Custom Base Type](../05_custom_base_type/README.md) · [Examples Index](../README.md) · [Next: 07 — Multi-Module & Procedures →](../07_multimodule_and_procedures/README.md)
+
 ## What This Example Demonstrates
 
 This example shows how to implement PostgreSQL Set-Returning Functions (`RETURNS SETOF ...`) using Nim `iterator` definitions with constant `O(1)` per-row memory usage:

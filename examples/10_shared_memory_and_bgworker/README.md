@@ -1,5 +1,7 @@
 # Example 10: Shared Memory, LWLocks, and Dynamic Background Workers
 
+> [← Prev: 09 — Xact Callbacks & Savepoints](../09_xact_callbacks_and_savepoints/README.md) · [Examples Index](../README.md) · [Next: 11 — Secure GUCs & Hooks →](../11_secure_gucs_and_composable_hooks/README.md)
+
 This example demonstrates how to combine **PostgreSQL shared memory**, atomic and **`LWLock`** synchronization, and a **dynamic Background Worker** collaborating with live SQL sessions via `shared_preload_libraries`.
 
 ## What This Example Demonstrates

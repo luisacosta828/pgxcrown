@@ -1,3 +1,7 @@
+## Lesson 07 helper module: demonstrates `{.pgxInit.}` initialization ordering,
+## `{.noSql.}` internal helpers, SQL `PROCEDURE`s, `{.leakproof.}`, and
+## `{.securityDefiner.}` / `{.securityInvoker.}` with a pinned `searchPath`.
+
 import pgxcrown
 import std/strutils
 

@@ -1,7 +1,19 @@
+## ============================================================================
+## Lesson 11: RBAC GUCs, Composable Hooks & Live Integrity Attestation
+## ============================================================================
+## Builds on : Lesson 10 (10_shared_memory_and_bgworker)
+## Teaches   : ABI-safe custom GUCs (`gcUserset`, `gcSuset`, `superuserOnly`,
+##             `reserveGucPrefix`, transactional `setGuc(..., isLocal = true)`),
+##             composable `ExecutorEnd` & `ProcessUtility` hooks, and live
+##             Security v2 catalog/ELF SHA-256 attestation.
+## Next      : Lesson 12 (12_plugins_and_custom_templates)
+## ============================================================================
+
 import pgxcrown
 import std/[algorithm, strutils]
 
 var
+  # Strongly typed handles populated inside `{.pgxInit.}`.
   gMaxRowsGuc: GucVar[int32]
   gStrictGuardGuc: GucVar[bool]
   gAuditTokenGuc: GucVar[string]
@@ -14,6 +26,8 @@ var
 proc isInternalHookCtrlQuery(sqlText: string): bool {.inline.} =
   "ex11_hook_" in sqlText or "ex11_reset_hooks" in sqlText
 
+# Composable `ExecutorEnd` callback: runs alongside other registered hooks
+# without manually chaining raw C function pointers.
 proc onEx11ExecutorEnd(info: ExecutorQueryInfo) =
   let sqlText = info.sourceText
   if isInternalHookCtrlQuery(sqlText):
@@ -23,6 +37,7 @@ proc onEx11ExecutorEnd(info: ExecutorQueryInfo) =
   inc gExecEndQueries
   gExecEndRows += info.rowsProcessed
 
+# Composable `ProcessUtility` hook: blocks unauthorized DDL with SQLSTATE 42501.
 proc onEx11ProcessUtility(info: UtilityStmtInfo) =
   if info.isDropTable:
     if info.dropTargetsContain("ex11_protected_tbl"):

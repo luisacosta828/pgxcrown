@@ -1,15 +1,19 @@
+## Shared-memory POD layout (`KvCacheShmem`), 20-lock `LWLock` tranche indices,
+## exported SQL row composites, and internal hashing/clock/LRU helpers.
+## See Lesson 10 for `{.pgxShmem.}` and `requestNamedTranche` fundamentals.
+
 import pgxcrown
 
 const
-  REDIS_SHMEM_NAME* = "pg_redis_cache_state"
-  REDIS_TRANCHE_NAME* = "pg_redis_locks"
+  KV_SHMEM_NAME* = "kv_cache_shmem_state"
+  KV_TRANCHE_NAME* = "kv_cache_locks"
 
-  REDIS_SHARDS* = 16
+  KV_SHARDS* = 16
   LOCK_HASH* = 16
   LOCK_LIST* = 17
   LOCK_SET_ZSET* = 18
   LOCK_STREAM_PUBSUB* = 19
-  REDIS_NUM_LOCKS* = 20
+  KV_NUM_LOCKS* = 20
 
   KV_SHARD_CAP* = 256
   KV_EMPTY* = 0'u8
@@ -97,7 +101,7 @@ type
     pad*: array[3, uint8]
     entries*: array[STREAM_CAP, StreamEntry]
 
-  PgRedisShmem* {.pgxShmem, bycopy.} = object
+  KvCacheShmem* {.pgxShmem, bycopy.} = object
     hits*: pg_atomic_uint64
     misses*: pg_atomic_uint64
     sets*: pg_atomic_uint64
@@ -108,7 +112,7 @@ type
     publishedMsgs*: pg_atomic_uint64
     lruClock*: pg_atomic_uint64
     startedAtMs*: int64
-    shards*: array[REDIS_SHARDS, KvShard]
+    shards*: array[KV_SHARDS, KvShard]
     hashes*: array[HASH_SLOTS, HashEntry]
     lists*: array[LIST_MAX_QUEUES, ListQueue]
     setsPool*: array[SET_SLOTS, SetEntry]
@@ -116,20 +120,20 @@ type
     streams*: array[STREAM_MAX, StreamQueue]
 
   # Exported SQL composite return types
-  redis_kv_row* = object
+  kv_entry_row* = object
     field*: string
     value*: string
 
-  redis_zset_row* = object
+  kv_zset_row* = object
     member*: string
     score*: float64
     rank*: int32
 
-  redis_stream_row* = object
+  kv_stream_row* = object
     entry_id*: string
     payload*: string
 
-  redis_stats_row* = object
+  kv_stats_row* = object
     hits*: int64
     misses*: int64
     sets*: int64
@@ -146,7 +150,7 @@ type
     active_stream_entries*: int64
 
 var
-  gRedisState* {.global.}: ptr PgRedisShmem = nil
+  gKvState* {.global.}: ptr KvCacheShmem = nil
   gMaxKeysPerShard*: GucVar[int32]
   gDefaultTtlMs*: GucVar[int32]
   gSweeperIntervalMs*: GucVar[int32]
@@ -159,7 +163,7 @@ proc fnv1a64*(s: string): uint64 {.noSql, inline.} =
   h
 
 proc shardIndex*(h: uint64): int {.noSql, inline.} =
-  int(h and uint64(REDIS_SHARDS - 1))
+  int(h and uint64(KV_SHARDS - 1))
 
 proc nowMs*(): int64 {.noSql, inline.} =
   pgxCurrentTimeMs()
@@ -174,7 +178,7 @@ proc fixedEq*[N: static int](fs: FixedString[N], s: string): bool {.noSql, inlin
 proc isExpired*(expiresAtMs: int64, now: int64): bool {.noSql, inline.} =
   expiresAtMs > 0'i64 and now >= expiresAtMs
 
-proc nextLruSeq*(st: ptr PgRedisShmem): uint64 {.noSql, inline.} =
+proc nextLruSeq*(st: ptr KvCacheShmem): uint64 {.noSql, inline.} =
   (addr st.lruClock).addFetch(1'i64)
 
 proc validateKey*(key: string, maxLen: int, label: string) {.noSql.} =
@@ -187,7 +191,7 @@ proc validateVal*(val: string, maxLen: int, label: string) {.noSql.} =
   if val.len >= maxLen:
     raise newException(ValueError, label & " length (" & $val.len & ") exceeds max " & $(maxLen - 1) & " bytes")
 
-proc initRedisShmemCb*(s: ptr PgRedisShmem) {.noSql.} =
+proc initKvShmemCb*(s: ptr KvCacheShmem) {.noSql.} =
   (addr s.hits).init(0'u64)
   (addr s.misses).init(0'u64)
   (addr s.sets).init(0'u64)
@@ -200,23 +204,23 @@ proc initRedisShmemCb*(s: ptr PgRedisShmem) {.noSql.} =
   s.startedAtMs = nowMs()
 
 proc requireTranche*(): LWLockTranche {.noSql.} =
-  let tr = getNamedTranche(REDIS_TRANCHE_NAME)
+  let tr = getNamedTranche(KV_TRANCHE_NAME)
   if tr == nil:
     raise newException(
       ValueError,
-      "pg_redis_cache requires shared_preload_libraries = 'pg_redis_cache' and a PostgreSQL restart"
+      "13_shmem_kv_cache requires shared_preload_libraries = '13_shmem_kv_cache' and a PostgreSQL restart"
     )
   tr
 
-proc redisLock*(idx: int): ptr LWLock {.noSql, inline.} =
+proc kvLock*(idx: int): ptr LWLock {.noSql, inline.} =
   requireTranche()[idx]
 
-proc ensureRedisState*(): ptr PgRedisShmem {.noSql.} =
+proc ensureKvState*(): ptr KvCacheShmem {.noSql.} =
   discard requireTranche()
-  if gRedisState == nil:
-    let (st, _) = initShmemStruct[PgRedisShmem](REDIS_SHMEM_NAME, initRedisShmemCb)
-    gRedisState = st
-  gRedisState
+  if gKvState == nil:
+    let (st, _) = initShmemStruct[KvCacheShmem](KV_SHMEM_NAME, initKvShmemCb)
+    gKvState = st
+  gKvState
 
 proc maxShardLimit*(): uint32 {.noSql, inline.} =
   if not gMaxKeysPerShard.isInitialized():
@@ -250,7 +254,7 @@ proc clearKvEntry*(e: var KvEntry) {.noSql, inline.} =
   e.auxVal = 0'i64
 
 proc findKvSlot*(
-  st: ptr PgRedisShmem,
+  st: ptr KvCacheShmem,
   shardIdx: int,
   h: uint64,
   key: string,
@@ -278,7 +282,7 @@ proc findKvSlot*(
         break
   (found: found, firstFree: firstFree)
 
-proc evictLruIfNeeded*(st: ptr PgRedisShmem, shardIdx: int, now: int64): int {.noSql.} =
+proc evictLruIfNeeded*(st: ptr KvCacheShmem, shardIdx: int, now: int64): int {.noSql.} =
   let limit = maxShardLimit()
   let shard = addr st.shards[shardIdx]
   var freedSlot = -1
@@ -346,7 +350,7 @@ proc sortStrings*(a: var seq[string]) {.noSql.} =
         j -= g
       a[j] = move(tmp)
 
-proc sortKvRows*(a: var seq[redis_kv_row]) {.noSql.} =
+proc sortKvRows*(a: var seq[kv_entry_row]) {.noSql.} =
   const gaps = [701, 301, 132, 57, 23, 10, 4, 1]
   for g in gaps:
     for i in g ..< a.len:
@@ -357,14 +361,14 @@ proc sortKvRows*(a: var seq[redis_kv_row]) {.noSql.} =
         j -= g
       a[j] = move(tmp)
 
-proc cmpZSetRows*(a, b: redis_zset_row, descOrder: bool): int {.noSql, inline.} =
+proc cmpZSetRows*(a, b: kv_zset_row, descOrder: bool): int {.noSql, inline.} =
   if a.score < b.score:
     return if descOrder: 1 else: -1
   if a.score > b.score:
     return if descOrder: -1 else: 1
   cmp(a.member, b.member)
 
-proc sortZSetRows*(a: var seq[redis_zset_row], descOrder: bool) {.noSql.} =
+proc sortZSetRows*(a: var seq[kv_zset_row], descOrder: bool) {.noSql.} =
   const gaps = [701, 301, 132, 57, 23, 10, 4, 1]
   for g in gaps:
     for i in g ..< a.len:
@@ -375,11 +379,11 @@ proc sortZSetRows*(a: var seq[redis_zset_row], descOrder: bool) {.noSql.} =
         j -= g
       a[j] = move(tmp)
 
-proc sweepAllExpired*(st: ptr PgRedisShmem): int64 {.noSql.} =
+proc sweepAllExpired*(st: ptr KvCacheShmem): int64 {.noSql.} =
   let now = nowMs()
   var purged: int64 = 0
-  for sIdx in 0 ..< REDIS_SHARDS:
-    withLock(redisLock(sIdx), lwExclusive):
+  for sIdx in 0 ..< KV_SHARDS:
+    withLock(kvLock(sIdx), lwExclusive):
       let shard = addr st.shards[sIdx]
       for i in 0 ..< KV_SHARD_CAP:
         if shard.entries[i].state == KV_OCCUPIED and isExpired(shard.entries[i].expiresAtMs, now):
@@ -388,7 +392,7 @@ proc sweepAllExpired*(st: ptr PgRedisShmem): int64 {.noSql.} =
             dec shard.liveCount
           discard (addr st.expirations).addFetch(1'i64)
           inc purged
-  withLock(redisLock(LOCK_HASH), lwExclusive):
+  withLock(kvLock(LOCK_HASH), lwExclusive):
     for i in 0 ..< HASH_SLOTS:
       if st.hashes[i].state == KV_OCCUPIED and isExpired(st.hashes[i].expiresAtMs, now):
         st.hashes[i].state = KV_EMPTY

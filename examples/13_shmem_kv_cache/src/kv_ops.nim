@@ -1,13 +1,17 @@
+## Sharded key-value string operations with TTL expiration, NX/XX modes,
+## per-shard LRU eviction, batch MSET/MGET, and glob key scanning (`SETOF`).
+## Builds on Lessons 01, 02 (`DEFAULT`/`Option`), 06 (SRFs), and 10 (`LWLock`).
+
 import pgxcrown
 import std/[options, strutils]
 import ./store
 
-proc redis_key_shard*(key: string): int32 {.volatile.} =
+proc kv_key_shard*(key: string): int32 {.volatile.} =
   ## Returns the shard index (0..15) for a given key (useful for inspecting sharding / LRU).
   validateKey(key, 96, "key")
   int32(shardIndex(fnv1a64(key)))
 
-proc redis_set*(key: string, val: string, ttlMs: int64 = 0, mode: string = ""): bool {.volatile.} =
+proc kv_set*(key: string, val: string, ttlMs: int64 = 0, mode: string = ""): bool {.volatile.} =
   ## Sets a string key with optional TTL in milliseconds and mode ("" | "NX" | "XX").
   validateKey(key, 96, "key")
   validateVal(val, 256, "value")
@@ -18,7 +22,7 @@ proc redis_set*(key: string, val: string, ttlMs: int64 = 0, mode: string = ""): 
   if normMode notin ["", "NX", "XX"]:
     raise newException(ValueError, "mode must be '', 'NX', or 'XX'")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let h = fnv1a64(key)
   let sIdx = shardIndex(h)
   let now = nowMs()
@@ -26,7 +30,7 @@ proc redis_set*(key: string, val: string, ttlMs: int64 = 0, mode: string = ""): 
   let expiresAt = if effTtl > 0'i64: now + effTtl else: 0'i64
 
   var written = false
-  withLock(redisLock(sIdx), lwExclusive):
+  withLock(kvLock(sIdx), lwExclusive):
     let shard = addr st.shards[sIdx]
     let (found, firstFree) = findKvSlot(st, sIdx, h, key, now, reclaimExpired = true)
     if found >= 0:
@@ -68,16 +72,16 @@ proc redis_set*(key: string, val: string, ttlMs: int64 = 0, mode: string = ""): 
       written = true
   written
 
-proc redis_get*(key: string): Option[string] {.volatile.} =
+proc kv_get*(key: string): Option[string] {.volatile.} =
   ## Gets a key value (updating LRU recency) or NULL if missing/expired.
   validateKey(key, 96, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let h = fnv1a64(key)
   let sIdx = shardIndex(h)
   let now = nowMs()
 
   var outVal = none(string)
-  withLock(redisLock(sIdx), lwExclusive):
+  withLock(kvLock(sIdx), lwExclusive):
     let shard = addr st.shards[sIdx]
     let (found, _) = findKvSlot(st, sIdx, h, key, now, reclaimExpired = true)
     if found < 0:
@@ -92,14 +96,14 @@ proc redis_get*(key: string): Option[string] {.volatile.} =
         outVal = some($entry.val)
   outVal
 
-proc redis_getset*(key: string, val: string, ttlMs: int64 = 0): Option[string] {.volatile.} =
+proc kv_getset*(key: string, val: string, ttlMs: int64 = 0): Option[string] {.volatile.} =
   ## Atomically replaces a key's value and returns the previous value (or NULL).
   validateKey(key, 96, "key")
   validateVal(val, 256, "value")
   if ttlMs < 0'i64:
     raise newException(ValueError, "ttlMs must be >= 0")
 
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let h = fnv1a64(key)
   let sIdx = shardIndex(h)
   let now = nowMs()
@@ -107,7 +111,7 @@ proc redis_getset*(key: string, val: string, ttlMs: int64 = 0): Option[string] {
   let expiresAt = if effTtl > 0'i64: now + effTtl else: 0'i64
 
   var prevVal = none(string)
-  withLock(redisLock(sIdx), lwExclusive):
+  withLock(kvLock(sIdx), lwExclusive):
     let shard = addr st.shards[sIdx]
     let (found, firstFree) = findKvSlot(st, sIdx, h, key, now, reclaimExpired = true)
     if found >= 0:
@@ -143,10 +147,10 @@ proc redis_getset*(key: string, val: string, ttlMs: int64 = 0): Option[string] {
       discard (addr st.sets).addFetch(1'i64)
   prevVal
 
-proc redis_mset*(keys: seq[string], vals: seq[string], ttlMs: int64 = 0): int32 {.volatile.} =
+proc kv_mset*(keys: seq[string], vals: seq[string], ttlMs: int64 = 0): int32 {.volatile.} =
   ## Sets multiple key/value pairs in order, returning count written.
   if keys.len != vals.len:
-    raise newException(ValueError, "redis_mset: keys and vals arrays must have the same length")
+    raise newException(ValueError, "kv_mset: keys and vals arrays must have the same length")
   for i in 0 ..< keys.len:
     validateKey(keys[i], 96, "key")
     validateVal(vals[i], 256, "value")
@@ -155,25 +159,25 @@ proc redis_mset*(keys: seq[string], vals: seq[string], ttlMs: int64 = 0): int32 
 
   var count = 0'i32
   for i in 0 ..< keys.len:
-    if redis_set(keys[i], vals[i], ttlMs, ""):
+    if kv_set(keys[i], vals[i], ttlMs, ""):
       inc count
   count
 
-iterator redis_mget*(keys: seq[string]): Option[string] {.volatile.} =
+iterator kv_mget*(keys: seq[string]): Option[string] {.volatile.} =
   ## Streams values for each requested key in order (NULL for missing keys).
   for k in keys:
-    yield redis_get(k)
+    yield kv_get(k)
 
-proc redis_del*(key: string): bool {.volatile.} =
+proc kv_del*(key: string): bool {.volatile.} =
   ## Deletes a key if present and non-expired.
   validateKey(key, 96, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let h = fnv1a64(key)
   let sIdx = shardIndex(h)
   let now = nowMs()
 
   var deleted = false
-  withLock(redisLock(sIdx), lwExclusive):
+  withLock(kvLock(sIdx), lwExclusive):
     let shard = addr st.shards[sIdx]
     let (found, _) = findKvSlot(st, sIdx, h, key, now, reclaimExpired = true)
     if found >= 0:
@@ -184,30 +188,30 @@ proc redis_del*(key: string): bool {.volatile.} =
       deleted = true
   deleted
 
-proc redis_exists*(key: string): bool {.volatile.} =
+proc kv_exists*(key: string): bool {.volatile.} =
   ## Returns true if the key exists and has not expired.
   validateKey(key, 96, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let h = fnv1a64(key)
   let sIdx = shardIndex(h)
   let now = nowMs()
 
   var ok = false
-  withLock(redisLock(sIdx), lwExclusive):
+  withLock(kvLock(sIdx), lwExclusive):
     let (found, _) = findKvSlot(st, sIdx, h, key, now, reclaimExpired = true)
     ok = found >= 0
   ok
 
-proc redis_expire*(key: string, ttlMs: int64): bool {.volatile.} =
+proc kv_expire*(key: string, ttlMs: int64): bool {.volatile.} =
   ## Sets TTL in milliseconds on an existing key (ttlMs <= 0 deletes it immediately).
   validateKey(key, 96, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let h = fnv1a64(key)
   let sIdx = shardIndex(h)
   let now = nowMs()
 
   var ok = false
-  withLock(redisLock(sIdx), lwExclusive):
+  withLock(kvLock(sIdx), lwExclusive):
     let shard = addr st.shards[sIdx]
     let (found, _) = findKvSlot(st, sIdx, h, key, now, reclaimExpired = true)
     if found >= 0:
@@ -221,16 +225,16 @@ proc redis_expire*(key: string, ttlMs: int64): bool {.volatile.} =
       ok = true
   ok
 
-proc redis_persist*(key: string): bool {.volatile.} =
+proc kv_persist*(key: string): bool {.volatile.} =
   ## Removes TTL from a key (returns true if the key existed and had a TTL).
   validateKey(key, 96, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let h = fnv1a64(key)
   let sIdx = shardIndex(h)
   let now = nowMs()
 
   var ok = false
-  withLock(redisLock(sIdx), lwExclusive):
+  withLock(kvLock(sIdx), lwExclusive):
     let shard = addr st.shards[sIdx]
     let (found, _) = findKvSlot(st, sIdx, h, key, now, reclaimExpired = true)
     if found >= 0 and shard.entries[found].expiresAtMs != 0'i64:
@@ -238,16 +242,16 @@ proc redis_persist*(key: string): bool {.volatile.} =
       ok = true
   ok
 
-proc redis_pttl*(key: string): int64 {.volatile.} =
+proc kv_pttl*(key: string): int64 {.volatile.} =
   ## Returns remaining TTL in ms (-2 if missing/expired, -1 if persistent).
   validateKey(key, 96, "key")
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let h = fnv1a64(key)
   let sIdx = shardIndex(h)
   let now = nowMs()
 
   var outPttl = -2'i64
-  withLock(redisLock(sIdx), lwExclusive):
+  withLock(kvLock(sIdx), lwExclusive):
     let shard = addr st.shards[sIdx]
     let (found, _) = findKvSlot(st, sIdx, h, key, now, reclaimExpired = true)
     if found >= 0:
@@ -259,20 +263,20 @@ proc redis_pttl*(key: string): int64 {.volatile.} =
         outPttl = if rem < 0'i64: 0'i64 else: rem
   outPttl
 
-proc redis_ttl*(key: string): int64 {.volatile.} =
+proc kv_ttl*(key: string): int64 {.volatile.} =
   ## Returns remaining TTL in whole seconds (-2 if missing/expired, -1 if persistent).
-  let p = redis_pttl(key)
+  let p = kv_pttl(key)
   if p < 0'i64:
     return p
   p div 1000'i64
 
 proc collectMatchingKeys(pattern: string): seq[string] {.noSql, trusted.} =
-  let st = ensureRedisState()
+  let st = ensureKvState()
   let now = nowMs()
   var matched: seq[string] = @[]
 
-  for sIdx in 0 ..< REDIS_SHARDS:
-    withLock(redisLock(sIdx), lwExclusive):
+  for sIdx in 0 ..< KV_SHARDS:
+    withLock(kvLock(sIdx), lwExclusive):
       let shard = addr st.shards[sIdx]
       for i in 0 ..< KV_SHARD_CAP:
         if shard.entries[i].state == KV_OCCUPIED:
@@ -289,7 +293,7 @@ proc collectMatchingKeys(pattern: string): seq[string] {.noSql, trusted.} =
   sortStrings(matched)
   matched
 
-iterator redis_keys*(pattern: string = "*"): string {.volatile.} =
+iterator kv_keys*(pattern: string = "*"): string {.volatile.} =
   ## Lists live KV keys matching a glob pattern (* and ?), sorted deterministically.
   let matched = collectMatchingKeys(pattern)
   for k in matched:

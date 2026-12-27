@@ -1,7 +1,20 @@
+## ============================================================================
+## Lesson 09: Transaction & Subtransaction Callbacks (Anti-PANIC Shield)
+## ============================================================================
+## Builds on : Lesson 08 (08_query_builder_and_binary_spi)
+## Teaches   : Process-lifetime `onPreCommit` / `onCommit` / `onAbort` callbacks,
+##             `SAVEPOINT` tracking via `registerSubXactCallback`, isolating
+##             callback state from `MemoryContext` resets using `pgxWithLibcAlloc`,
+##             and Anti-PANIC Shield (errors in `xeAbort` become `WARNING`s).
+## Next      : Lesson 10 (10_shared_memory_and_bgworker)
+## ============================================================================
+
 import pgxcrown
 import std/strutils
 
 var
+  # Callback state lives across transaction boundaries, so it must be allocated
+  # on the libc heap (`pgxWithLibcAlloc`), never in per-query `MemoryContext`.
   gAuditLog {.global.}: seq[string] = @[]
   gCommitCount {.global.}: int64 = 0
   gAbortCount {.global.}: int64 = 0
