@@ -20,6 +20,9 @@
 
 import ./datatypes/basic
 import ./datatypes/converters
+import ./runtime/allocator
+import ./runtime/memcontext
 
-export basic
+export basic except palloc, pfree, MemoryContextSwitchTo
 export converters
+export allocator.palloc, allocator.pfree, memcontext.MemoryContextSwitchTo

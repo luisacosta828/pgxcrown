@@ -84,7 +84,7 @@ proc CStringGetTextDatum*(x: cstring): Datum {.importc.}
 
 
 {.push header: "utils/datum.h".}
-proc datumGetSize*(x: Datum, typByVal: bool, typLen: int): uint {.importc.} 
+proc datumGetSize*(x: Datum, typByVal: bool, typLen: cint): csize_t {.importc.}
 {.pop.}
 
 {.push header: "utils/lsyscache.h"}

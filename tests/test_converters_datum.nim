@@ -872,7 +872,11 @@ suite "Pgxcrown - Distinct Datum & Concrete Basic Converters Suite":
     check boundNullOidHint[float32]() == 700'u32
     check boundNullOidHint[seq[int]]() == 1016'u32
     check boundNullOidHint[seq[int32]]() == 1007'u32
+    check boundNullOidHint[seq[int16]]() == 1005'u32
+    check boundNullOidHint[seq[uint32]]() == 1028'u32
+    check boundNullOidHint[seq[float32]]() == 1021'u32
     check boundNullOidHint[seq[float]]() == 1022'u32
+    check formatSqlValue(newSeq[float32]()) == "ARRAY[]::real[]"
 
     let bpIntSeq = toBoundParam(@[1, 2, 3])
     check bpIntSeq.kind == bpInt8Array
@@ -891,16 +895,22 @@ suite "Pgxcrown - Distinct Datum & Concrete Basic Converters Suite":
       f: float32
       g: seq[int]
       h: seq[int32]
+      i: seq[float32]
+      j: seq[int16]
+      k: seq[uint32]
 
     let wideDdl = createTableFrom(WideWidths)
     check "\"a\" BIGINT NOT NULL" in wideDdl
     check "\"b\" INTEGER NOT NULL" in wideDdl
     check "\"c\" NUMERIC(20) NOT NULL" in wideDdl
-    check "\"d\" BIGINT NOT NULL" in wideDdl
+    check "\"d\" OID NOT NULL" in wideDdl
     check "\"e\" DOUBLE PRECISION NOT NULL" in wideDdl
     check "\"f\" REAL NOT NULL" in wideDdl
     check "\"g\" BIGINT[] NOT NULL" in wideDdl
     check "\"h\" INTEGER[] NOT NULL" in wideDdl
+    check "\"i\" REAL[] NOT NULL" in wideDdl
+    check "\"j\" SMALLINT[] NOT NULL" in wideDdl
+    check "\"k\" OID[] NOT NULL" in wideDdl
 
   test "centralized converters module isolates legacy Datum converters":
     let d32 = UInt32ToDatum(0x12345678'u32)

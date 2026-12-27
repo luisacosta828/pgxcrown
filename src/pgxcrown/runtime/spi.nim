@@ -35,7 +35,8 @@ from ../datatypes/datum import BOOLOID, BYTEAOID, CHAROID, NAMEOID, INT8OID,
   FLOAT8ARRAYOID, OIDARRAYOID, DATEARRAYOID, TIMESTAMPARRAYOID,
   TIMESTAMPTZARRAYOID, INTERVALARRAYOID, NUMERICARRAYOID, UUIDARRAYOID,
   JSONBARRAYOID
-from ../datatypes/arrays import DatumGetArrayTypeP, deconstruct_array,
+from ../private/pg_abi import DatumGetArrayTypeP, deconstruct_array
+from ../datatypes/arrays import
   returnArrayString, returnArrayInt32, returnArrayInt64, returnArrayFloat64, returnArrayBool
 export HeapTuple, TupleDesc
 export BOOLOID, BYTEAOID, CHAROID, NAMEOID, INT8OID, INT2OID, INT4OID,
@@ -117,9 +118,27 @@ proc pgxMarkDbRead*() {.importc: "pgx_noop_effect", tags: [DbReadEffect].}
 proc pgxMarkDbWrite*() {.importc: "pgx_noop_effect", tags: [DbWriteEffect].}
 proc pgxDatumGetNumeric(d: Datum): pointer {.importc: "pgx_datum_get_numeric".}
 proc pgxNumericOut(n: pointer): cstring {.importc: "pgx_numeric_out".}
-proc pgxNumericToInt64(n: pointer): int64 {.importc: "pgx_numeric_to_int64".}
-proc pgxNumericToFloat8(n: pointer): float64 {.importc: "pgx_numeric_to_float8".}
+proc pgxNumericToInt64Safe(n: pointer, hadErr: ptr bool, errbuf: cstring, errlen: csize_t): int64 {.importc: "pgx_numeric_to_int64_safe".}
+proc pgxNumericToFloat8Safe(n: pointer, hadErr: ptr bool, errbuf: cstring, errlen: csize_t): float64 {.importc: "pgx_numeric_to_float8_safe".}
 {.pop.}
+
+const SpiNumericErrBufLen = 256
+
+proc spiNumericToInt64Safe(np: pointer): int64 {.tags: [].} =
+  var hadErr = false
+  var errBuf: array[SpiNumericErrBufLen, char]
+  result = pgxNumericToInt64Safe(np, addr hadErr, cast[cstring](addr errBuf[0]), csize_t(SpiNumericErrBufLen))
+  if hadErr:
+    let msg = $cast[cstring](unsafeAddr errBuf[0])
+    raise newException(ValueError, if msg.len > 0: msg else: "Numeric value out of range for int64")
+
+proc spiNumericToFloat8Safe(np: pointer): float64 {.tags: [].} =
+  var hadErr = false
+  var errBuf: array[SpiNumericErrBufLen, char]
+  result = pgxNumericToFloat8Safe(np, addr hadErr, cast[cstring](addr errBuf[0]), csize_t(SpiNumericErrBufLen))
+  if hadErr:
+    let msg = $cast[cstring](unsafeAddr errBuf[0])
+    raise newException(ValueError, if msg.len > 0: msg else: "Numeric value out of range for float64")
 
 {.push header: "utils/lsyscache.h".}
 proc getTyplenbyvalalign(typid: Oid, typlen: ptr int16, typbyval: ptr bool, typalign: ptr char) {.importc: "get_typlenbyvalalign".}
@@ -369,10 +388,11 @@ proc extractInt64(d: Datum, typid: Oid): int64 {.tags: [].} =
     let np = pgxDatumGetNumeric(d)
     if np == nil:
       return 0'i64
-    let r = pgxNumericToInt64(np)
-    if isDetoastedPtr(d, np):
-      safePfree(np)
-    r
+    try:
+      return spiNumericToInt64Safe(np)
+    finally:
+      if isDetoastedPtr(d, np):
+        safePfree(np)
   else:
     parseBiggestInt(extractFallbackString(d, typid).strip())
 
@@ -514,9 +534,10 @@ proc datumToNim*[T](d: Datum, typid: Oid, isnull: bool): T {.tags: [].} =
         let np = pgxDatumGetNumeric(d)
         if np == nil: 0.0
         else:
-          let r = pgxNumericToFloat8(np)
-          if isDetoastedPtr(d, np): safePfree(np)
-          r
+          try:
+            spiNumericToFloat8Safe(np)
+          finally:
+            if isDetoastedPtr(d, np): safePfree(np)
       else:
         parseFloat(extractFallbackString(d, typid))
     elif T is float32:
@@ -528,9 +549,10 @@ proc datumToNim*[T](d: Datum, typid: Oid, isnull: bool): T {.tags: [].} =
         let np = pgxDatumGetNumeric(d)
         if np == nil: 0.0'f32
         else:
-          let r = float32(pgxNumericToFloat8(np))
-          if isDetoastedPtr(d, np): safePfree(np)
-          r
+          try:
+            float32(spiNumericToFloat8Safe(np))
+          finally:
+            if isDetoastedPtr(d, np): safePfree(np)
       else:
         float32(parseFloat(extractFallbackString(d, typid)))
     elif T is bool:
@@ -1149,7 +1171,7 @@ proc fetch*[T: object](query: ExecutableQuery, _: typedesc[T]): seq[T] {.tags: [
 
 proc fetchOne*[T: object](query: ExecutableQuery): Option[T] {.tags: [
     DbReadEffect].} =
-  ## Fetches the first row of a fluent query as an Option[T], or none(T) if empty
+  ## Fetches the first row of a fluent query as an `Option[T]`, or `none(T)` if empty
   mixin pgxFromDatum
   let pq = toParameterizedSql(query)
   validateNoNullBytes(pq.sql)
@@ -1250,31 +1272,31 @@ proc scalar*[T](query: ExecutableQuery, _: typedesc[T]): T {.tags: [
   fetchScalar[T](query)
 
 proc scalar*[T](query: ExecutableQuery): T {.tags: [DbReadEffect].} =
-  ## Fetches a single scalar value using generic parameter: query.scalar[float64]()
+  ## Fetches a single scalar value using generic parameter: `query.scalar[float64]()`
   mixin pgxFromDatum
   fetchScalar[T](query)
 
 proc first*[T: object](query: ExecutableQuery, _: typedesc[T]): Option[
     T] {.tags: [DbReadEffect].} =
-  ## Fetches the first row as an Option[T] by passing type as argument: query.first(User)
+  ## Fetches the first row as an `Option[T]` by passing type as argument: `query.first(User)`
   mixin pgxFromDatum
   fetchOne[T](query)
 
 proc first*[T: object](query: ExecutableQuery): Option[T] {.tags: [
     DbReadEffect].} =
-  ## Fetches the first row as an Option[T] using generic parameter: query.first[User]()
+  ## Fetches the first row as an `Option[T]` using generic parameter: `query.first[User]()`
   mixin pgxFromDatum
   fetchOne[T](query)
 
 proc all*[T: object](query: ExecutableQuery, _: typedesc[T]): seq[T] {.tags: [
     DbReadEffect].} =
-  ## Fetches all rows mapped to object T by passing type as argument: query.all(User)
+  ## Fetches all rows mapped to object `T` by passing type as argument: `query.all(User)`
   mixin pgxFromDatum
   fetch[T](query)
 
 proc all*[T: object](query: ExecutableQuery): seq[T] {.tags: [
     DbReadEffect].} =
-  ## Fetches all rows mapped to object T using generic parameter: query.all[User]()
+  ## Fetches all rows mapped to object `T` using generic parameter: `query.all[User]()`
   mixin pgxFromDatum
   fetch[T](query)
 
@@ -1379,7 +1401,7 @@ proc executePlan*(plan: SpiPlan, args: openArray[BoundParam] = @[],
 
 proc fetchPlan*[T: object](plan: SpiPlan, args: openArray[BoundParam] = @[],
                            readOnly: bool = true, count: clong = 0): seq[T] {.tags: [DbReadEffect].} =
-  ## Executes a prepared SpiPlan and decodes returned rows directly into seq[T].
+  ## Executes a prepared `SpiPlan` and decodes returned rows directly into `seq[T]`.
   mixin pgxFromDatum
   if plan.raw == nil:
     raise newException(ValueError, "Cannot fetch from a freed or nil SpiPlan")
@@ -1484,7 +1506,7 @@ proc spiCursorOpen*(name: string, q: ExecutableQuery, cursorOptions: cint = 0): 
   spiCursorOpen(name, pq.sql, pq.params, readOnly = q.isReadOnlyQuery(), cursorOptions = cursorOptions)
 
 proc spiCursorFetch*[T: object](cur: SpiCursor, batchSize: int = 1000): seq[T] {.tags: [DbReadEffect].} =
-  ## Fetches up to `batchSize` rows from an open SpiCursor and decodes them into seq[T].
+  ## Fetches up to `batchSize` rows from an open `SpiCursor` and decodes them into `seq[T]`.
   mixin pgxFromDatum
   if cur.closed or cur.portal == nil:
     raise newException(ValueError, "Cannot fetch from a closed SpiCursor")
@@ -1712,7 +1734,7 @@ proc spiCreateTableFrom*[T: object](obj: T, tableName: string = "",
 proc spiCreateTableFrom*[T: object](t: typedesc[T], tableName: string = "",
     ifNotExists: bool = true, primaryKey: string = "id"): int {.tags: [
     DbWriteEffect].} =
-  ## Inspects properties of a typedesc[T], generates CREATE TABLE DDL, and executes it via SPI
+  ## Inspects properties of a `typedesc[T]`, generates CREATE TABLE DDL, and executes it via SPI
   spiCreateTableFrom[T](tableName, ifNotExists, primaryKey)
 
 proc spiInsertFrom*[T: object](obj: T, tableName: string = ""): int {.tags: [
@@ -1747,5 +1769,5 @@ proc spiInsertManyFrom*[T: object](objs: openArray[T],
 
 proc spiInsertFrom*[T: object](objs: openArray[T],
     tableName: string = ""): int {.tags: [DbWriteEffect], inline.} =
-  ## Overload of spiInsertFrom accepting openArray[T]
+  ## Overload of `spiInsertFrom` accepting `openArray[T]`
   spiInsertManyFrom[T](objs, tableName)

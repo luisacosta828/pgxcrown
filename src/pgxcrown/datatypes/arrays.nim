@@ -28,8 +28,6 @@ export codec
 export vector
 export heaptuples
 export options
-export ArrayType, DatumGetArrayTypeP, ARR_DIMS, ARR_DATA_PTR, ARR_HASNULL,
-  deconstruct_array, construct_array, construct_md_array, buildPgArray
 export BOOLOID, BYTEAOID, INT8OID, INT2OID, INT4OID, TEXTOID,
   FLOAT4OID, FLOAT8OID, DATEOID, TIMESTAMPOID, TIMESTAMPTZOID,
   INTERVALOID, NUMERICOID, UUIDOID, JSONBOID, RECORDOID
@@ -142,6 +140,9 @@ proc seqTupleHeaderToObjects*[T: object | tuple](arrayDatum: Datum): seq[T] =
 
 proc getArrayInt32*(arrayDatum: Datum): seq[int32] {.inline.} = fromPgArray[int32](arrayDatum)
 proc getArrayInt64*(arrayDatum: Datum): seq[int64] {.inline.} = fromPgArray[int64](arrayDatum)
+proc getArrayInt16*(arrayDatum: Datum): seq[int16] {.inline.} = fromPgArray[int16](arrayDatum)
+proc getArrayOid*(arrayDatum: Datum): seq[Oid] {.inline.} = fromPgArray[Oid](arrayDatum)
+proc getArrayFloat32*(arrayDatum: Datum): seq[float32] {.inline.} = fromPgArray[float32](arrayDatum)
 proc getArrayFloat64*(arrayDatum: Datum): seq[float64] {.inline.} = fromPgArray[float64](arrayDatum)
 proc getArrayBool*(arrayDatum: Datum): seq[bool] {.inline.} = fromPgArray[bool](arrayDatum)
 proc getArrayString*(arrayDatum: Datum): seq[string] {.inline.} = fromPgArray[string](arrayDatum)
@@ -149,6 +150,7 @@ proc getArrayJsonNode*(arrayDatum: Datum): seq[JsonNode] {.inline.} = fromPgArra
 
 proc returnArrayInt32*(s: seq[int32]): Datum {.inline.} = toPgArray(s)
 proc returnArrayInt64*(s: seq[int64]): Datum {.inline.} = toPgArray(s)
+proc returnArrayOid*(s: seq[Oid]): Datum {.inline.} = toPgArray(s)
 proc returnArrayFloat64*(s: seq[float64]): Datum {.inline.} = toPgArray(s)
 proc returnArrayFloat32*(s: seq[float32]): Datum {.inline.} = toPgArray(s)
 proc returnArrayInt16*(s: seq[int16]): Datum {.inline.} = toPgArray(s)

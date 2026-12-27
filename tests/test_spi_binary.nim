@@ -707,3 +707,10 @@ suite "SPI Binary v2 - datumToNim Deserialization, Safety & Extensibility":
     expect ValueError:
       for _ in stream[MockBatchRow](q, batchSize = -5):
         discard
+
+  test "combined import pgxcrown + pgxcrown/lowlevel resolves palloc/pfree/MemoryContextSwitchTo unambiguously":
+    let p = palloc(16'u32)
+    check p != nil
+    pfree(p)
+    let prevCtx = MemoryContextSwitchTo(nil)
+    discard MemoryContextSwitchTo(prevCtx)

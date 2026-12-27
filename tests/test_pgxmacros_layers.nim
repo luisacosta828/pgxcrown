@@ -32,6 +32,9 @@ char *pg_strerror(int errnum) { return strerror(errnum); }
 
 import ../src/pgxcrown
 import ../src/pgxcrown/private/macros/[cache, checks, ast]
+from ../src/pgxcrown/private/macros/abi import isBuiltinParamOrSeq, isDatumFetchedParam,
+  buildDatumConvExpr, buildDatumToNimExpr, buildArgDatumExpr, buildRawParamFetch
+from ../src/pgxcrown/private/macros/returns import wrapSeqReturn
 
 macro checkCacheLayer(): bool =
   let startIdx = currentFnIdx()
@@ -167,3 +170,64 @@ suite "Pgxcrown - Layered pgxmacros Architecture Suite":
       doAssert not declared(explainWrapper)
       doAssert not declared(generatePgxWrapper)
       doAssert not declared(bindBasicSym)
+
+  test "wrapSeqReturn preserves early return exit and skips nested helper procs":
+    macro checkSeqWrap(): bool =
+      let body = parseStmt("""
+var x: int = 1
+var userResult {.used.}: seq[int]
+if x <= 0:
+  return @[]
+proc helper(v: int): int =
+  return v * 2
+return @[helper(x)]
+""")
+      let wrapped = wrapSeqReturn(body, "seq[int]")
+      let txt = wrapped.repr
+      doAssert "pgxSeqBody" in txt
+      doAssert "break pgxSeqBody" in txt
+      doAssert "return v * 2" in txt
+      newLit(true)
+
+    check checkSeqWrap()
+
+  test "abi layer handles Oid, JsonbView, distinct float32 seq, and nil-safe cstring":
+    macro checkAbiRegressions(): bool =
+      # Oid and JsonbView / PgJsonb recognized as built-in parameters and codecs
+      doAssert isBuiltinParamOrSeq("Oid")
+      doAssert isBuiltinParamOrSeq("JsonbView")
+      doAssert isBuiltinParamOrSeq("PgJsonb")
+      doAssert isDatumFetchedParam("JsonbView")
+      doAssert isDatumFetchedParam("PgJsonb")
+
+      let oidConv = buildDatumConvExpr("Oid", macros.ident("x"))
+      doAssert "objectToDatum" notin oidConv.repr
+      let oidDecode = buildDatumToNimExpr("Oid", macros.ident("Oid"), macros.ident("d"))
+      doAssert "fromDatum" in oidDecode.repr
+      let oidArg = buildArgDatumExpr("seq[Oid]", macros.ident("xs"))
+      doAssert "toPgArray" in oidArg.repr
+
+      let jbDecode = buildDatumToNimExpr("JsonbView", macros.ident("JsonbView"), macros.ident("d"))
+      doAssert "decodeJsonbView" in jbDecode.repr
+      let jbConv = buildDatumConvExpr("PgJsonb", macros.ident("v"))
+      doAssert "encodeJsonbView" in jbConv.repr
+
+      # Distinct float32 seq must decode via getArrayFloat32 (FLOAT4OID), NOT getArrayFloat64
+      let f32DistDef = parseStmt("type ScoreF32* = distinct float32")[0][0]
+      registerDistinct(f32DistDef)
+      let f32Fetch = buildRawParamFetch(
+        "seq[ScoreF32]",
+        parseExpr("seq[ScoreF32]"),
+        newIntLitNode(0),
+        forOption = false
+      )
+      doAssert "getArrayFloat32" in f32Fetch.repr
+      doAssert "getArrayFloat64" notin f32Fetch.repr
+
+      # cstring return guards nil before pstrdup
+      let csConv = buildDatumConvExpr("cstring", macros.ident("c"))
+      doAssert "== nil" in csConv.repr
+      doAssert "pstrdup" in csConv.repr
+      newLit(true)
+
+    check checkAbiRegressions()

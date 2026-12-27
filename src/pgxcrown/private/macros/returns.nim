@@ -117,20 +117,38 @@ proc wrapOptionReturn*(code: NimNode, innerTypeStr: string): NimNode {.compileTi
 proc wrapSeqReturn*(code: NimNode, retTypeStr: string): NimNode {.compileTime.} =
   ## Wraps a `seq[T]`-returning routine in a PostgreSQL multi-call SRF state
   ## machine with `MemoryContextCallback` cleanup on completion or abort.
+  ##
+  ## Preserves early `return` semantics via a named `block` + `break` and skips
+  ## nested routine definitions (`proc`/`func`/`iterator`/`template`/`macro`)
+  ## via `walkProcBody`.
   let elemTypeStr = stripStars(retTypeStr[4 .. ^2])
-  proc transformSeqReturns(n: NimNode): NimNode {.compileTime.} =
-    if n.kind == nnkReturnStmt:
-      let retExpr = if n[0].kind == nnkEmpty: ident("userResult") else: n[0]
-      return newTree(nnkAsgn, ident("userResult"), rewriteResultIdent(retExpr, ident("userResult")))
-    if n.len == 0:
-      return rewriteResultIdent(n, ident("userResult"))
-    result = newNimNode(n.kind)
-    for child in n:
-      result.add transformSeqReturns(child)
-
-  let transformedCode = transformSeqReturns(code)
   let elemTypeNode = parseExpr(elemTypeStr)
   let typeNode = newTree(nnkBracketExpr, ident("seq"), elemTypeNode)
+  let seqBodyLabel = genSym(nskLabel, "pgxSeqBody")
+
+  var varDecls = newStmtList()
+  var bodyStmts = newStmtList()
+  if code.kind == nnkStmtList and code.len > 0 and code[0].kind == nnkVarSection:
+    varDecls.add(code[0])
+    for i in 1 ..< code.len:
+      bodyStmts.add(code[i])
+  else:
+    varDecls.add(newTree(nnkVarSection, newIdentDefs(
+      nnkPragmaExpr.newTree(ident("userResult"), newTree(nnkPragma, ident("used"))),
+      typeNode,
+      newEmptyNode()
+    )))
+    bodyStmts.add(code)
+
+  let transformedBody = walkProcBody(bodyStmts, proc(n: NimNode): NimNode =
+    if n[0].kind == nnkEmpty:
+      newTree(nnkBreakStmt, seqBodyLabel)
+    else:
+      newStmtList(
+        newTree(nnkAsgn, ident("userResult"), rewriteResultIdent(n[0], ident("userResult"))),
+        newTree(nnkBreakStmt, seqBodyLabel)
+      )
+  )
   let srfStateIdent = ident("SrfState")
   let srfCleanupCbIdent = ident("srfCleanupCb")
   let funcctxIdent = ident("funcctx")
@@ -171,7 +189,9 @@ proc wrapSeqReturn*(code: NimNode, retTypeStr: string): NimNode {.compileTime.} 
       `funcctxIdent` = `srfFirstInit`()
       `oldcontextIdent` = `memCtxSwitch`(`funcctxIdent`.multi_call_memory_ctx)
       try:
-        `transformedCode`
+        `varDecls`
+        block `seqBodyLabel`:
+          `transformedBody`
         let `stateObjIdent` = cast[ptr `srfStateIdent`](`palloc0Sym`(csize_t(sizeof(`srfStateIdent`))))
         `stateObjIdent`.items = move(userResult)
         `stateObjIdent`.cleanedUp = false

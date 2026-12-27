@@ -91,8 +91,8 @@ template low*[T](v: PgVector[T]): int =
   0
 
 template high*[T](v: PgVector[T]): int =
-  ## Returns the upper index bound (`v.len - 1`, or `0` when empty).
-  (if v.len > 0: v.len - 1 else: 0)
+  ## Returns the upper index bound (`v.len - 1`, or `-1` when empty).
+  v.len - 1
 
 proc isEmpty*[T](v: PgVector[T]): bool {.inline, noSideEffect, tags: [].} =
   ## Returns `true` when `v` contains zero elements.
@@ -110,8 +110,7 @@ proc isOwned*[T](v: PgVector[T]): bool {.inline, noSideEffect, tags: [].} =
   ## Returns `true` when `v` owns its element buffer via ARC.
   v.kind == pvkOwned
 
-proc pgxVectorReadPtr*[T](v: PgVector[T]): ptr UncheckedArray[T] {.inline, noSideEffect, tags: [].} =
-  ## Internal read-only buffer pointer helper used by `toOpenArray`.
+proc pgxVectorReadPtr[T](v: PgVector[T]): ptr UncheckedArray[T] {.inline, noSideEffect, tags: [].} =
   case v.kind
   of pvkEmpty: nil
   of pvkBorrowed: v.viewPtr
@@ -120,6 +119,25 @@ proc pgxVectorReadPtr*[T](v: PgVector[T]): ptr UncheckedArray[T] {.inline, noSid
       cast[ptr UncheckedArray[T]](unsafeAddr v.elems[0])
     else:
       nil
+
+proc pgxVectorReadBuf*[T](v: PgVector[T]): lent array[0 .. (0x3fffffff div sizeof(T)), T] {.inline, noSideEffect, tags: [].} =
+  ## Internal read-only buffer helper returning a `lent` view so `toOpenArray`
+  ## cannot be passed to `var openArray[T]` and never copies owned storage.
+  var emptyDummy {.global.}: T
+  case v.kind
+  of pvkEmpty:
+    {.cast(noSideEffect).}:
+      return cast[ptr array[0 .. (0x3fffffff div sizeof(T)), T]](addr emptyDummy)[]
+  of pvkBorrowed:
+    if v.viewPtr != nil:
+      return cast[ptr array[0 .. (0x3fffffff div sizeof(T)), T]](v.viewPtr)[]
+    {.cast(noSideEffect).}:
+      return cast[ptr array[0 .. (0x3fffffff div sizeof(T)), T]](addr emptyDummy)[]
+  of pvkOwned:
+    if v.elems.len > 0:
+      return cast[ptr array[0 .. (0x3fffffff div sizeof(T)), T]](unsafeAddr v.elems[0])[]
+    {.cast(noSideEffect).}:
+      return cast[ptr array[0 .. (0x3fffffff div sizeof(T)), T]](addr emptyDummy)[]
 
 proc `[]`*[T](v: PgVector[T], idx: int): T {.inline, noSideEffect, tags: [].} =
   ## Bounds-checked read-only element access. Raises `IndexDefect` out of range.
@@ -210,13 +228,16 @@ proc get*[T](v: PgVector[T], idx: int): Option[T] {.noSideEffect, tags: [].} =
     some(v[idx])
 
 template toOpenArray*[T](v: PgVector[T]): untyped =
-  ## Exposes `v` as a read-only `openArray[T]`.
-  let pgxVecTmp = v
-  toOpenArray(pgxVectorReadPtr(pgxVecTmp), 0, pgxVecTmp.len - 1)
+  ## Exposes `v` as a strictly read-only, zero-copy `openArray[T]`.
+  when compiles(unsafeAddr(v)):
+    toOpenArray(pgxVectorReadBuf(v), 0, v.len - 1)
+  else:
+    let pgxVecTmp = v
+    toOpenArray(pgxVectorReadBuf(pgxVecTmp), 0, pgxVecTmp.len - 1)
 
 template toOpenArray*[T](v: PgVector[T], first, last: int): untyped =
-  ## Exposes sub-range `first .. last` of `v` as a read-only `openArray[T]`.
-  toOpenArray(pgxVectorReadPtr(v), first, last)
+  ## Exposes sub-range `first .. last` of `v` as a strictly read-only `openArray[T]`.
+  toOpenArray(pgxVectorReadBuf(v), first, last)
 
 proc toSeqImpl*[T](v: PgVector[T]): seq[T] {.noSideEffect, tags: [].} =
   ## Copies elements of `v` into a newly allocated mutable `seq[T]`.

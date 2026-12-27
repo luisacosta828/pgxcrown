@@ -1,11 +1,11 @@
 import std/[options, macros, strutils, os]
+import ./compiler
 import ../datatypes/basic
 export Oid, Datum
 
 const
   PgxBgwCHeadersDir = currentSourcePath.parentDir.parentDir / "c_headers"
 
-{.passC: "-include postgres.h".}
 {.passC: "-I" & quoteShell(PgxBgwCHeadersDir).}
 
 const

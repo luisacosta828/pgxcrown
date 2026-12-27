@@ -40,6 +40,10 @@ const PgxRegistryCHeadersDir = currentSourcePath.parentDir.parentDir / "c_header
  * without mocking executor/utility hooks still link cleanly. Real postgres and
  * dedicated hook unit tests provide strong symbols that override these. */
 #if defined(__GNUC__) || defined(__clang__)
+__attribute__((weak)) sigjmp_buf *PG_exception_stack = NULL;
+__attribute__((weak)) ErrorContextCallback *error_context_stack = NULL;
+__attribute__((weak)) void pg_re_throw(void) { abort(); }
+
 __attribute__((weak)) ExecutorStart_hook_type ExecutorStart_hook = NULL;
 __attribute__((weak)) ExecutorRun_hook_type ExecutorRun_hook = NULL;
 __attribute__((weak)) ExecutorFinish_hook_type ExecutorFinish_hook = NULL;
@@ -318,7 +322,7 @@ bool pgx_is_process_utility_hook_installed(void) {
     return ProcessUtility_hook == pgx_process_utility_trampoline;
 }
 
-/* --- emit_log (with infinite-recursion guard) --- */
+/* --- emit_log (with PG_TRY/PG_FINALLY infinite-recursion guard) --- */
 void pgx_emit_log_trampoline(ErrorData *edata) {
     if (pgx_in_emit_log) {
         if (pgx_prev_emit_log != NULL) {
@@ -327,16 +331,23 @@ void pgx_emit_log_trampoline(ErrorData *edata) {
         return;
     }
     pgx_in_emit_log = 1;
-    if (pgx_nim_emit_log_pre != NULL) {
-        pgx_nim_emit_log_pre(edata);
+    PG_TRY();
+    {
+        if (pgx_nim_emit_log_pre != NULL) {
+            pgx_nim_emit_log_pre(edata);
+        }
+        if (pgx_prev_emit_log != NULL) {
+            pgx_prev_emit_log(edata);
+        }
+        if (pgx_nim_emit_log_post != NULL) {
+            pgx_nim_emit_log_post(edata);
+        }
     }
-    if (pgx_prev_emit_log != NULL) {
-        pgx_prev_emit_log(edata);
+    PG_FINALLY();
+    {
+        pgx_in_emit_log = 0;
     }
-    if (pgx_nim_emit_log_post != NULL) {
-        pgx_nim_emit_log_post(edata);
-    }
-    pgx_in_emit_log = 0;
+    PG_END_TRY();
 }
 
 void pgx_install_emit_log_hook(PgxNimEmitLogFn pre_fn, PgxNimEmitLogFn post_fn) {

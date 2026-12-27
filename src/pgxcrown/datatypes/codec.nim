@@ -283,7 +283,7 @@ proc fromDatum*[T](_: typedesc[T], d: Datum): T {.noSideEffect, tags: [].} =
       elif T is bool:
         DatumGetBool(d)
       elif T is int8:
-        int8(DatumGetChar(d))
+        DatumGetInt8(d)
       elif T is uint8:
         DatumGetUInt8(d)
       elif T is int16 or T is cshort:

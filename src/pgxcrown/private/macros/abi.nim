@@ -19,12 +19,13 @@
 import std/[macros, strutils]
 import ./cache
 import ./checks
+import ../pg_abi
 import ../../datatypes/[datum, basic, codec, arrays, heaptuples, strings, bytea, uuid, temporal, numeric, jsonb, vector]
 import ../../pragmas
 import ../../runtime/spi
 
 proc bindBasicSym*(name: string): NimNode {.compileTime.} =
-  ## Resolves internal `basic` / `pg_abi` symbols hygienically via `bindSym`
+  ## Resolves internal `basic` / `pg_abi` / datatype symbols hygienically via `bindSym`
   ## so user extensions do not need `pgxcrown/datatypes/basic` exported.
   case name
   of "getDatum": bindSym("getDatum")
@@ -44,6 +45,40 @@ proc bindBasicSym*(name: string): NimNode {.compileTime.} =
   of "getOid": bindSym("getOid")
   of "isArgNull": bindSym("isArgNull")
   of "enumOidToString": bindSym("enumOidToString")
+  of "getPgText": bindSym("getPgText")
+  of "getPgBytea": bindSym("getPgBytea")
+  of "getPgUuid": bindSym("getPgUuid")
+  of "getPgDate": bindSym("getPgDate")
+  of "getPgTimestamp": bindSym("getPgTimestamp")
+  of "getPgTimestampTz": bindSym("getPgTimestampTz")
+  of "getPgInterval": bindSym("getPgInterval")
+  of "getPgNumeric": bindSym("getPgNumeric")
+  of "getJsonNode": bindSym("getJsonNode")
+  of "decodeJsonbView": bindSym("decodeJsonbView")
+  of "getArrayInt64": bindSym("getArrayInt64")
+  of "getArrayInt32": bindSym("getArrayInt32")
+  of "getArrayInt16": bindSym("getArrayInt16")
+  of "getArrayOid": bindSym("getArrayOid")
+  of "getArrayFloat64": bindSym("getArrayFloat64")
+  of "getArrayFloat32": bindSym("getArrayFloat32")
+  of "getArrayBool": bindSym("getArrayBool")
+  of "getArrayString": bindSym("getArrayString")
+  of "getArrayPgUuid": bindSym("getArrayPgUuid")
+  of "getArrayPgBytea": bindSym("getArrayPgBytea")
+  of "getArrayPgDate": bindSym("getArrayPgDate")
+  of "getArrayPgTimestamp": bindSym("getArrayPgTimestamp")
+  of "getArrayPgTimestampTz": bindSym("getArrayPgTimestampTz")
+  of "getArrayPgInterval": bindSym("getArrayPgInterval")
+  of "getArrayPgNumeric": bindSym("getArrayPgNumeric")
+  of "getArrayJsonNode": bindSym("getArrayJsonNode")
+  of "getArrayHeapTuples": bindSym("getArrayHeapTuples")
+  of "getHeapTupleHeader": bindSym("getHeapTupleHeader")
+  of "getPgVectorFloat64": bindSym("getPgVectorFloat64")
+  of "getPgVectorFloat32": bindSym("getPgVectorFloat32")
+  of "getPgVectorInt32": bindSym("getPgVectorInt32")
+  of "getPgVectorInt64": bindSym("getPgVectorInt64")
+  of "getPgVectorInt16": bindSym("getPgVectorInt16")
+  of "getPgVectorBool": bindSym("getPgVectorBool")
   of "DatumGetObjectId": bindSym("DatumGetObjectId")
   of "DatumGetInt64": bindSym("DatumGetInt64")
   of "DatumGetInt32": bindSym("DatumGetInt32")
@@ -164,18 +199,19 @@ proc normalizeNumericSeqType*(ptype: string): tuple[isVec: bool, vecTypeStr: str
 
 proc pgxParamGetter(dt: string): string {.compileTime.} =
   case dt
-  of "int", "int64": "getInt64"
-  of "int32": "getInt32"
-  of "int16": "getInt16"
+  of "int", "int64", "clonglong": "getInt64"
+  of "int32", "cint": "getInt32"
+  of "int16", "cshort": "getInt16"
   of "int8": "getInt8"
-  of "uint16": "getUInt16"
+  of "uint16", "cushort": "getUInt16"
   of "uint8": "getUInt8"
-  of "uint", "uint64": "getUInt64"
+  of "uint", "uint64", "culonglong": "getUInt64"
   of "char": "getChar"
   of "bool": "getBool"
-  of "uint32": "getUInt32"
-  of "float", "float64": "getFloat8"
-  of "float32": "getFloat4"
+  of "uint32", "cuint": "getUInt32"
+  of "Oid": "getOid"
+  of "float", "float64", "cdouble": "getFloat8"
+  of "float32", "cfloat": "getFloat4"
   of "string", "PgText": "getPgText"
   of "cstring": "getCString"
   of "PgBytea": "getPgBytea"
@@ -186,9 +222,13 @@ proc pgxParamGetter(dt: string): string {.compileTime.} =
   of "PgInterval": "getPgInterval"
   of "PgNumeric": "getPgNumeric"
   of "JsonNode", "Json", "json", "Jsonb", "jsonb": "getJsonNode"
+  of "JsonbView", "PgJsonb": "decodeJsonbView"
   of "seq[int]", "seq[int64]": "getArrayInt64"
   of "seq[int32]": "getArrayInt32"
-  of "seq[float]", "seq[float32]", "seq[float64]": "getArrayFloat64"
+  of "seq[int16]": "getArrayInt16"
+  of "seq[uint32]", "seq[Oid]": "getArrayOid"
+  of "seq[float]", "seq[float64]": "getArrayFloat64"
+  of "seq[float32]": "getArrayFloat32"
   of "seq[bool]": "getArrayBool"
   of "seq[string]": "getArrayString"
   of "seq[PgUuid]": "getArrayPgUuid"
@@ -217,21 +257,21 @@ proc isDatumFetchedParam*(dt: string): bool {.compileTime.} =
   dt in [
     "PgText", "PgBytea", "PgUuid", "PgDate", "PgTimestamp",
     "PgTimestampTz", "PgInterval", "PgNumeric",
-    "JsonNode", "Json", "json", "Jsonb", "jsonb"
+    "JsonNode", "Json", "json", "Jsonb", "jsonb", "JsonbView", "PgJsonb"
   ] or dt.startsWith("seq[") or dt.startsWith("PgVector[")
 
 proc isBuiltinParamOrSeq*(dt: string): bool {.compileTime.} =
   ## Returns `true` for built-in scalar, `Pg*`, JSONB, `PgVector`, and built-in
   ## `seq[T]` parameter types handled without composite tuple unpacking.
   dt in [
-    "int", "int32", "int16", "int8", "int64", "char", "bool",
-    "uint", "uint32", "uint16", "uint8", "uint64",
-    "float", "float32", "float64", "string", "cstring",
+    "int", "int32", "cint", "int16", "cshort", "int8", "int64", "clonglong", "char", "bool",
+    "uint", "uint32", "cuint", "Oid", "uint16", "cushort", "uint8", "uint64", "culonglong",
+    "float", "float32", "cfloat", "float64", "cdouble", "string", "cstring",
     "PgText", "PgBytea", "PgUuid", "PgDate", "PgTimestamp",
     "PgTimestampTz", "PgInterval", "PgNumeric",
-    "JsonNode", "Json", "json", "Jsonb", "jsonb",
-    "seq[int]", "seq[int32]", "seq[int64]", "seq[float]", "seq[float32]",
-    "seq[float64]", "seq[bool]", "seq[string]",
+    "JsonNode", "Json", "json", "Jsonb", "jsonb", "JsonbView", "PgJsonb",
+    "seq[int]", "seq[int32]", "seq[int16]", "seq[int64]", "seq[uint32]", "seq[Oid]",
+    "seq[float]", "seq[float32]", "seq[float64]", "seq[bool]", "seq[string]",
     "seq[PgUuid]", "seq[PgBytea]", "seq[PgDate]", "seq[PgTimestamp]",
     "seq[PgTimestampTz]", "seq[PgInterval]", "seq[PgNumeric]",
     "seq[JsonNode]", "seq[Jsonb]", "seq[jsonb]"
@@ -252,18 +292,20 @@ proc zeroExprForType*(dt: string, typeNode: NimNode): NimNode {.compileTime.} =
   of "bool": newLit(false)
   of "int": newLit(int(0))
   of "int32", "cint": newLit(int32(0))
-  of "int16": newLit(int16(0))
+  of "int16", "cshort": newLit(int16(0))
   of "int8": newLit(int8(0))
-  of "int64": newLit(int64(0))
+  of "int64", "clonglong": newLit(int64(0))
   of "uint": newLit(uint(0))
-  of "uint32": newLit(uint32(0))
-  of "uint16": newLit(uint16(0))
+  of "uint32", "cuint": newLit(uint32(0))
+  of "Oid": newCall(bindSym("Oid"), newLit(0'u32))
+  of "uint16", "cushort": newLit(uint16(0))
   of "uint8": newLit(uint8(0))
-  of "uint64": newLit(uint64(0))
+  of "uint64", "culonglong": newLit(uint64(0))
   of "float": newLit(float(0.0))
-  of "float32": newLit(float32(0.0))
-  of "float64": newLit(float64(0.0))
+  of "float32", "cfloat": newLit(float32(0.0))
+  of "float64", "cdouble": newLit(float64(0.0))
   of "JsonNode", "Json", "json", "Jsonb", "jsonb": newCall(ident("newJNull"))
+  of "JsonbView", "PgJsonb": newTree(nnkObjConstr, bindSym("JsonbView"))
   else:
     if dt.startsWith("seq["):
       newTree(nnkPrefix, ident("@"), newTree(nnkBracket, newSeq[NimNode]()))
@@ -316,7 +358,7 @@ proc wrapCtxCloneExpr*(expr: NimNode, dtNorm: string, cloneInCtx: bool): NimNode
         `resSeq`
   else:
     if dtNorm.startsWith("PgVector["):
-      newCall(ident("clonePgVectorInCtx"), expr)
+      newCall(bindSym("clonePgVectorInCtx"), expr)
     else:
       expr
 
@@ -355,7 +397,7 @@ proc buildRawParamFetch*(dt: string, typeNode: NimNode, argIdxNode: NimNode, for
   if isDatumFetchedParam(dt):
     newCall(bindBasicSym(f), [newCall(bindSym("getDatum"), [argIdxNode])])
   elif dt != "string":
-    if (forOption and dt in ["int", "int32", "int16", "int8", "uint", "uint32", "uint16", "uint8", "int64", "uint64", "float", "float32", "float64", "bool", "char"]) or
+    if (forOption and dt in ["int", "int32", "cint", "int16", "cshort", "int8", "uint", "uint32", "cuint", "Oid", "uint16", "cushort", "uint8", "int64", "clonglong", "uint64", "culonglong", "float", "float32", "cfloat", "float64", "cdouble", "bool", "char"]) or
        dt in ["int", "uint", "float"]:
       newCall(typeNode, [newCall(bindBasicSym(f), [argIdxNode])])
     else:
@@ -455,13 +497,27 @@ proc buildParamDecls*(fn: NimNode, varSection: NimNode, cloneInCtx: bool, addUse
 # Datum Marshaling (delegating built-ins & arrays to `codec` / `arrays`)
 # -----------------------------------------------------------------------------
 
+proc buildSafeCStringDatumExpr(valExpr: NimNode): NimNode {.compileTime.} =
+  ## Encodes a `cstring`-convertible expression into a PostgreSQL `cstring` `Datum`
+  ## via `pstrdup`, guarding against `nil` pointers to avoid `strlen(NULL)` crashes.
+  let csSym = genSym(nskLet, "pgxCsOut")
+  let csGetDatum = bindSym("CStringGetDatum")
+  let pstrdupSym = bindSym("pstrdup")
+  quote do:
+    block:
+      let `csSym` = cstring(`valExpr`)
+      if `csSym` == nil:
+        `csGetDatum`(nil)
+      else:
+        `csGetDatum`(`pstrdupSym`(`csSym`))
+
 proc buildDatumConvExpr*(typeStr: string, valExpr: NimNode, isPgxOutput: bool = false): NimNode {.compileTime.} =
   ## Builds the AST expression encoding `valExpr` of Nim type `typeStr` into a
   ## PostgreSQL `Datum`. Delegates scalars, `Pg*`, and JSONB to `codec.toDatum`
   ## with explicit target-width casts so literals (e.g. `1.5` in `float32`)
   ## encode with exact PostgreSQL bit width.
   if isPgxOutput:
-    return newCall(bindSym("CStringGetDatum"), newCall(bindSym("pstrdup"), newCall(ident("cstring"), valExpr)))
+    return buildSafeCStringDatumExpr(valExpr)
   let clean = stripStars(typeStr)
   if isDistinctType(clean):
     let baseStr = distinctBaseTypeStr(clean)
@@ -470,7 +526,7 @@ proc buildDatumConvExpr*(typeStr: string, valExpr: NimNode, isPgxOutput: bool = 
     return newCall(bindSym("enumToDatum"), valExpr)
   case clean
   of "cstring":
-    newCall(bindSym("CStringGetDatum"), newCall(bindSym("pstrdup"), newCall(ident("cstring"), valExpr)))
+    buildSafeCStringDatumExpr(valExpr)
   of "PgText":
     newCall(bindSym("toDatum"), valExpr)
   of "string", "Text":
@@ -479,6 +535,8 @@ proc buildDatumConvExpr*(typeStr: string, valExpr: NimNode, isPgxOutput: bool = 
     newCall(bindSym("toDatum"), valExpr)
   of "JsonNode", "Json", "json", "Jsonb", "jsonb":
     newCall(bindSym("encodeJsonNode"), valExpr)
+  of "JsonbView", "PgJsonb":
+    newCall(bindSym("encodeJsonbView"), valExpr)
   of "int32", "cint":
     newCall(bindSym("toDatum"), newCall(ident("int32"), valExpr))
   of "int", "int64", "clonglong":
@@ -487,8 +545,8 @@ proc buildDatumConvExpr*(typeStr: string, valExpr: NimNode, isPgxOutput: bool = 
     newCall(bindSym("toDatum"), newCall(ident("int16"), valExpr))
   of "int8":
     newCall(bindSym("toDatum"), newCall(ident("int8"), valExpr))
-  of "uint32", "cuint":
-    newCall(bindSym("toDatum"), newCall(ident("uint32"), valExpr))
+  of "uint32", "cuint", "Oid":
+    newCall(bindSym("toDatum"), newCall(bindSym("Oid"), valExpr))
   of "uint", "uint64", "culonglong":
     newCall(bindSym("toDatum"), newCall(ident("uint64"), valExpr))
   of "uint16", "cushort":
@@ -554,10 +612,12 @@ proc buildArgDatumExpr*(typeStr: string, valExpr: NimNode): NimNode {.compileTim
             `mappedSym`[`idxSym`] = $(`seqValSym`[`idxSym`])
           `toPgArraySym`(`mappedSym`)
     of "int32", "cint", "int", "int64", "clonglong",
+       "uint32", "cuint", "Oid", "uint", "uint64", "culonglong",
        "float64", "float", "cdouble", "float32", "cfloat",
        "int16", "cshort", "bool", "string", "Text",
        "PgUuid", "PgBytea", "PgDate", "PgTimestamp", "PgTimestampTz",
-       "PgInterval", "PgNumeric", "JsonNode", "Json", "json", "Jsonb", "jsonb":
+       "PgInterval", "PgNumeric", "JsonNode", "Json", "json", "Jsonb", "jsonb",
+       "JsonbView", "PgJsonb":
       return newCall(bindSym("toPgArray"), valExpr)
     else:
       return newCall(bindSym("packObjectSeq"), valExpr)
@@ -588,7 +648,7 @@ proc buildDatumToNimExpr*(typeStr: string, typeNode: NimNode, datumExpr: NimNode
                    newCall(bindSym("DatumGetObjectId"), datumExpr))
   case clean
   of "int", "int32", "cint", "int64", "clonglong", "int16", "cshort", "int8",
-     "uint", "uint32", "cuint", "uint64", "culonglong", "uint16", "cushort", "uint8",
+     "uint", "uint32", "cuint", "Oid", "uint64", "culonglong", "uint16", "cushort", "uint8",
      "float", "float32", "cfloat", "float64", "cdouble", "bool", "char",
      "PgText", "cstring", "PgBytea", "PgUuid", "PgDate", "PgTimestamp",
      "PgTimestampTz", "PgInterval", "PgNumeric":
@@ -597,18 +657,20 @@ proc buildDatumToNimExpr*(typeStr: string, typeNode: NimNode, datumExpr: NimNode
     newCall(ident("$"), newCall(bindSym("getPgText"), datumExpr))
   of "JsonNode", "Json", "json", "Jsonb", "jsonb":
     newCall(bindSym("decodeJsonNode"), datumExpr)
+  of "JsonbView", "PgJsonb":
+    newCall(bindSym("decodeJsonbView"), datumExpr)
   of "PgVector[float64]", "PgVector[float]":
-    newCall(ident("getPgVectorFloat64"), datumExpr)
+    newCall(bindSym("getPgVectorFloat64"), datumExpr)
   of "PgVector[float32]":
-    newCall(ident("getPgVectorFloat32"), datumExpr)
+    newCall(bindSym("getPgVectorFloat32"), datumExpr)
   of "PgVector[int32]":
-    newCall(ident("getPgVectorInt32"), datumExpr)
+    newCall(bindSym("getPgVectorInt32"), datumExpr)
   of "PgVector[int64]", "PgVector[int]":
-    newCall(ident("getPgVectorInt64"), datumExpr)
+    newCall(bindSym("getPgVectorInt64"), datumExpr)
   of "PgVector[int16]":
-    newCall(ident("getPgVectorInt16"), datumExpr)
+    newCall(bindSym("getPgVectorInt16"), datumExpr)
   of "PgVector[bool]":
-    newCall(ident("getPgVectorBool"), datumExpr)
+    newCall(bindSym("getPgVectorBool"), datumExpr)
   else:
     newCall(
       newTree(nnkBracketExpr, bindSym("tupleHeaderToObject"), typeNode),

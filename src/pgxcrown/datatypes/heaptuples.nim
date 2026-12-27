@@ -11,10 +11,10 @@ from bytea import PgBytea
 from uuid import PgUuid
 from temporal import PgDate, PgTimestamp, PgTimestampTz, PgInterval
 from numeric import PgNumeric
+from jsonb import JsonbView
 
 import std/[options, json, strutils, typetraits]
 
-export pgxDirectCall0, pgxDirectCallN
 export sqlTypeNameFor, oidToEnum, enumToDatum
 
 {.push header: "access/htup_details.h".}
@@ -231,7 +231,8 @@ proc extractField*[FieldT](th: HeapTupleHeader, tupDesc: TupleDesc, idx: cint,
            FieldT is float32 or FieldT is cfloat or FieldT is char or FieldT is cchar or
            FieldT is PgText or FieldT is PgBytea or FieldT is PgUuid or
            FieldT is PgDate or FieldT is PgTimestamp or FieldT is PgTimestampTz or
-           FieldT is PgInterval or FieldT is PgNumeric or FieldT is JsonNode:
+           FieldT is PgInterval or FieldT is PgNumeric or FieldT is JsonNode or
+           FieldT is JsonbView:
         fromDatum[FieldT](rawDatum)
       else:
         getTupleStringAttr(th, tupDesc, idx)

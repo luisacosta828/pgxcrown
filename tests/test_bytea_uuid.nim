@@ -80,6 +80,19 @@ suite "Pgxcrown - Zero-Copy NUL-Safe PgBytea & Native PgUuid Suite":
     check not compiles(b.raw)
     check not compiles(b.dataPtr)
     check not compiles(b.owned)
+    check not compiles(pgxByteaReadPtr(b))
+
+    proc readBytesSum(oa: openArray[byte]): int =
+      for x in oa: result += int(x)
+    proc mutateBytes(oa: var openArray[byte]) =
+      oa[0] = 0xff'u8
+    check readBytesSum(borrowed.toOpenArray) == 6
+    check readBytesSum(borrowed.toOpenArray(1, 2)) == 5
+    check readBytesSum(b.toOpenArray) == ord('A') + ord('B') + ord('C')
+    check not compiles(mutateBytes(borrowed.toOpenArray))
+    check not compiles(mutateBytes(borrowed.toOpenArray(0, 2)))
+    check not compiles(mutateBytes(b.toOpenArray))
+    check not compiles(mutateBytes(b.toOpenArray(0, 2)))
 
   test "PgUuid POD size, nilUuid, parsing, formatting, and version/variant":
     check sizeof(PgUuid) == 16

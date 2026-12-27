@@ -1,16 +1,14 @@
-## =============================================================================
-## Pgxcrown Plugin & Extensibility API
-## =============================================================================
+## Pgxcrown Plugin & Extensibility API.
+##
 ## Provides:
-##   1. Compile-time declarative SQL block hook: `pgxSql(id, ddl, phase = "post")`
-##   2. Stable `mixin` plugin type contract (`pgxSqlType`, `pgxToDatum`,
-##      `pgxFromDatum`, `toParam`) and typed generic bridges
-##   3. ARC- and `--wrap=malloc`-safe plugin initialization hook registry
-##      executed cleanly during PostgreSQL `_PG_init`
-## =============================================================================
+## 1. Compile-time declarative SQL block hook: `pgxSql(id, ddl, phase = "post")`
+## 2. Stable `mixin` plugin type contract (`pgxSqlType`, `pgxToDatum`,
+##    `pgxFromDatum`, `toParam`) and typed generic bridges
+## 3. ARC- and `--wrap=malloc`-safe plugin initialization hook registry
+##    executed cleanly during PostgreSQL `_PG_init`
 
 import std/[macros, strutils]
-import ./datatypes/basic
+import ./datatypes/datum
 import ./runtime/query_builder
 
 export Datum, QueryParam, ParamKind, toParam

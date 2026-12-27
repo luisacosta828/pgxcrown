@@ -141,6 +141,13 @@ suite "Pgxcrown - Read-Only Zero-Cost Fast-Path PgVector[T] Suite":
     check emptyVec.kind == pvkEmpty
     check emptyVec.isEmpty
     check emptyVec.len == 0
+    check emptyVec.low == 0
+    check emptyVec.high == -1
+    var loopCount = 0
+    for i in emptyVec.low .. emptyVec.high:
+      discard emptyVec[i]
+      inc loopCount
+    check loopCount == 0
     check (@emptyVec).len == 0
     var sumVal = 0.0
     for x in emptyVec: sumVal += x
@@ -175,6 +182,9 @@ suite "Pgxcrown - Read-Only Zero-Cost Fast-Path PgVector[T] Suite":
     check vf32.len == 3
     check vf32[2] == 5.0
 
+    check boundNullOidHint[PgVector[int16]]() == 1005'u32
+    check boundNullOidHint[PgVector[float32]]() == 1021'u32
+
   test "PgVector bounds-checked indexing, slicing, and compile-time immutability":
     var raw = [10'i32, 20, 30]
     var v = initPgVectorView(cast[ptr UncheckedArray[int32]](addr raw[0]), raw.len)
@@ -190,12 +200,19 @@ suite "Pgxcrown - Read-Only Zero-Cost Fast-Path PgVector[T] Suite":
     expect IndexDefect:
       discard v.get(-2)
 
-    # Strictly read-only: no []= mutator and no exposed internal storage fields
+    # Strictly read-only: no []= mutator, no mutable toOpenArray, and no exposed internal storage fields
+    proc mutateOpenArray(oa: var openArray[int32]) =
+      oa[0] = 99'i32
     check not compiles(v[0] = 99'i32)
     check not compiles(owned[0] = 99'i32)
+    check not compiles(mutateOpenArray(v.toOpenArray))
+    check not compiles(mutateOpenArray(v.toOpenArray(0, 2)))
+    check not compiles(mutateOpenArray(owned.toOpenArray))
+    check not compiles(mutateOpenArray(owned.toOpenArray(0, 2)))
     check not compiles(v.raw)
     check not compiles(v.viewPtr)
     check not compiles(owned.elems)
+    check not compiles(pgxVectorReadPtr(v))
 
   test "PgVector toPgVector ARC safety across temporary seq and value copies":
     proc makeOwnedVec(): PgVector[int32] =

@@ -89,7 +89,11 @@ proc JsonbIteratorNext*(
 {.pop.} # utils/jsonb.h
 
 {.push header: "utils/fmgrprotos.h".}
-proc numeric_out*(fcinfo: FunctionCallInfo): Datum {.importc: "numeric_out", noconv, cdecl, noSideEffect, gcsafe.}
+proc numeric_out(fcinfo: FunctionCallInfo): Datum {.importc: "numeric_out", noconv, cdecl, noSideEffect, gcsafe.}
+{.pop.}
+
+{.push header: "pgx_types.h".}
+proc pgx_jsonb_in_safe(s: cstring, hadErr: ptr bool, errbuf: cstring, errlen: csize_t): Datum {.importc.}
 {.pop.}
 
 {.pop.} # postgres.h
@@ -376,16 +380,20 @@ proc decodeJsonNode*(x: Datum): JsonNode {.noSideEffect, tags: [].} =
       if x == Datum(0): return newJNull()
       return initJsonbView(x).toJsonNode()
 
-proc encodeJsonNode*(j: JsonNode): Datum {.noSideEffect, tags: [].} =
+proc encodeJsonNode*(j: JsonNode): Datum {.noSideEffect, raises: [ValueError], tags: [].} =
   ## Encodes a `std/json` `JsonNode` into a newly allocated PostgreSQL `jsonb` `Datum`.
+  ## Guarded via `PG_TRY`/`PG_CATCH` so invalid JSONB inputs (e.g., `NaN`/`Infinity`
+  ## or `\u0000`) raise Nim `ValueError` instead of `siglongjmp`ing past ARC locals.
   {.cast(noSideEffect).}:
     {.cast(tags: []).}:
-      if isNil(j) or j.kind == JNull:
-        let csDatum = CStringGetDatum("null")
-        return DirectFunctionCall1(jsonb_in, csDatum)
-      let jsonStr = $j
-      let csDatum = CStringGetDatum(cstring(jsonStr))
-      return DirectFunctionCall1(jsonb_in, csDatum)
+      var hadErr = false
+      var errBuf: array[256, char]
+      let jsonStr = if isNil(j) or j.kind == JNull: "null" else: $j
+      let d = pgx_jsonb_in_safe(cstring(jsonStr), addr hadErr, cast[cstring](addr errBuf[0]), csize_t(errBuf.len))
+      if hadErr:
+        let msg = $cast[cstring](unsafeAddr errBuf[0])
+        raise newException(ValueError, if msg.len > 0: msg else: "Invalid JSONB value")
+      return d
 
 proc encodeJsonbView*(j: JsonbView): Datum {.noSideEffect, tags: [].} =
   ## Returns the underlying `Datum` when `j` is backed by a backend datum, or encodes it otherwise.
@@ -398,6 +406,3 @@ proc encodeJsonbView*(j: JsonbView): Datum {.noSideEffect, tags: [].} =
 proc getJsonNode*(datum: Datum): JsonNode {.inline.} =
   ## Decodes a `jsonb` `Datum` into a `JsonNode`.
   decodeJsonNode(datum)
-
-template getJsonbView*(value: cuint): JsonbView =
-  initJsonbView(getDatum(value))

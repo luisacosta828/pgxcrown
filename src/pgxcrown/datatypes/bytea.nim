@@ -40,8 +40,7 @@ type
     of pbsOwned:
       owned: seq[byte]
 
-proc pgxByteaReadPtr*(b: PgBytea): ptr UncheckedArray[byte] {.inline, noSideEffect, tags: [].} =
-  ## Internal read-only byte pointer helper used by `toOpenArray`.
+proc pgxByteaReadPtr(b: PgBytea): ptr UncheckedArray[byte] {.inline, noSideEffect, tags: [].} =
   case b.storage
   of pbsEmpty: nil
   of pbsBorrowed: b.dataPtr
@@ -50,6 +49,25 @@ proc pgxByteaReadPtr*(b: PgBytea): ptr UncheckedArray[byte] {.inline, noSideEffe
       cast[ptr UncheckedArray[byte]](unsafeAddr b.owned[0])
     else:
       nil
+
+proc pgxByteaReadBuf*(b: PgBytea): lent array[0 .. 0x3fffffff, byte] {.inline, noSideEffect, tags: [].} =
+  ## Internal read-only buffer helper returning a `lent` view so `toOpenArray`
+  ## cannot mutate borrowed PostgreSQL buffers and never copies owned storage.
+  var emptyDummy {.global.}: byte
+  case b.storage
+  of pbsEmpty:
+    {.cast(noSideEffect).}:
+      return cast[ptr array[0 .. 0x3fffffff, byte]](addr emptyDummy)[]
+  of pbsBorrowed:
+    if b.dataPtr != nil:
+      return cast[ptr array[0 .. 0x3fffffff, byte]](b.dataPtr)[]
+    {.cast(noSideEffect).}:
+      return cast[ptr array[0 .. 0x3fffffff, byte]](addr emptyDummy)[]
+  of pbsOwned:
+    if b.owned.len > 0:
+      return cast[ptr array[0 .. 0x3fffffff, byte]](unsafeAddr b.owned[0])[]
+    {.cast(noSideEffect).}:
+      return cast[ptr array[0 .. 0x3fffffff, byte]](addr emptyDummy)[]
 
 proc initPgBytea*(): PgBytea {.inline, noSideEffect, tags: [].} =
   ## Initializes an empty `PgBytea`.
@@ -165,11 +183,14 @@ iterator pairs*(b: PgBytea): (int, byte) =
     yield (i, p[i])
 
 template toOpenArray*(b: PgBytea, first, last: int): untyped =
-  toOpenArray(pgxByteaReadPtr(b), first, last)
+  toOpenArray(pgxByteaReadBuf(b), first, last)
 
 template toOpenArray*(b: PgBytea): untyped =
-  let pgxByteaTmp = b
-  toOpenArray(pgxByteaReadPtr(pgxByteaTmp), 0, pgxByteaTmp.len - 1)
+  when compiles(unsafeAddr(b)):
+    toOpenArray(pgxByteaReadBuf(b), 0, b.len - 1)
+  else:
+    let pgxByteaTmp = b
+    toOpenArray(pgxByteaReadBuf(pgxByteaTmp), 0, pgxByteaTmp.len - 1)
 
 proc toBytes*(b: PgBytea): seq[byte] {.noSideEffect, tags: [].} =
   ## Materializes all bytes into a new `seq[byte]`, preserving embedded NULs.

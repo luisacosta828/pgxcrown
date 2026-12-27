@@ -221,11 +221,13 @@ static inline void *pgx_numeric_trunc(void *a, int32 scale) {
 /* PG_TRY-safe Numeric & JSONB numeric helpers (prevents siglongjmp across ARC locals) */
 static inline void pgx_types_copy_err_and_flush(MemoryContext old_ctx, char *errbuf, size_t errlen) {
     ErrorData *edata;
-    MemoryContextSwitchTo(old_ctx);
+    if (old_ctx != (MemoryContext)0) {
+        MemoryContextSwitchTo(old_ctx);
+    }
     edata = CopyErrorData();
     FlushErrorState();
     if (errbuf != NULL && errlen > 0) {
-        const char *msg = (edata != NULL && edata->message != NULL) ? edata->message : "PostgreSQL numeric error";
+        const char *msg = (edata != NULL && edata->message != NULL) ? edata->message : "PostgreSQL type conversion error";
         size_t n = strlen(msg);
         if (n >= errlen) n = errlen - 1;
         memcpy(errbuf, msg, n);
@@ -452,6 +454,35 @@ static inline double pgx_jsonb_numeric_to_float8_safe(void *num, bool *had_err) 
     return res;
 }
 
+static inline Datum pgx_jsonb_in_safe(const char *s, bool *had_err, char *errbuf, size_t errlen) {
+    MemoryContext old_ctx = CurrentMemoryContext;
+    volatile Datum res = (Datum)0;
+    volatile bool failed = false;
+    if (s == NULL) {
+        if (had_err != NULL) *had_err = true;
+        if (errbuf != NULL && errlen > 0) {
+            const char *msg = "NULL JSONB input";
+            size_t n = strlen(msg);
+            if (n >= errlen) n = errlen - 1;
+            memcpy(errbuf, msg, n);
+            errbuf[n] = '\0';
+        }
+        return (Datum)0;
+    }
+    PG_TRY();
+    {
+        res = DirectFunctionCall1(jsonb_in, CStringGetDatum(s));
+    }
+    PG_CATCH();
+    {
+        failed = true;
+        pgx_types_copy_err_and_flush(old_ctx, errbuf, errlen);
+    }
+    PG_END_TRY();
+    if (had_err != NULL) *had_err = failed;
+    return res;
+}
+
 /* Dynamic type and PostgreSQL enum helpers */
 static inline Oid pgx_lookup_type_oid(const char *typname) {
     Oid oid;
@@ -500,18 +531,42 @@ static inline Oid pgx_get_array_type_oid(Oid elem_oid) {
 }
 
 static inline Oid pgx_enum_label_to_oid(const char *typname, const char *label) {
-    Oid typoid;
+    MemoryContext old_ctx = CurrentMemoryContext;
+    volatile Oid result = InvalidOid;
     if (typname == NULL || label == NULL) return InvalidOid;
-    typoid = pgx_lookup_type_oid(typname);
-    if (!OidIsValid(typoid)) return InvalidOid;
-    return DatumGetObjectId(DirectFunctionCall2(enum_in,
-                                                CStringGetDatum(label),
-                                                ObjectIdGetDatum(typoid)));
+    PG_TRY();
+    {
+        Oid typoid = pgx_lookup_type_oid(typname);
+        if (OidIsValid(typoid)) {
+            result = DatumGetObjectId(DirectFunctionCall2(enum_in,
+                                                          CStringGetDatum(label),
+                                                          ObjectIdGetDatum(typoid)));
+        }
+    }
+    PG_CATCH();
+    {
+        pgx_types_copy_err_and_flush(old_ctx, NULL, 0);
+        result = InvalidOid;
+    }
+    PG_END_TRY();
+    return result;
 }
 
 static inline char *pgx_enum_oid_to_label(Oid enum_oid) {
+    MemoryContext old_ctx = CurrentMemoryContext;
+    char *volatile result = NULL;
     if (!OidIsValid(enum_oid)) return NULL;
-    return DatumGetCString(DirectFunctionCall1(enum_out, ObjectIdGetDatum(enum_oid)));
+    PG_TRY();
+    {
+        result = DatumGetCString(DirectFunctionCall1(enum_out, ObjectIdGetDatum(enum_oid)));
+    }
+    PG_CATCH();
+    {
+        pgx_types_copy_err_and_flush(old_ctx, NULL, 0);
+        result = NULL;
+    }
+    PG_END_TRY();
+    return result;
 }
 
 /* Direct Function Call helpers for 0-arg, NULL-aware (Option[T]), and >9-arg UDFs */

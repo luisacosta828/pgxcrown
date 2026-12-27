@@ -8,7 +8,7 @@ import ./basic
 import ../private/pg_abi
 
 {.push header: "utils/builtins.h".}
-proc cstring_to_text_with_len*(s: pointer, len: cint): pointer {.importc.}
+proc cstring_to_text_with_len(s: pointer, len: cint): pointer {.importc.}
 {.pop.}
 
 type
@@ -53,9 +53,14 @@ proc isEmpty*(t: PgText): bool {.inline, noSideEffect, tags: [].} =
   ## Returns `true` when `t` has length zero.
   t.viewLen == 0
 
-proc pgxTextReadPtr*(t: PgText): ptr UncheckedArray[char] {.inline, noSideEffect, tags: [].} =
-  ## Internal read-only character pointer helper used by `toOpenArray`.
-  t.dataPtr
+proc pgxTextReadBuf*(t: PgText): lent array[0 .. 0x3fffffff, char] {.inline, noSideEffect, tags: [].} =
+  ## Internal read-only character buffer helper returning a `lent` view so
+  ## `toOpenArray` cannot mutate borrowed PostgreSQL text memory.
+  var emptyDummy {.global.}: char
+  if t.viewLen > 0 and t.dataPtr != nil:
+    return cast[ptr array[0 .. 0x3fffffff, char]](t.dataPtr)[]
+  {.cast(noSideEffect).}:
+    return cast[ptr array[0 .. 0x3fffffff, char]](addr emptyDummy)[]
 
 template low*(t: PgText): int = 0
 template high*(t: PgText): int = t.len - 1
@@ -83,10 +88,14 @@ iterator pairs*(t: PgText): (int, char) =
     yield (i, t.dataPtr[i])
 
 template toOpenArray*(t: PgText, first, last: int): untyped =
-  toOpenArray(pgxTextReadPtr(t), first, last)
+  toOpenArray(pgxTextReadBuf(t), first, last)
 
 template toOpenArray*(t: PgText): untyped =
-  toOpenArray(pgxTextReadPtr(t), 0, t.len - 1)
+  when compiles(unsafeAddr(t)):
+    toOpenArray(pgxTextReadBuf(t), 0, t.len - 1)
+  else:
+    let pgxTextTmp = t
+    toOpenArray(pgxTextReadBuf(pgxTextTmp), 0, pgxTextTmp.len - 1)
 
 proc toOwned*(t: PgText): string {.noSideEffect, tags: [].} =
   ## Copies the viewed bytes into an owned, ORC/ARC-managed Nim `string`.

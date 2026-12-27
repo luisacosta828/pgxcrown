@@ -373,6 +373,14 @@ suite "Pgxcrown - Concept-Based Codec & Binary/Plugin QueryBuilder Suite":
       doAssert not declared(bindBasicSym)
       doAssert not declared(registerRoutine)
       doAssert not declared(walkProcBody)
+      doAssert not declared(pgxDirectCall0)
+      doAssert not declared(pgxDirectCallN)
+      doAssert not declared(ArrayType)
+      doAssert not declared(deconstruct_array)
+      doAssert not declared(construct_array)
+      doAssert not declared(numeric_out)
+      doAssert not declared(getJsonbView)
+      doAssert not declared(cstring_to_text_with_len)
       doAssert declared(pgx)
       doAssert declared(pgxWithSym)
       doAssert declared(pgxOverloadSym)
@@ -381,3 +389,8 @@ suite "Pgxcrown - Concept-Based Codec & Binary/Plugin QueryBuilder Suite":
       doAssert declared(toString)
       doAssert declared(toSeq)
       doAssert int is PgCodec
+
+  test "signed int8 codec roundtrip preserves negative values without RangeDefect":
+    for v in [-128'i8, -5'i8, -1'i8, 0'i8, 1'i8, 127'i8]:
+      let d = toDatum(v)
+      check fromDatum[int8](d) == v

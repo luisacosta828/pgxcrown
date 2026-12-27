@@ -269,7 +269,10 @@ proc formatSqlValue*[T](val: T): string =
     elif typeof(val[0]) is uint or typeof(val[0]) is uint32 or typeof(val[0]) is uint64 or typeof(val[0]) is uint16 or typeof(val[0]) is uint8:
       if val.len == 0: "ARRAY[]::bigint[]"
       else: "ARRAY[" & val.mapIt($it).join(", ") & "]"
-    elif typeof(val[0]) is float or typeof(val[0]) is float64 or typeof(val[0]) is float32:
+    elif typeof(val[0]) is float32:
+      if val.len == 0: "ARRAY[]::real[]"
+      else: "ARRAY[" & val.mapIt(formatPgFloat(float64(it))).join(", ") & "]"
+    elif typeof(val[0]) is float or typeof(val[0]) is float64:
       if val.len == 0: "ARRAY[]::double precision[]"
       else: "ARRAY[" & val.mapIt(formatPgFloat(float64(it))).join(", ") & "]"
     elif typeof(val[0]) is bool:
@@ -362,15 +365,20 @@ proc boundNullOidHint*[T](): uint32 =
   elif T is seq:
     type ElemT = typeof(default(T)[0])
     when ElemT is string or ElemT is enum or typetraits.name(ElemT) == "PgText": 1009'u32
+    elif ElemT is int16: 1005'u32
     elif ElemT is int32: 1007'u32
     elif ElemT is int or ElemT is int64: 1016'u32
+    elif ElemT is uint32 or ElemT is cuint: 1028'u32
+    elif ElemT is float32: 1021'u32
     elif ElemT is float or ElemT is float64: 1022'u32
     elif ElemT is bool: 1000'u32
     else: 0'u32
   elif typetraits.name(T).startsWith("PgVector["):
     let tn = typetraits.name(T)
-    if "int32" in tn: 1007'u32
+    if "int16" in tn: 1005'u32
+    elif "int32" in tn: 1007'u32
     elif "int64" in tn or "int]" in tn: 1016'u32
+    elif "float32" in tn: 1021'u32
     elif "float64" in tn or "float]" in tn: 1022'u32
     elif "bool" in tn: 1000'u32
     else: 0'u32
@@ -2129,7 +2137,7 @@ proc nimFieldToSqlColType[F](): string =
   elif F is int32: "INTEGER"
   elif F is int or F is int64: "BIGINT"
   elif F is int16 or F is int8 or F is byte: "SMALLINT"
-  elif F is uint32: "BIGINT"
+  elif F is uint32 or F is cuint: "OID"
   elif F is uint or F is uint64: "NUMERIC(20)"
   elif F is uint16 or F is uint8: "INTEGER"
   elif F is float or F is float64: "DOUBLE PRECISION"
@@ -2152,12 +2160,15 @@ proc nimFieldToSqlColType[F](): string =
   elif typetraits.name(F) == "PgNumeric": "NUMERIC"
   elif F is seq:
     type ElemF = typeof(default(F)[0])
-    when ElemF is int32: "INTEGER[]"
+    when ElemF is int16: "SMALLINT[]"
+    elif ElemF is int32: "INTEGER[]"
     elif ElemF is int or ElemF is int64: "BIGINT[]"
+    elif ElemF is uint32 or ElemF is cuint: "OID[]"
     elif ElemF is string: "TEXT[]"
+    elif ElemF is float32: "REAL[]"
     elif ElemF is float or ElemF is float64: "DOUBLE PRECISION[]"
     elif ElemF is bool: "BOOLEAN[]"
-    elif ElemF is uint64: "NUMERIC(20)[]"
+    elif ElemF is uint or ElemF is uint64: "NUMERIC(20)[]"
     elif ElemF is JsonNode: "JSONB[]"
     elif ElemF is distinct:
       when ElemF is SqlIdent:
@@ -2243,7 +2254,7 @@ proc tableFrom*[T: object](obj: T, tableName: string = "", alias: string = ""): 
   table(targetTable, alias)
 
 proc tableFrom*[T: object](t: typedesc[T], tableName: string = "", alias: string = ""): TableRef =
-  ## Creates a TableRef proxy for typedesc[T]
+  ## Creates a `TableRef` proxy for `typedesc[T]`
   var dummy: T
   tableFrom(dummy, tableName, alias)
 
@@ -2271,7 +2282,7 @@ proc createTableFrom*[T: object](obj: T, tableName: string = "", ifNotExists: bo
   createTableFromType[T](tableName, ifNotExists, primaryKey)
 
 proc createTableFrom*[T: object](t: typedesc[T], tableName: string = "", ifNotExists: bool = true, primaryKey: string = "id"): string =
-  ## Generates a CREATE TABLE DDL statement by inspecting properties of a typedesc[T]
+  ## Generates a CREATE TABLE DDL statement by inspecting properties of a `typedesc[T]`
   createTableFromType[T](tableName, ifNotExists, primaryKey)
 
 proc createTableFrom*[T: object](tableName: string = "", ifNotExists: bool = true, primaryKey: string = "id"): string =
@@ -2325,5 +2336,5 @@ proc insertManyFrom*[T: object](objs: openArray[T], tableName: string = ""): Ins
   return InsertValuesStep(state: insertStep.state)
 
 proc insertFrom*[T: object](objs: openArray[T], tableName: string = ""): InsertValuesStep {.inline.} =
-  ## Overload allowing openArray[T] seamlessly in insertFrom
+  ## Overload allowing `openArray[T]` seamlessly in `insertFrom`
   insertManyFrom[T](objs, tableName)
