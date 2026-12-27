@@ -28,7 +28,7 @@
     <label for="nav-toggle" id="nav-overlay"></label>
     <div class="container">
       <h1 class="title">Index</h1>
-      Modules: <a href="abi.html">abi</a>, <a href="aggregates.html">aggregates</a>, <a href="allocator.html">allocator</a>, <a href="arrays.html">arrays</a>, <a href="ast.html">ast</a>, <a href="basic.html">basic</a>, <a href="bgworker.html">bgworker</a>, <a href="bytea.html">bytea</a>, <a href="cache.html">cache</a>, <a href="checks.html">checks</a>, <a href="codec.html">codec</a>, <a href="compiler.html">compiler</a>, <a href="converters.html">converters</a>, <a href="datum.html">datum</a>, <a href="emit_hook.html">emit_hook</a>, <a href="errcodes.html">errcodes</a>, <a href="executor_hook.html">executor_hook</a>, <a href="ext_meta.html">ext_meta</a>, <a href="guc.html">guc</a>, <a href="heaptuples.html">heaptuples</a>, <a href="integrity.html">integrity</a>, <a href="integrity_runtime.html">integrity_runtime</a>, <a href="jsonb.html">jsonb</a>, <a href="lowlevel.html">lowlevel</a>, <a href="lwlock.html">lwlock</a>, <a href="memcontext.html">memcontext</a>, <a href="native_functions.html">native_functions</a>, <a href="numeric.html">numeric</a>, <a href="pg_abi.html">pg_abi</a>, <a href="pgxcrown.html">pgxcrown</a>, <a href="pgxmacros.html">pgxmacros</a>, <a href="plugin_api.html">plugin_api</a>, <a href="post_parse_hook.html">post_parse_hook</a>, <a href="pragmas.html">pragmas</a>, <a href="query_builder.html">query_builder</a>, <a href="registry.html">registry</a>, <a href="reports.html">reports</a>, <a href="returns.html">returns</a>, <a href="shm_mq.html">shm_mq</a>, <a href="shmem.html">shmem</a>, <a href="spi.html">spi</a>, <a href="strings.html">strings</a>, <a href="temporal.html">temporal</a>, <a href="utility_hook.html">utility_hook</a>, <a href="uuid.html">uuid</a>, <a href="vector.html">vector</a>, <a href="xact.html">xact</a>.<br/><p /><h2>API symbols</h2>
+      Modules: <a href="abi.html">abi</a>, <a href="agg_codegen.html">agg_codegen</a>, <a href="aggregates.html">aggregates</a>, <a href="allocator.html">allocator</a>, <a href="arrays.html">arrays</a>, <a href="ast.html">ast</a>, <a href="basic.html">basic</a>, <a href="bgworker.html">bgworker</a>, <a href="bytea.html">bytea</a>, <a href="cache.html">cache</a>, <a href="checks.html">checks</a>, <a href="codec.html">codec</a>, <a href="compiler.html">compiler</a>, <a href="converters.html">converters</a>, <a href="datum.html">datum</a>, <a href="emit_hook.html">emit_hook</a>, <a href="errcodes.html">errcodes</a>, <a href="executor_hook.html">executor_hook</a>, <a href="ext_meta.html">ext_meta</a>, <a href="guc.html">guc</a>, <a href="heaptuples.html">heaptuples</a>, <a href="integrity.html">integrity</a>, <a href="integrity_runtime.html">integrity_runtime</a>, <a href="jsonb.html">jsonb</a>, <a href="lowlevel.html">lowlevel</a>, <a href="lwlock.html">lwlock</a>, <a href="memcontext.html">memcontext</a>, <a href="native_functions.html">native_functions</a>, <a href="numeric.html">numeric</a>, <a href="pg_abi.html">pg_abi</a>, <a href="pgxcrown.html">pgxcrown</a>, <a href="pgxmacros.html">pgxmacros</a>, <a href="plugin_api.html">plugin_api</a>, <a href="post_parse_hook.html">post_parse_hook</a>, <a href="pragmas.html">pragmas</a>, <a href="query_builder.html">query_builder</a>, <a href="registry.html">registry</a>, <a href="reports.html">reports</a>, <a href="returns.html">returns</a>, <a href="shm_mq.html">shm_mq</a>, <a href="shmem.html">shmem</a>, <a href="spi.html">spi</a>, <a href="strings.html">strings</a>, <a href="temporal.html">temporal</a>, <a href="utility_hook.html">utility_hook</a>, <a href="uuid.html">uuid</a>, <a href="vector.html">vector</a>, <a href="xact.html">xact</a>.<br/><p /><h2>API symbols</h2>
 <dl><dt><a name="%60%21%3D%60" href="#%60%21%3D%60"><span>`!=`:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="pgxcrown: proc `!=`(c: ColumnExpr; val: PgText): SqlExpr" href="pgxcrown.html#%21%3D%2CColumnExpr%2CPgText">pgxcrown: proc `!=`(c: ColumnExpr; val: PgText): SqlExpr</a></li>
@@ -545,6 +545,22 @@
 <li><a class="reference external"
           data-doc-search-tag="cache: template advanceFnIdx()" href="cache.html#advanceFnIdx.t">cache: template advanceFnIdx()</a></li>
           </ul></dd>
+<dt><a name="afmReadOnly" href="#afmReadOnly"><span>afmReadOnly:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="aggregates: AggFinalfuncModify.afmReadOnly" href="aggregates.html#afmReadOnly">aggregates: AggFinalfuncModify.afmReadOnly</a></li>
+          </ul></dd>
+<dt><a name="afmReadWrite" href="#afmReadWrite"><span>afmReadWrite:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="aggregates: AggFinalfuncModify.afmReadWrite" href="aggregates.html#afmReadWrite">aggregates: AggFinalfuncModify.afmReadWrite</a></li>
+          </ul></dd>
+<dt><a name="afmShareable" href="#afmShareable"><span>afmShareable:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="aggregates: AggFinalfuncModify.afmShareable" href="aggregates.html#afmShareable">aggregates: AggFinalfuncModify.afmShareable</a></li>
+          </ul></dd>
+<dt><a name="aggCleanupCb" href="#aggCleanupCb"><span>aggCleanupCb:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="aggregates: proc aggCleanupCb[S](arg: pointer)" href="aggregates.html#aggCleanupCb%2Cpointer">aggregates: proc aggCleanupCb[S](arg: pointer)</a></li>
+          </ul></dd>
 <dt><a name="AGG_CONTEXT_AGGREGATE" href="#AGG_CONTEXT_AGGREGATE"><span>AGG_CONTEXT_AGGREGATE:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="pg_abi: const AGG_CONTEXT_AGGREGATE" href="pg_abi.html#AGG_CONTEXT_AGGREGATE">pg_abi: const AGG_CONTEXT_AGGREGATE</a></li>
@@ -553,9 +569,21 @@
 <li><a class="reference external"
           data-doc-search-tag="pg_abi: const AGG_CONTEXT_WINDOW" href="pg_abi.html#AGG_CONTEXT_WINDOW">pg_abi: const AGG_CONTEXT_WINDOW</a></li>
           </ul></dd>
+<dt><a name="AggFinalfuncModify" href="#AggFinalfuncModify"><span>AggFinalfuncModify:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="aggregates: enum AggFinalfuncModify" href="aggregates.html#AggFinalfuncModify">aggregates: enum AggFinalfuncModify</a></li>
+          </ul></dd>
 <dt><a name="AggregateSchema" href="#AggregateSchema"><span>AggregateSchema:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="ext_meta: object AggregateSchema" href="ext_meta.html#AggregateSchema">ext_meta: object AggregateSchema</a></li>
+          </ul></dd>
+<dt><a name="AggStateWrapper" href="#AggStateWrapper"><span>AggStateWrapper:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="aggregates: object AggStateWrapper" href="aggregates.html#AggStateWrapper">aggregates: object AggStateWrapper</a></li>
+          </ul></dd>
+<dt><a name="aggSwitchCtx" href="#aggSwitchCtx"><span>aggSwitchCtx:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="aggregates: proc aggSwitchCtx(ctx: pointer): pointer" href="aggregates.html#aggSwitchCtx%2Cpointer">aggregates: proc aggSwitchCtx(ctx: pointer): pointer</a></li>
           </ul></dd>
 <dt><a name="all" href="#all"><span>all:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -564,6 +592,10 @@
           data-doc-search-tag="spi: proc all[T: object](query: ExecutableQuery; _: typedesc[T]): seq[T]" href="spi.html#all%2CExecutableQuery%2Ctypedesc%5BT%5D">spi: proc all[T: object](query: ExecutableQuery; _: typedesc[T]): seq[T]</a></li>
           <li><a class="reference external"
           data-doc-search-tag="spi: proc all[T](items: openArray[T]; predicate: proc (x: T): bool {.closure.}): bool" href="spi.html#all%2CopenArray%5BT%5D%2Cproc%28T%29">spi: proc all[T](items: openArray[T]; predicate: proc (x: T): bool {.closure.}): bool</a></li>
+          </ul></dd>
+<dt><a name="allocAggState" href="#allocAggState"><span>allocAggState:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="aggregates: proc allocAggState[S](aggctx: pointer): ptr AggStateWrapper[S]" href="aggregates.html#allocAggState%2Cpointer">aggregates: proc allocAggState[S](aggctx: pointer): ptr AggStateWrapper[S]</a></li>
           </ul></dd>
 <dt><a name="allocBytes" href="#allocBytes"><span>allocBytes:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -1172,6 +1204,10 @@
 <dt><a name="CHECK_FOR_INTERRUPTS" href="#CHECK_FOR_INTERRUPTS"><span>CHECK_FOR_INTERRUPTS:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="bgworker: proc CHECK_FOR_INTERRUPTS()" href="bgworker.html#CHECK_FOR_INTERRUPTS">bgworker: proc CHECK_FOR_INTERRUPTS()</a></li>
+          </ul></dd>
+<dt><a name="checkNoBorrowedViews" href="#checkNoBorrowedViews"><span>checkNoBorrowedViews:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="aggregates: proc checkNoBorrowedViews[S](_: typedesc[S])" href="aggregates.html#checkNoBorrowedViews%2Ctypedesc%5BS%5D">aggregates: proc checkNoBorrowedViews[S](_: typedesc[S])</a></li>
           </ul></dd>
 <dt><a name="checkSecurityPragmas" href="#checkSecurityPragmas"><span>checkSecurityPragmas:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -2739,11 +2775,11 @@
           </ul></dd>
 <dt><a name="generateAggregateBinding" href="#generateAggregateBinding"><span>generateAggregateBinding:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="aggregates: proc generateAggregateBinding(stateType: NimNode; sfuncSym: string; finalSym: string;
+          data-doc-search-tag="agg_codegen: proc generateAggregateBinding(stateType: NimNode; sfuncSym: string; finalSym: string;
                          combineSym: string; serialSym: string;
                          deserialSym: string; isDistinctScalar: bool;
                          hasOnEmpty: bool; finalfuncModify: string;
-                         argTypeNames: seq[string]): NimNode" href="aggregates.html#generateAggregateBinding%2CNimNode%2Cstring%2Cstring%2Cstring%2Cstring%2Cstring%2Cbool%2Cbool%2Cstring%2Cseq%5Bstring%5D">aggregates: proc generateAggregateBinding(stateType: NimNode; sfuncSym: string; finalSym: string;
+                         argTypeNames: seq[string]): NimNode" href="agg_codegen.html#generateAggregateBinding%2CNimNode%2Cstring%2Cstring%2Cstring%2Cstring%2Cstring%2Cbool%2Cbool%2Cstring%2Cseq%5Bstring%5D">agg_codegen: proc generateAggregateBinding(stateType: NimNode; sfuncSym: string; finalSym: string;
                          combineSym: string; serialSym: string;
                          deserialSym: string; isDistinctScalar: bool;
                          hasOnEmpty: bool; finalfuncModify: string;
@@ -4727,6 +4763,22 @@
           <li><a class="reference external"
           data-doc-search-tag="pg_abi: proc pfree(data: pointer)" href="pg_abi.html#pfree%2Cpointer">pg_abi: proc pfree(data: pointer)</a></li>
           </ul></dd>
+<dt><a name="pgAggDeserialize" href="#pgAggDeserialize"><span>pgAggDeserialize:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="aggregates: proc pgAggDeserialize[S](buf: PgBytea; s: var S)" href="aggregates.html#pgAggDeserialize%2CPgBytea%2CS">aggregates: proc pgAggDeserialize[S](buf: PgBytea; s: var S)</a></li>
+          </ul></dd>
+<dt><a name="pgAggInit" href="#pgAggInit"><span>pgAggInit:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="aggregates: proc pgAggInit[S](_: typedesc[S]): S" href="aggregates.html#pgAggInit%2Ctypedesc%5BS%5D">aggregates: proc pgAggInit[S](_: typedesc[S]): S</a></li>
+          </ul></dd>
+<dt><a name="pgAggOnEmpty" href="#pgAggOnEmpty"><span>pgAggOnEmpty:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="aggregates: proc pgAggOnEmpty[S](_: typedesc[S]): auto" href="aggregates.html#pgAggOnEmpty%2Ctypedesc%5BS%5D">aggregates: proc pgAggOnEmpty[S](_: typedesc[S]): auto</a></li>
+          </ul></dd>
+<dt><a name="pgAggSerialize" href="#pgAggSerialize"><span>pgAggSerialize:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="aggregates: proc pgAggSerialize[S](s: S): PgBytea" href="aggregates.html#pgAggSerialize%2CS">aggregates: proc pgAggSerialize[S](s: S): PgBytea</a></li>
+          </ul></dd>
 <dt><a name="PgArrayElem" href="#PgArrayElem"><span>PgArrayElem:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="codec: type PgArrayElem" href="codec.html#PgArrayElem">codec: type PgArrayElem</a></li>
@@ -5922,6 +5974,10 @@
           data-doc-search-tag="shmem: proc requestShmemSpace(bytes: csize_t)" href="shmem.html#requestShmemSpace%2Ccsize_t">shmem: proc requestShmemSpace(bytes: csize_t)</a></li>
           <li><a class="reference external"
           data-doc-search-tag="shmem: proc requestShmemSpace[T](extraBytes: csize_t = 0)" href="shmem.html#requestShmemSpace%2Ccsize_t_2">shmem: proc requestShmemSpace[T](extraBytes: csize_t = 0)</a></li>
+          </ul></dd>
+<dt><a name="requireAggContext" href="#requireAggContext"><span>requireAggContext:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="aggregates: proc requireAggContext(fcinfo: pointer): pointer" href="aggregates.html#requireAggContext%2Cpointer">aggregates: proc requireAggContext(fcinfo: pointer): pointer</a></li>
           </ul></dd>
 <dt><a name="reserveGucPrefix" href="#reserveGucPrefix"><span>reserveGucPrefix:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -7839,13 +7895,13 @@
 <li><a class="reference external"
           data-doc-search-tag="bgworker: proc wlSocketClosed(): uint32" href="bgworker.html#wlSocketClosed">bgworker: proc wlSocketClosed(): uint32</a></li>
           </ul></dd>
-<dt><a name="WL_SOCKET_CONNECTED" href="#WL_SOCKET_CONNECTED"><span>WL_SOCKET_CONNECTED:</span></a></dt><dd><ul class="simple">
-<li><a class="reference external"
-          data-doc-search-tag="bgworker: const WL_SOCKET_CONNECTED" href="bgworker.html#WL_SOCKET_CONNECTED">bgworker: const WL_SOCKET_CONNECTED</a></li>
-          </ul></dd>
 <dt><a name="wlSocketConnected" href="#wlSocketConnected"><span>wlSocketConnected:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="bgworker: proc wlSocketConnected(): uint32" href="bgworker.html#wlSocketConnected">bgworker: proc wlSocketConnected(): uint32</a></li>
+          </ul></dd>
+<dt><a name="WL_SOCKET_CONNECTED" href="#WL_SOCKET_CONNECTED"><span>WL_SOCKET_CONNECTED:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="bgworker: const WL_SOCKET_CONNECTED" href="bgworker.html#WL_SOCKET_CONNECTED">bgworker: const WL_SOCKET_CONNECTED</a></li>
           </ul></dd>
 <dt><a name="WL_SOCKET_READABLE" href="#WL_SOCKET_READABLE"><span>WL_SOCKET_READABLE:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -7973,7 +8029,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 22:22:06 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 22:44:13 UTC</small>
       </div>
     </div>
   </div>

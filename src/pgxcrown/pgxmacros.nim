@@ -23,7 +23,7 @@
 import std/[macros, strutils]
 import ./datatypes/datum
 import ./reports/reports
-import ./private/macros/[cache, checks, ast, abi, returns, aggregates]
+import ./private/macros/[cache, checks, ast, abi, returns, agg_codegen]
 
 proc analyzeFnBody(fn: NimNode): NimNode {.compileTime.} =
   ## Unpacks PostgreSQL arguments into local variables and rewrites `fn.body`

@@ -1,0 +1,6 @@
+{
+  "version": "0.1.0",
+  "comment": "Pgxcrown example 14: declarative custom aggregates with direct scalar and ARC internal state",
+  "relocatable": true,
+  "trusted": true
+}

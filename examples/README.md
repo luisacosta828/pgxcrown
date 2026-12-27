@@ -1,10 +1,10 @@
-# Pgxcrown Progressive Examples (01 → 13)
+# Pgxcrown Progressive Examples (01 → 14)
 
-A step-by-step learning path for building, auditing, and testing **PostgreSQL 14–18** extensions with **Pgxcrown (Nim + C)**. Each lesson builds incrementally on the previous one—with annotated Nim source headers and inline comments explaining the exact Pgxcrown features introduced at each step—culminating in the **Lesson 13 shared-memory key-value cache capstone**.
+A step-by-step learning path for building, auditing, and testing **PostgreSQL 14–18** extensions with **Pgxcrown (Nim + C)**. Each lesson builds incrementally on the previous one—with annotated Nim source headers and inline comments explaining the exact Pgxcrown features introduced at each step—including the **Lesson 13 shared-memory key-value cache** and **Lesson 14 declarative custom aggregates**.
 
 ---
 
-## Progressive Learning Path (01 → 13)
+## Progressive Learning Path (01 → 14)
 
 | # | Example | Level | Key Features Covered | Requires `shared_preload_libraries`? |
 |:-:|:--------|:-----:|:---------------------|:------------------------------------:|
@@ -21,6 +21,7 @@ A step-by-step learning path for building, auditing, and testing **PostgreSQL 14
 | **11** | [`11_secure_gucs_and_composable_hooks/`](11_secure_gucs_and_composable_hooks/) | Production / Architecture | RBAC-hardened GUCs (`gcUserset`, `gcSuset`, `superuserOnly`, `reserveGucPrefix`, `SET LOCAL`), composable hooks (`ExecutorEnd` + `ProcessUtility`), 3-layer Security v2 audit (`--require-signature`), and live catalog/ELF SHA-256 attestation (`verifyCatalogIntegrity`, `loadedSoSha256`) | **Yes (`tests/preload`)** |
 | **12** | [`12_plugins_and_custom_templates/`](12_plugins_and_custom_templates/) | Production / Architecture | Dual extensibility: reusable Nim plugin (`plugin_api`: `pgxSql` `pre`/`post`, `mixin` traits, `registerPgxPluginInit` + Binary SPI v2) and external project scaffolding template (`custom_template/` for `pgxtool new --template`) | No |
 | **13** | [`13_shmem_kv_cache/`](13_shmem_kv_cache/) | **Capstone** | Combines Lessons 01–12 into a multi-module in-memory key-value cache: 16-shard `LWLock` tranche, POD `{.pgxShmem.}` storage, TTL/LRU eviction, rate limiters, lease locks, hashes/lists/sets/sorted sets, bounded streams, `Async_Notify` Pub/Sub, `pg_kv.*` GUCs, and a background TTL sweeper | **Yes (`tests/preload`)** |
+| **14** | [`14_custom_aggregates/`](14_custom_aggregates/) | Advanced | Declarative custom aggregates (`{.pgxAggregate.}`) with `mixin` hooks (`step`, `finalize`, `init`, `onEmpty`, `combine`, `serialize`, `deserialize`), direct `distinct Scalar` `STYPE`, POD auto-serialization, ARC `internal` state in `aggcontext`, and `PARALLEL = SAFE` | No |
 
 ---
 
@@ -102,7 +103,7 @@ pgxtool test ./my_ext --all
 
 ## Benchmarks & Stress Workloads
 
-Standalone benchmark and stress workloads live under [`benchmarks/`](benchmarks/) so the top level stays focused on the `01` → `13` learning path:
+Standalone benchmark and stress workloads live under [`benchmarks/`](benchmarks/) so the top level stays focused on the `01` → `14` learning path:
 
 ### [`benchmarks/payment_benchmark.sql`](benchmarks/payment_benchmark.sql)
 Generates a realistic 10,000-row transactional `payments` table and `payments_history` archive table for benchmarking Pgxcrown **Background Workers (`pgxWorker` / `bgWorker`)** doing batch archival.

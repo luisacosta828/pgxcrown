@@ -5,7 +5,7 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>pgxcrown/private/macros/aggregates</title>
+<title>pgxcrown/runtime/aggregates</title>
 
 <!-- Google fonts -->
 <link href='https://fonts.googleapis.com/css?family=Lato:400,600,900' rel='stylesheet' type='text/css'/>
@@ -27,7 +27,7 @@
     <label for="nav-toggle" id="nav-burger">&#9776;</label>
     <label for="nav-toggle" id="nav-overlay"></label>
     <div class="container">
-      <h1 class="title">pgxcrown/private/macros/aggregates</h1>
+      <h1 class="title">pgxcrown/runtime/aggregates</h1>
       <div class="row">
   <div class="three columns">
     <div class="theme-select-wrapper">
@@ -60,24 +60,62 @@
 </div>
 
     <ul class="simple simple-toc" id="toc-list">
-  <ul class="simple"><li><a class="reference" id="arc-amp-memoryminuscontext-safety-rules_toc" href="#arc-amp-memoryminuscontext-safety-rules">ARC &amp; Memory-Context Safety Rules</a></li>
-</ul><li>
+  <li>
   <a class="reference reference-toplevel" href="#6" id="56">Imports</a>
+</li>
+<li>
+  <details open>
+    <summary><a class="reference reference-toplevel" href="#7" id="57">Types</a></summary>
+    <ul class="simple simple-toc-section">
+      <li><a class="reference" href="#AggFinalfuncModify" title="AggFinalfuncModify = enum
+  afmReadOnly, afmShareable, afmReadWrite">AggFinalfuncModify</a></li>
+<li><a class="reference" href="#AggStateWrapper" title="AggStateWrapper[S] = object
+  state*: S
+  cb*: MemoryContextCallback
+  cleanedUp*: bool
+  inStep*: bool">AggStateWrapper</a></li>
+
+    </ul>
+  </details>
 </li>
 <li>
   <details open>
     <summary><a class="reference reference-toplevel" href="#12" id="62">Procs</a></summary>
     <ul class="simple simple-toc-section">
-      <ul class="simple nested-toc-section">generateAggregateBinding
-  <li><a class="reference" href="#generateAggregateBinding%2CNimNode%2Cstring%2Cstring%2Cstring%2Cstring%2Cstring%2Cbool%2Cbool%2Cstring%2Cseq%5Bstring%5D" title="generateAggregateBinding(stateType: NimNode; sfuncSym: string; finalSym: string;
-                         combineSym: string; serialSym: string;
-                         deserialSym: string; isDistinctScalar: bool;
-                         hasOnEmpty: bool; finalfuncModify: string;
-                         argTypeNames: seq[string]): NimNode">generateAggregateBinding(stateType: NimNode; sfuncSym: string; finalSym: string;
-                         combineSym: string; serialSym: string;
-                         deserialSym: string; isDistinctScalar: bool;
-                         hasOnEmpty: bool; finalfuncModify: string;
-                         argTypeNames: seq[string]): NimNode</a></li>
+      <ul class="simple nested-toc-section">aggCleanupCb
+  <li><a class="reference" href="#aggCleanupCb%2Cpointer" title="aggCleanupCb[S](arg: pointer)">aggCleanupCb[S](arg: pointer)</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">aggSwitchCtx
+  <li><a class="reference" href="#aggSwitchCtx%2Cpointer" title="aggSwitchCtx(ctx: pointer): pointer">aggSwitchCtx(ctx: pointer): pointer</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">allocAggState
+  <li><a class="reference" href="#allocAggState%2Cpointer" title="allocAggState[S](aggctx: pointer): ptr AggStateWrapper[S]">allocAggState[S](aggctx: pointer): ptr AggStateWrapper[S]</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">checkNoBorrowedViews
+  <li><a class="reference" href="#checkNoBorrowedViews%2Ctypedesc%5BS%5D" title="checkNoBorrowedViews[S](_: typedesc[S])">checkNoBorrowedViews[S](_: typedesc[S])</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">pgAggDeserialize
+  <li><a class="reference" href="#pgAggDeserialize%2CPgBytea%2CS" title="pgAggDeserialize[S](buf: PgBytea; s: var S)">pgAggDeserialize[S](buf: PgBytea; s: var S)</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">pgAggInit
+  <li><a class="reference" href="#pgAggInit%2Ctypedesc%5BS%5D" title="pgAggInit[S](_: typedesc[S]): S">pgAggInit[S](_: typedesc[S]): S</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">pgAggOnEmpty
+  <li><a class="reference" href="#pgAggOnEmpty%2Ctypedesc%5BS%5D" title="pgAggOnEmpty[S](_: typedesc[S]): auto">pgAggOnEmpty[S](_: typedesc[S]): auto</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">pgAggSerialize
+  <li><a class="reference" href="#pgAggSerialize%2CS" title="pgAggSerialize[S](s: S): PgBytea">pgAggSerialize[S](s: S): PgBytea</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">requireAggContext
+  <li><a class="reference" href="#requireAggContext%2Cpointer" title="requireAggContext(fcinfo: pointer): pointer">requireAggContext(fcinfo: pointer): pointer</a></li>
 
 </ul>
 
@@ -89,52 +127,177 @@
 
   </div>
   <div class="nine columns" id="content">
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/aggregates.nim#L1" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/aggregates.nim#L1" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/runtime/aggregates.nim#L1" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/runtime/aggregates.nim#L1" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
     <div id="tocRoot"></div>
     
-    <p class="module-desc"><p>Custom Aggregates v1 Wrapper Generator (<tt class="docutils literal"><span class="pre"><span class="Identifier">pgxBindAggregate</span></span></tt> implementation).</p>
-<p><strong>Internal module — never exported by `src/pgxcrown.nim`.</strong></p>
-<p>Generates PostgreSQL V1 support entrypoints (<tt class="docutils literal"><span class="pre"><span class="Identifier">sfunc</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">finalfunc</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">combinefunc</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">serialfunc</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">deserialfunc</span></span></tt>) for both:</p>
-<ul class="simple"><li>Defunctionalized closure <tt class="docutils literal"><span class="pre"><span class="Keyword">object</span></span></tt> states (<tt class="docutils literal"><span class="pre"><span class="Identifier">STYPE</span> <span class="Operator">=</span> <span class="Identifier">internal</span></span></tt>), wrapped in <tt class="docutils literal"><span class="pre"><span class="Identifier">AggStateWrapper</span><span class="Punctuation">[</span><span class="Identifier">S</span><span class="Punctuation">]</span></span></tt> allocated inside <tt class="docutils literal"><span class="pre"><span class="Identifier">aggcontext</span></span></tt> with a reset callback.</li>
-<li><tt class="docutils literal"><span class="pre"><span class="Keyword">distinct</span> <span class="Identifier">Scalar</span></span></tt> states (direct SQL <tt class="docutils literal"><span class="pre"><span class="Identifier">STYPE</span></span></tt> matching the distinct base).</li>
+    <p class="module-desc"><p>Runtime support for <strong>Pgxcrown</strong> Custom Aggregates v1.</p>
+<p>Supports both:</p>
+<ul class="simple"><li>Defunctionalized <tt class="docutils literal"><span class="pre"><span class="Keyword">object</span></span></tt> state aggregates (<tt class="docutils literal"><span class="pre"><span class="Identifier">STYPE</span> <span class="Operator">=</span> <span class="Identifier">internal</span></span></tt>), managed in PostgreSQL's aggregate <tt class="docutils literal"><span class="pre"><span class="Identifier">MemoryContext</span></span></tt> (<tt class="docutils literal"><span class="pre"><span class="Identifier">aggcontext</span></span></tt>) with deterministic ARC cleanup via <tt class="docutils literal"><span class="pre"><span class="Identifier">MemoryContextRegisterResetCallback</span></span></tt>.</li>
+<li><tt class="docutils literal"><span class="pre"><span class="Keyword">distinct</span> <span class="Identifier">Scalar</span></span></tt> aggregates using a direct SQL scalar/varlena <tt class="docutils literal"><span class="pre"><span class="Identifier">STYPE</span></span></tt>.</li>
 </ul>
-
-<h2><a class="toc-backref" id="arc-amp-memoryminuscontext-safety-rules" href="#arc-amp-memoryminuscontext-safety-rules">ARC &amp; Memory-Context Safety Rules</a></h2><ul class="simple"><li>Every <tt class="docutils literal"><span class="pre"><span class="Identifier">INTERNAL</span></span></tt> support proc calls <tt class="docutils literal"><span class="pre"><span class="Identifier">requireAggContext</span><span class="Punctuation">(</span><span class="Identifier">fcinfo</span><span class="Punctuation">)</span></span></tt> before touching <tt class="docutils literal"><span class="pre"><span class="Identifier">arg0</span></span></tt>.</li>
-<li>In <tt class="docutils literal"><span class="pre"><span class="Identifier">INTERNAL</span></span></tt> <tt class="docutils literal"><span class="pre"><span class="Identifier">sfunc</span></span></tt>:<ol class="simple"><li>Non-<tt class="docutils literal"><span class="pre"><span class="Identifier">Option</span></span></tt> user args (<tt class="docutils literal"><span class="pre"><span class="FloatNumber">1.</span><span class="Operator">.</span><span class="Identifier">N</span></span></tt>) are checked for SQL <tt class="docutils literal"><span class="pre"><span class="Identifier">NULL</span></span></tt>; if any is <tt class="docutils literal"><span class="pre"><span class="Identifier">NULL</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">arg0</span></span></tt> is returned unchanged preserving <tt class="docutils literal"><span class="pre"><span class="Identifier">fcinfo</span><span class="Operator">-&gt;</span><span class="Identifier">isnull</span></span></tt>.</li>
-<li>Zero-copy view args (<tt class="docutils literal"><span class="pre"><span class="Identifier">PgText</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">PgBytea</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">PgVector</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">JsonbView</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">PgNumeric</span></span></tt>) and raw <tt class="docutils literal"><span class="pre"><span class="Identifier">PgText</span></span></tt> slices for <tt class="docutils literal"><span class="pre"><span class="Identifier">string</span></span></tt> / <tt class="docutils literal"><span class="pre"><span class="Identifier">Option</span><span class="Punctuation">[</span><span class="Identifier">string</span><span class="Punctuation">]</span></span></tt> are detoasted in caller context BEFORE switching to <tt class="docutils literal"><span class="pre"><span class="Identifier">aggctx</span></span></tt>.</li>
-<li><tt class="docutils literal"><span class="pre"><span class="Identifier">CurrentMemoryContext</span></span></tt> is switched to <tt class="docutils literal"><span class="pre"><span class="Identifier">aggctx</span></span></tt> inside <tt class="docutils literal"><span class="pre"><span class="Keyword">try</span> <span class="Operator">/</span> <span class="Keyword">finally</span><span class="Punctuation">:</span> <span class="Keyword">discard</span> <span class="Identifier">aggSwitchCtx</span><span class="Punctuation">(</span><span class="Identifier">prevCtx</span><span class="Punctuation">)</span></span></tt>.</li>
-<li>Owned ARC args (<tt class="docutils literal"><span class="pre"><span class="Identifier">string</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">JsonNode</span></span></tt>, composites, <tt class="docutils literal"><span class="pre"><span class="Identifier">Option</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt>) are materialized INSIDE <tt class="docutils literal"><span class="pre"><span class="Identifier">aggctx</span></span></tt> so ARC <tt class="docutils literal"><span class="pre"><span class="Operator">=</span><span class="Identifier">sink</span></span></tt> never steals a per-tuple pointer into <tt class="docutils literal"><span class="pre"><span class="Identifier">aggctx</span></span></tt>.</li>
-<li><tt class="docutils literal"><span class="pre"><span class="Identifier">st</span><span class="Operator">.</span><span class="Identifier">inStep</span></span></tt> guards both <tt class="docutils literal"><span class="pre"><span class="Identifier">pgAggInit</span><span class="Punctuation">(</span><span class="Identifier">S</span><span class="Punctuation">)</span></span></tt> and <tt class="docutils literal"><span class="pre"><span class="Identifier">step</span><span class="Punctuation">(</span><span class="Identifier">st</span><span class="Operator">.</span><span class="Identifier">state</span><span class="Punctuation">,</span> <span class="Identifier">args</span><span class="Operator">...</span><span class="Punctuation">)</span></span></tt>.</li>
-</ol>
-</li>
-<li>In <tt class="docutils literal"><span class="pre"><span class="Identifier">INTERNAL</span></span></tt> <tt class="docutils literal"><span class="pre"><span class="Identifier">finalfunc</span></span></tt>: <tt class="docutils literal"><span class="pre"><span class="Identifier">prevCtx</span></span></tt> is always restored BEFORE encoding the returned <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt> (and <tt class="docutils literal"><span class="pre"><span class="Identifier">reset</span><span class="Punctuation">(</span><span class="Identifier">st</span><span class="Operator">.</span><span class="Identifier">state</span><span class="Punctuation">)</span></span></tt> is NEVER called).</li>
-<li>Return encoding handles <tt class="docutils literal"><span class="pre"><span class="Identifier">Option</span><span class="Punctuation">[</span><span class="Identifier">R</span><span class="Punctuation">]</span></span></tt> and <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt> (via <tt class="docutils literal"><span class="pre"><span class="Identifier">toPgArray</span></span></tt>, never as an SRF).</li>
-</ul>
+<p>User-defined hooks (<tt class="docutils literal"><span class="pre"><span class="Identifier">init</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">onEmpty</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">serialize</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">deserialize</span></span></tt>) are resolved via Nim <tt class="docutils literal"><span class="pre"><span class="Keyword">mixin</span></span></tt> rules with safe defaults where applicable.</p>
 </p>
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
-    <a class="reference external" href="checks.html">checks</a>, <a class="reference external" href="returns.html">returns</a>, <a class="reference external" href="pg_abi.html">pg_abi</a>, <a class="reference external" href="datum.html">datum</a>, <a class="reference external" href="basic.html">basic</a>, <a class="reference external" href="codec.html">codec</a>, <a class="reference external" href="arrays.html">arrays</a>, <a class="reference external" href="heaptuples.html">heaptuples</a>, <a class="reference external" href="strings.html">strings</a>, <a class="reference external" href="bytea.html">bytea</a>, <a class="reference external" href="uuid.html">uuid</a>, <a class="reference external" href="temporal.html">temporal</a>, <a class="reference external" href="numeric.html">numeric</a>, <a class="reference external" href="jsonb.html">jsonb</a>, <a class="reference external" href="vector.html">vector</a>, <a class="reference external" href="reports.html">reports</a>
+    <a class="reference external" href="pg_abi.html">pg_abi</a>, <a class="reference external" href="bytea.html">bytea</a>, <a class="reference external" href="reports.html">reports</a>
+  </dl>
+</div>
+<div class="section" id="7">
+  <h1><a class="toc-backref" href="#7">Types</a></h1>
+  <dl class="item">
+    <div id="AggFinalfuncModify">
+  <dt><pre><a href="#AggFinalfuncModify"><span class="Identifier">AggFinalfuncModify</span></a> <span class="Other">=</span> <span class="Keyword">enum</span>
+  <span class="Identifier">afmReadOnly</span><span class="Other">,</span> <span class="Identifier">afmShareable</span><span class="Other">,</span> <span class="Identifier">afmReadWrite</span></pre></dt>
+  <dd>
+    
+    PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">FINALFUNC_MODIFY</span></span></tt> attribute for custom aggregates.
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/runtime/aggregates.nim#L18" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/runtime/aggregates.nim#L18" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+<div id="AggStateWrapper">
+  <dt><pre><a href="#AggStateWrapper"><span class="Identifier">AggStateWrapper</span></a><span class="Other">[</span><span class="Identifier">S</span><span class="Other">]</span> <span class="Other">=</span> <span class="Keyword">object</span>
+  <span class="Identifier">state</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">S</span>
+  <span class="Identifier">cb</span><span class="Operator">*</span><span class="Other">:</span> <a href="pg_abi.html#MemoryContextCallback"><span class="Identifier">MemoryContextCallback</span></a>
+  <span class="Identifier">cleanedUp</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span>
+  <span class="Identifier">inStep</span><span class="Operator">*</span><span class="Other">:</span> <span class="Identifier">bool</span></pre></dt>
+  <dd>
+    
+    Heap wrapper stored inside <tt class="docutils literal"><span class="pre"><span class="Identifier">aggcontext</span></span></tt> for <tt class="docutils literal"><span class="pre"><span class="Identifier">STYPE</span> <span class="Operator">=</span> <span class="Identifier">internal</span></span></tt> aggregates. Embeds the <tt class="docutils literal"><span class="pre"><span class="Identifier">MemoryContextCallback</span></span></tt> node in the same allocation so no separate callback allocation or <tt class="docutils literal"><span class="pre"><span class="Identifier">pfree</span></span></tt> is ever needed.
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/runtime/aggregates.nim#L24" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/runtime/aggregates.nim#L24" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
   </dl>
 </div>
 <div class="section" id="12">
   <h1><a class="toc-backref" href="#12">Procs</a></h1>
   <dl class="item">
-    <div id="generateAggregateBinding-procs-all">
-  <div id="generateAggregateBinding,NimNode,string,string,string,string,string,bool,bool,string,seq[string]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#generateAggregateBinding%2CNimNode%2Cstring%2Cstring%2Cstring%2Cstring%2Cstring%2Cbool%2Cbool%2Cstring%2Cseq%5Bstring%5D"><span class="Identifier">generateAggregateBinding</span></a><span class="Other">(</span><span class="Identifier">stateType</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">;</span> <span class="Identifier">sfuncSym</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span>
-                              <span class="Identifier">finalSym</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">combineSym</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span>
-                              <span class="Identifier">serialSym</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">deserialSym</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span>
-                              <span class="Identifier">isDistinctScalar</span><span class="Other">:</span> <span class="Identifier">bool</span><span class="Other">;</span> <span class="Identifier">hasOnEmpty</span><span class="Other">:</span> <span class="Identifier">bool</span><span class="Other">;</span>
-                              <span class="Identifier">finalfuncModify</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">argTypeNames</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">NimNode</span> {.
-    <span class="Identifier">compileTime</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <div id="aggCleanupCb-procs-all">
+  <div id="aggCleanupCb,pointer">
+  <dt><pre><span class="Keyword">proc</span> <a href="#aggCleanupCb%2Cpointer"><span class="Identifier">aggCleanupCb</span></a><span class="Other">[</span><span class="Identifier">S</span><span class="Other">]</span><span class="Other">(</span><span class="Identifier">arg</span><span class="Other">:</span> <span class="Identifier">pointer</span><span class="Other">)</span> {.<span class="Identifier">cdecl</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">gcsafe</span></span>.}</pre></dt>
   <dd>
     
-    Entrypoint called by <tt class="docutils literal"><span class="pre"><span class="Identifier">pgxmacros</span><span class="Operator">.</span><span class="Identifier">pgxBindAggregate</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/aggregates.nim#L926" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/aggregates.nim#L926" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <p><tt class="docutils literal"><span class="pre"><span class="Identifier">MemoryContext</span></span></tt> reset callback registered for each <tt class="docutils literal"><span class="pre"><span class="Identifier">AggStateWrapper</span><span class="Punctuation">[</span><span class="Identifier">S</span><span class="Punctuation">]</span></span></tt>.</p>
+<p>Safe and idempotent:</p>
+<ul class="simple"><li>Guards against nil pointers, repeated invocations (<tt class="docutils literal"><span class="pre"><span class="Identifier">cleanedUp</span></span></tt>), and re-entrant execution inside an active step (<tt class="docutils literal"><span class="pre"><span class="Identifier">inStep</span></span></tt>).</li>
+<li>Calls <tt class="docutils literal"><span class="pre"><span class="Identifier">reset</span><span class="Punctuation">(</span><span class="Identifier">st</span><span class="Operator">.</span><span class="Identifier">state</span><span class="Punctuation">)</span></span></tt> to trigger Nim ARC <tt class="docutils literal"><span class="pre"><span class="Operator">=</span><span class="Identifier">destroy</span></span></tt> hooks on owned fields without calling <tt class="docutils literal"><span class="pre"><span class="Identifier">pfree</span><span class="Punctuation">(</span><span class="Identifier">st</span><span class="Punctuation">)</span></span></tt> (PostgreSQL is already resetting or deleting <tt class="docutils literal"><span class="pre"><span class="Identifier">aggcontext</span></span></tt>).</li>
+</ul>
+
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/runtime/aggregates.nim#L43" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/runtime/aggregates.nim#L43" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="aggSwitchCtx-procs-all">
+  <div id="aggSwitchCtx,pointer">
+  <dt><pre><span class="Keyword">proc</span> <a href="#aggSwitchCtx%2Cpointer"><span class="Identifier">aggSwitchCtx</span></a><span class="Other">(</span><span class="Identifier">ctx</span><span class="Other">:</span> <span class="Identifier">pointer</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">pointer</span> {.<span class="Identifier">inline</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Switches <tt class="docutils literal"><span class="pre"><span class="Identifier">CurrentMemoryContext</span></span></tt> to <tt class="docutils literal"><span class="pre"><span class="Identifier">ctx</span></span></tt> and returns the previous context.
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/runtime/aggregates.nim#L76" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/runtime/aggregates.nim#L76" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="allocAggState-procs-all">
+  <div id="allocAggState,pointer">
+  <dt><pre><span class="Keyword">proc</span> <a href="#allocAggState%2Cpointer"><span class="Identifier">allocAggState</span></a><span class="Other">[</span><span class="Identifier">S</span><span class="Other">]</span><span class="Other">(</span><span class="Identifier">aggctx</span><span class="Other">:</span> <span class="Identifier">pointer</span><span class="Other">)</span><span class="Other">:</span> <span class="Keyword">ptr</span> <a href="#AggStateWrapper"><span class="Identifier">AggStateWrapper</span></a><span class="Other">[</span><span class="Identifier">S</span><span class="Other">]</span></pre></dt>
+  <dd>
+    
+    Allocates a zero-initialized <tt class="docutils literal"><span class="pre"><span class="Identifier">AggStateWrapper</span><span class="Punctuation">[</span><span class="Identifier">S</span><span class="Punctuation">]</span></span></tt> in <tt class="docutils literal"><span class="pre"><span class="Identifier">aggctx</span></span></tt> and registers <tt class="docutils literal"><span class="pre"><span class="Identifier">aggCleanupCb</span><span class="Punctuation">[</span><span class="Identifier">S</span><span class="Punctuation">]</span></span></tt> via <tt class="docutils literal"><span class="pre"><span class="Identifier">MemoryContextRegisterResetCallback</span></span></tt>.
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/runtime/aggregates.nim#L59" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/runtime/aggregates.nim#L59" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="checkNoBorrowedViews-procs-all">
+  <div id="checkNoBorrowedViews,typedesc[S]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#checkNoBorrowedViews%2Ctypedesc%5BS%5D"><span class="Identifier">checkNoBorrowedViews</span></a><span class="Other">[</span><span class="Identifier">S</span><span class="Other">]</span><span class="Other">(</span><span class="Operator">_</span><span class="Other">:</span> <span class="Identifier">typedesc</span><span class="Other">[</span><span class="Identifier">S</span><span class="Other">]</span><span class="Other">)</span> {.<span class="Identifier">inline</span>.}</pre></dt>
+  <dd>
+    
+    Compile-time recursive check rejecting borrowed PostgreSQL zero-copy views (<tt class="docutils literal"><span class="pre"><span class="Identifier">PgText</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">PgBytea</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">PgVector</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">JsonbView</span></span></tt> / <tt class="docutils literal"><span class="pre"><span class="Identifier">PgJsonb</span></span></tt>) anywhere inside aggregate state type <tt class="docutils literal"><span class="pre"><span class="Identifier">S</span></span></tt> (including nested <tt class="docutils literal"><span class="pre"><span class="Keyword">object</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Keyword">tuple</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">Option</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">array</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Keyword">ref</span></span></tt>/<tt class="docutils literal"><span class="pre"><span class="Keyword">ptr</span></span></tt>, and <tt class="docutils literal"><span class="pre"><span class="Keyword">distinct</span></span></tt> fields).
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/runtime/aggregates.nim#L254" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/runtime/aggregates.nim#L254" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="pgAggDeserialize-procs-all">
+  <div id="pgAggDeserialize,PgBytea,S">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pgAggDeserialize%2CPgBytea%2CS"><span class="Identifier">pgAggDeserialize</span></a><span class="Other">[</span><span class="Identifier">S</span><span class="Other">]</span><span class="Other">(</span><span class="Identifier">buf</span><span class="Other">:</span> <a href="bytea.html#PgBytea"><span class="Identifier">PgBytea</span></a><span class="Other">;</span> <span class="Identifier">s</span><span class="Other">:</span> <span class="Keyword">var</span> <span class="Identifier">S</span><span class="Other">)</span></pre></dt>
+  <dd>
+    
+    Deserializes aggregate state from <tt class="docutils literal"><span class="pre"><span class="Identifier">PgBytea</span></span></tt> using user-defined <tt class="docutils literal"><span class="pre"><span class="Identifier">deserialize</span><span class="Punctuation">(</span><span class="Identifier">buf</span><span class="Punctuation">:</span> <span class="Identifier">PgBytea</span><span class="Punctuation">,</span> <span class="Identifier">s</span><span class="Punctuation">:</span> <span class="Keyword">var</span> <span class="Identifier">S</span><span class="Punctuation">)</span></span></tt> if available, else raw POD bytes when <tt class="docutils literal"><span class="pre"><span class="Identifier">supportsCopyMem</span><span class="Punctuation">(</span><span class="Identifier">S</span><span class="Punctuation">)</span></span></tt> holds (with exact <tt class="docutils literal"><span class="pre"><span class="Identifier">sizeof</span><span class="Punctuation">(</span><span class="Identifier">S</span><span class="Punctuation">)</span></span></tt> validation).
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/runtime/aggregates.nim#L115" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/runtime/aggregates.nim#L115" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="pgAggInit-procs-all">
+  <div id="pgAggInit,typedesc[S]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pgAggInit%2Ctypedesc%5BS%5D"><span class="Identifier">pgAggInit</span></a><span class="Other">[</span><span class="Identifier">S</span><span class="Other">]</span><span class="Other">(</span><span class="Operator">_</span><span class="Other">:</span> <span class="Identifier">typedesc</span><span class="Other">[</span><span class="Identifier">S</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">S</span></pre></dt>
+  <dd>
+    
+    Initializes aggregate state using user-defined <tt class="docutils literal"><span class="pre"><span class="Identifier">init</span><span class="Punctuation">(</span><span class="Identifier">_</span><span class="Punctuation">:</span> <span class="Identifier">typedesc</span><span class="Punctuation">[</span><span class="Identifier">S</span><span class="Punctuation">]</span><span class="Punctuation">)</span><span class="Punctuation">:</span> <span class="Identifier">S</span></span></tt> if available in scope, otherwise falls back to <tt class="docutils literal"><span class="pre"><span class="Identifier">default</span><span class="Punctuation">(</span><span class="Identifier">S</span><span class="Punctuation">)</span></span></tt>.
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/runtime/aggregates.nim#L80" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/runtime/aggregates.nim#L80" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="pgAggOnEmpty-procs-all">
+  <div id="pgAggOnEmpty,typedesc[S]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pgAggOnEmpty%2Ctypedesc%5BS%5D"><span class="Identifier">pgAggOnEmpty</span></a><span class="Other">[</span><span class="Identifier">S</span><span class="Other">]</span><span class="Other">(</span><span class="Operator">_</span><span class="Other">:</span> <span class="Identifier">typedesc</span><span class="Other">[</span><span class="Identifier">S</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">auto</span></pre></dt>
+  <dd>
+    
+    Computes the result for an empty aggregate group using user-defined <tt class="docutils literal"><span class="pre"><span class="Identifier">onEmpty</span><span class="Punctuation">(</span><span class="Identifier">_</span><span class="Punctuation">:</span> <span class="Identifier">typedesc</span><span class="Punctuation">[</span><span class="Identifier">S</span><span class="Punctuation">]</span><span class="Punctuation">)</span></span></tt>.
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/runtime/aggregates.nim#L89" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/runtime/aggregates.nim#L89" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="pgAggSerialize-procs-all">
+  <div id="pgAggSerialize,S">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pgAggSerialize%2CS"><span class="Identifier">pgAggSerialize</span></a><span class="Other">[</span><span class="Identifier">S</span><span class="Other">]</span><span class="Other">(</span><span class="Identifier">s</span><span class="Other">:</span> <span class="Identifier">S</span><span class="Other">)</span><span class="Other">:</span> <a href="bytea.html#PgBytea"><span class="Identifier">PgBytea</span></a></pre></dt>
+  <dd>
+    
+    Serializes aggregate state to <tt class="docutils literal"><span class="pre"><span class="Identifier">PgBytea</span></span></tt> using user-defined <tt class="docutils literal"><span class="pre"><span class="Identifier">serialize</span><span class="Punctuation">(</span><span class="Identifier">s</span><span class="Punctuation">:</span> <span class="Identifier">S</span><span class="Punctuation">)</span><span class="Punctuation">:</span> <span class="Identifier">PgBytea</span></span></tt> if available, else raw POD bytes when <tt class="docutils literal"><span class="pre"><span class="Identifier">supportsCopyMem</span><span class="Punctuation">(</span><span class="Identifier">S</span><span class="Punctuation">)</span></span></tt> holds.
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/runtime/aggregates.nim#L98" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/runtime/aggregates.nim#L98" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="requireAggContext-procs-all">
+  <div id="requireAggContext,pointer">
+  <dt><pre><span class="Keyword">proc</span> <a href="#requireAggContext%2Cpointer"><span class="Identifier">requireAggContext</span></a><span class="Other">(</span><span class="Identifier">fcinfo</span><span class="Other">:</span> <span class="Identifier">pointer</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">pointer</span> {.<span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">PgError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Verifies that <tt class="docutils literal"><span class="pre"><span class="Identifier">fcinfo</span></span></tt> is executing inside an aggregate or window context and returns the long-lived <tt class="docutils literal"><span class="pre"><span class="Identifier">aggcontext</span></span></tt>. Raises <tt class="docutils literal"><span class="pre"><span class="Identifier">PgError</span></span></tt> with SQLSTATE <tt class="docutils literal"><span class="pre"><span class="StringLit">&quot;0A000&quot;</span></span></tt> (<tt class="docutils literal"><span class="pre"><span class="Identifier">ERRCODE_FEATURE_NOT_SUPPORTED</span></span></tt>) if invoked outside an aggregate/window call context.
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/runtime/aggregates.nim#L33" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/runtime/aggregates.nim#L33" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -150,7 +313,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 22:22:02 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 22:43:44 UTC</small>
       </div>
     </div>
   </div>

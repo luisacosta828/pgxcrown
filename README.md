@@ -103,6 +103,7 @@ sudo ./analytics/src/install.sh      # install into host PostgreSQL
 | **Nulls, Defaults & Errors** | `Option[T]`, `{.calledOnNullInput.}`, `raisePgError` (`SQLSTATE`), automatic Panic Shield | [02](examples/02_defaults_nulls_and_errors/) |
 | **Types & Codecs** | `ENUM`, composite `object`, `distinct`, `{.pgxType.}`, `PgUuid`, `PgNumeric`, `PgBytea`, temporal, `JsonNode`, `PgCodec` | [03](examples/03_enums_composites_and_arrays/) · [04](examples/04_rich_datatypes_and_jsonb/) · [05](examples/05_custom_base_type/) |
 | **Streaming SRFs** | Overloaded `SETOF` `iterator` SRFs with $O(1)$ streaming, `LIMIT` short-circuit, ARC `=destroy` | [06](examples/06_streaming_srf_iterators/) |
+| **Custom Aggregates** | Single-pragma `{.pgxAggregate.}` (`distinct Scalar` direct `STYPE` & ARC `internal` state), `mixin` hooks, auto POD serialization, `PARALLEL = SAFE` | [14](examples/14_custom_aggregates/) |
 | **Binary SPI v2** | Parameterized `QueryBuilder`, kept prepared plans, streaming binary cursors | [08](examples/08_query_builder_and_binary_spi/) |
 | **Transactions & IPC** | `onPreCommit`/`onCommit`/`onAbort`, `SAVEPOINT` callbacks, `{.pgxShared.}`, `LWLock`, `ShmChannel[T]`, `BgWorker` | [09](examples/09_xact_callbacks_and_savepoints/) · [10](examples/10_shared_memory_and_bgworker/) · [13](examples/13_shmem_kv_cache/) |
 | **GUCs, Hooks & Security v2** | RBAC GUCs (`gcUserset`/`gcSuset`), composable hooks, 3-layer ELF audit, SHA-256/HMAC attestation | [11](examples/11_secure_gucs_and_composable_hooks/) |
@@ -209,6 +210,6 @@ Local images can be built with `./docker/build.sh` or orchestrated via `docker/c
 
 ## 📚 Documentation, Requirements & License
 
-- **Docs & Guides**: [GitHub Pages](https://luisacosta828.github.io/pgxcrown/) · [API Reference (`nim doc`)](docs/api/pgxcrown.html) · [Progressive Examples (01 → 13)](examples/README.md) · [Docker Reference](docker/README.md) · [Changelog](CHANGELOG.md)
+- **Docs & Guides**: [GitHub Pages](https://luisacosta828.github.io/pgxcrown/) · [API Reference (`nim doc`)](docs/api/pgxcrown.html) · [Progressive Examples (01 → 14)](examples/README.md) · [Docker Reference](docker/README.md) · [Changelog](CHANGELOG.md)
 - **Requirements**: Linux (`x86_64`, `aarch64`) or macOS *(Windows via WSL2/Docker)*. Docker-only mode requires only Docker + the `pgxtool` binary; native host builds require PostgreSQL 14–18 dev headers (`pg_config`), Nim >= 2.0.0, and GCC/Clang.
 - **License**: [MIT License](LICENSE) © 2026 Luis Acosta
