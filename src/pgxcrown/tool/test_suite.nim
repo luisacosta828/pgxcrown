@@ -246,9 +246,11 @@ proc runLocalTestSuite(
       return false
 
   let testDb = "pgxtool_test_" & project
+  let quotedDbIdent = testDb.replace("\"", "\"\"")
+  let quotedProjIdent = project.replace("\"", "\"\"")
   echo "🗄️  [2/3] Creating clean database '" & testDb & "' and loading " & (if isHook: "hook" else: "extension") & "..."
-  discard execCmdEx("psql -U postgres -d postgres -c \"DROP DATABASE IF EXISTS \\\"" & testDb & "\\\" WITH (FORCE);\"")
-  let (createOut, createCode) = execCmdEx("psql -U postgres -d postgres -c \"CREATE DATABASE \\\"" & testDb & "\\\";\"")
+  discard execCmdEx("psql -U postgres -d postgres -c " & quoteShell("DROP DATABASE IF EXISTS \"" & quotedDbIdent & "\" WITH (FORCE);"))
+  let (createOut, createCode) = execCmdEx("psql -U postgres -d postgres -c " & quoteShell("CREATE DATABASE \"" & quotedDbIdent & "\";"))
   if createCode != 0:
     echo ColRed & "❌ Failed to create database '" & testDb & "': " & createOut & ColReset
     return false
@@ -270,12 +272,12 @@ proc runLocalTestSuite(
       if reloadCode != 0:
         echo ColRed & "❌ Failed to reload PostgreSQL configuration for hook '" & project & "': " & reloadOut & ColReset
         return false
-      let (verifyOut, verifyCode) = execCmdEx("psql -U postgres -d " & quoteShell(testDb) & " -c \"LOAD '" & escapedHook & "';\"")
+      let (verifyOut, verifyCode) = execCmdEx("psql -U postgres -d " & quoteShell(testDb) & " -c " & quoteShell("LOAD '" & escapedHook & "';"))
       if verifyCode != 0:
         echo ColRed & "❌ Failed to load hook '" & project & "': " & verifyOut & ColReset
         return false
   else:
-    let (extOut, extCode) = execCmdEx("psql -U postgres -d " & quoteShell(testDb) & " -c \"CREATE EXTENSION \\\"" & project & "\\\" CASCADE;\"")
+    let (extOut, extCode) = execCmdEx("psql -U postgres -d " & quoteShell(testDb) & " -c " & quoteShell("CREATE EXTENSION \"" & quotedProjIdent & "\" CASCADE;"))
     if extCode != 0:
       echo ColRed & "❌ Failed to run 'CREATE EXTENSION " & project & "': " & extOut & ColReset
       return false

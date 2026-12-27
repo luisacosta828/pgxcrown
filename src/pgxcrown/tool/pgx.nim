@@ -1073,7 +1073,7 @@ proc isPgxTopImport(stmt: NimNode): bool =
   if stmt.kind == nnkImportStmt:
     for ch in stmt:
       let r = ch.repr.strip()
-      if r in ["pgxcrown", "pgxcrown/pgx"]:
+      if r in ["pgxcrown", "pgxcrown/pgx", "pgxcrown/tool/pgx"]:
         return true
   false
 
@@ -1083,7 +1083,7 @@ proc stripPgxTopImport(stmt: NimNode): NimNode =
   var kept: seq[NimNode] = @[]
   for ch in stmt:
     let r = ch.repr.strip()
-    if r notin ["pgxcrown", "pgxcrown/pgx"]:
+    if r notin ["pgxcrown", "pgxcrown/pgx", "pgxcrown/tool/pgx"]:
       kept.add(ch)
   if kept.len == 0:
     return newEmptyNode()

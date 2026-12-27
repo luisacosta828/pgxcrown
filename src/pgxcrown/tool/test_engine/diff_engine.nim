@@ -6,7 +6,6 @@ const
   ColGreen = "\e[32m"
   ColYellow = "\e[33m"
   ColCyan = "\e[36m"
-  ColBold = "\e[1m"
 
 proc normalizeText*(s: string): string =
   var lines: seq[string]

@@ -134,6 +134,36 @@ proc scanNimblePkgCache(pkgsDir: string): string =
   candidates.sort(order = SortOrder.Descending)
   candidates[0]
 
+proc resolvePgxcrownPkgRootFromExe*(exePath: string): string =
+  ## Resolves symlinks (up to 8 hops) from an executable path and walks up parent
+  ## directories (up to 4 levels) to find a valid `pgxcrown` package source root
+  ## (handling both `src/bin/pgxtool` and Nimble `pkgs2/pgxcrown-<ver>/pgxcrown/tool/pgxtool`).
+  var resolved = exePath.strip()
+  if resolved.len == 0:
+    return ""
+  when not defined(windows):
+    var hops = 0
+    while resolved.len > 0 and hops < 8 and symlinkExists(resolved):
+      inc hops
+      try:
+        let target = expandSymlink(resolved)
+        resolved = if target.isAbsolute: target else: resolved.parentDir / target
+      except OSError:
+        break
+    resolved = normalizedPath(resolved)
+
+  var cur = resolved.parentDir
+  for _ in 0 ..< 4:
+    if cur.len == 0:
+      break
+    if isValidPgxcrownSrcDir(cur):
+      return cur
+    let parent = cur.parentDir
+    if parent == cur:
+      break
+    cur = parent
+  return ""
+
 proc discoverPgxcrownSrcDir*(extraPkgDirs: openArray[string] = @[]): string =
   ## Resolves the active `pgxcrown` source root (containing `pgxcrown.nim` and `pgxcrown/`).
   let envSrc = getEnv("PGXCROWN_SRC_DIR", "").strip()
@@ -144,20 +174,9 @@ proc discoverPgxcrownSrcDir*(extraPkgDirs: openArray[string] = @[]): string =
   if isValidPgxcrownSrcDir(repoSrc):
     return repoSrc
 
-  var resolved = getAppFilename()
-  when not defined(windows):
-    var hops = 0
-    while resolved.len > 0 and hops < 8 and symlinkExists(resolved):
-      inc hops
-      try:
-        let target = expandSymlink(resolved)
-        resolved = if target.isAbsolute: target else: resolved.parentDir / target
-      except OSError:
-        break
-  if resolved.len > 0:
-    let pkgRoot = resolved.parentDir.parentDir
-    if isValidPgxcrownSrcDir(pkgRoot):
-      return pkgRoot
+  let exePkgRoot = resolvePgxcrownPkgRootFromExe(getAppFilename())
+  if exePkgRoot.len > 0:
+    return exePkgRoot
 
   var searchDirs: seq[string] = @[]
   for extra in extraPkgDirs:

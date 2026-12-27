@@ -21,7 +21,7 @@ proc discoverTests*(projectDir: string): seq[TestCase] =
   files.sort()
 
   for f in files:
-    let (dir, name, ext) = splitFile(f)
+    let (_, name, _) = splitFile(f)
     let expFile = expectedDir / (name & ".out")
     result.add TestCase(
       name: name,

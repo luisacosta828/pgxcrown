@@ -217,11 +217,14 @@ proc injectExtensionFiles*(ctx: PgContainerContext, projectDir: string, projectN
 
 proc createCleanDatabase*(ctx: PgContainerContext, dbName: string, extensionName: string,
                           isHook: bool = false, preload: bool = false): bool =
+  let quotedDbIdent = dbName.replace("\"", "\"\"")
+  let quotedExtIdent = extensionName.replace("\"", "\"\"")
+
   # Drop old DB if exists
-  discard ctx.docker.execInContainer(ctx.containerName, "psql -U postgres -d postgres -c \"DROP DATABASE IF EXISTS \\\"" & dbName & "\\\" WITH (FORCE);\"")
+  discard ctx.docker.execInContainer(ctx.containerName, "psql -U postgres -d postgres -c " & quoteShell("DROP DATABASE IF EXISTS \"" & quotedDbIdent & "\" WITH (FORCE);"))
   
   # Create fresh DB
-  let (createOut, createCode) = ctx.docker.execInContainer(ctx.containerName, "psql -U postgres -d postgres -c \"CREATE DATABASE \\\"" & dbName & "\\\";\"")
+  let (createOut, createCode) = ctx.docker.execInContainer(ctx.containerName, "psql -U postgres -d postgres -c " & quoteShell("CREATE DATABASE \"" & quotedDbIdent & "\";"))
   if createCode != 0:
     echo "❌ Failed to create database '", dbName, "': ", createOut
     return false
@@ -244,13 +247,13 @@ proc createCleanDatabase*(ctx: PgContainerContext, dbName: string, extensionName
       if reloadCode != 0:
         echo "❌ Failed to reload PostgreSQL configuration for hook '", extensionName, "': ", reloadOut
         return false
-      let (verifyOut, verifyCode) = ctx.docker.execInContainer(ctx.containerName, "psql -U postgres -d " & quoteShell(dbName) & " -c \"LOAD '" & escapedHook & "';\"")
+      let (verifyOut, verifyCode) = ctx.docker.execInContainer(ctx.containerName, "psql -U postgres -d " & quoteShell(dbName) & " -c " & quoteShell("LOAD '" & escapedHook & "';"))
       if verifyCode != 0:
         echo "❌ Failed to load hook shared library '", extensionName, "' in database '", dbName, "': ", verifyOut
         return false
   else:
     # Install extension in new DB
-    let (extOut, extCode) = ctx.docker.execInContainer(ctx.containerName, "psql -U postgres -d " & quoteShell(dbName) & " -c \"CREATE EXTENSION \\\"" & extensionName & "\\\" CASCADE;\"")
+    let (extOut, extCode) = ctx.docker.execInContainer(ctx.containerName, "psql -U postgres -d " & quoteShell(dbName) & " -c " & quoteShell("CREATE EXTENSION \"" & quotedExtIdent & "\" CASCADE;"))
     if extCode != 0:
       echo "❌ Failed to run 'CREATE EXTENSION ", extensionName, "' in test database '", dbName, "': ", extOut
       let (logsOut, _) = ctx.docker.execCmdRaw("logs --tail 30 " & quoteShell(ctx.containerName))
@@ -271,7 +274,8 @@ proc executeSqlInContainer*(ctx: PgContainerContext, dbName: string, localSqlPat
   return (output, exitCode)
 
 proc dropDatabase*(ctx: PgContainerContext, dbName: string): bool =
-  let (_, code) = ctx.docker.execInContainer(ctx.containerName, "psql -U postgres -d postgres -c \"DROP DATABASE IF EXISTS \\\"" & dbName & "\\\" WITH (FORCE);\"")
+  let quotedDbIdent = dbName.replace("\"", "\"\"")
+  let (_, code) = ctx.docker.execInContainer(ctx.containerName, "psql -U postgres -d postgres -c " & quoteShell("DROP DATABASE IF EXISTS \"" & quotedDbIdent & "\" WITH (FORCE);"))
   return code == 0
 
 proc cleanupSandbox*(ctx: PgContainerContext) =

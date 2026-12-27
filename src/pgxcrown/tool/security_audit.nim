@@ -1,4 +1,4 @@
-## Backward-compatible facade over the layered pgxcrown security pipeline (`pgxcrown/security/`).
+## Backward-compatible facade over the layered pgxcrown security pipeline (`pgxcrown/tool/security/`).
 ## Pure stdlib only; compiles statically with `musl-gcc --passL:-static` as part of `pgxtool`.
 
 import ./security/[policy, layer_symbols, layer_elf_deps, layer_integrity, pipeline]

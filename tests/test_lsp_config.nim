@@ -146,3 +146,47 @@ suite "Pgxcrown - LSP Config & nim.cfg Generation Suite":
     check parsePgTargetVersion(" LATEST ") == 18
     check parsePgTargetVersion("13") == -1
     check parsePgTargetVersion("abc") == -1
+
+  test "resolvePgxcrownPkgRootFromExe handles nested Nimble pkgs2/pgxcrown/tool/pgxtool symlinks and src/bin layout":
+    let tmpDir = getTempDir() / ("pgx_lsp_symlink_" & $getCurrentProcessId())
+    if dirExists(tmpDir):
+      removeDir(tmpDir)
+    defer:
+      if dirExists(tmpDir):
+        removeDir(tmpDir)
+
+    # 1. Nimble pkgs2 layout: pkgs2/pgxcrown-0.34.0-abc/pgxcrown/tool/pgxtool
+    let pkgRoot = tmpDir / "pkgs2" / "pgxcrown-0.34.0-abc"
+    let toolDir = pkgRoot / "pgxcrown" / "tool"
+    createDir(toolDir)
+    writeFile(pkgRoot / "pgxcrown.nim", "# root\n")
+    let nimbleBin = toolDir / "pgxtool"
+    writeFile(nimbleBin, "#!/bin/sh\n")
+    check resolvePgxcrownPkgRootFromExe(nimbleBin) == normalizedPath(pkgRoot)
+
+    when not defined(windows):
+      let binDir = tmpDir / "bin"
+      createDir(binDir)
+      let sym1 = binDir / "pgxtool"
+      createSymlink("../pkgs2/pgxcrown-0.34.0-abc/pgxcrown/tool/pgxtool", sym1)
+      check resolvePgxcrownPkgRootFromExe(sym1) == normalizedPath(pkgRoot)
+
+      # Multi-hop symlink
+      let sym2 = tmpDir / "pgxtool-link"
+      createSymlink(sym1, sym2)
+      check resolvePgxcrownPkgRootFromExe(sym2) == normalizedPath(pkgRoot)
+
+    # 2. Local repo src/bin layout: repo/src/bin/pgxtool
+    let repoSrc = tmpDir / "repo" / "src"
+    createDir(repoSrc / "pgxcrown")
+    createDir(repoSrc / "bin")
+    writeFile(repoSrc / "pgxcrown.nim", "# root\n")
+    let localBin = repoSrc / "bin" / "pgxtool"
+    writeFile(localBin, "#!/bin/sh\n")
+    check resolvePgxcrownPkgRootFromExe(localBin) == normalizedPath(repoSrc)
+
+    # 3. Unrelated binary path returns empty
+    let unrelated = tmpDir / "other" / "bin" / "tool"
+    createDir(unrelated.parentDir)
+    writeFile(unrelated, "#!/bin/sh\n")
+    check resolvePgxcrownPkgRootFromExe(unrelated) == ""

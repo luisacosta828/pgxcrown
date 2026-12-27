@@ -425,20 +425,9 @@ proc getPgxcrownPath(): string {.inline.} =
   let repoSrc = currentSourcePath.parentDir.parentDir.parentDir
   if dirExists(repoSrc / "pgxcrown"):
     return " --path:" & wrap(repoSrc) & " "
-  var resolved = getAppFilename()
-  when not defined(windows):
-    var hops = 0
-    while resolved.len > 0 and hops < 8 and symlinkExists(resolved):
-      inc hops
-      try:
-        let target = expandSymlink(resolved)
-        resolved = if target.isAbsolute: target else: resolved.parentDir / target
-      except OSError:
-        break
-  if resolved.len > 0:
-    let pkgRoot = resolved.parentDir.parentDir
-    if dirExists(pkgRoot / "pgxcrown") and fileExists(pkgRoot / "pgxcrown.nim"):
-      return " --path:" & wrap(pkgRoot) & " "
+  let pkgRoot = resolvePgxcrownPkgRootFromExe(getAppFilename())
+  if pkgRoot.len > 0:
+    return " --path:" & wrap(pkgRoot) & " "
   return " "
 
 proc getCIncludes(): string {.inline.} =
@@ -520,14 +509,6 @@ proc emit_pgx_c_extension*(module: string, targetPgVersion: int = 0, nimcacheDir
   if nimcacheDir.len > 0:
     cacheFlag = " --nimcache:" & wrap(nimcacheDir)
   "nim c --skipParentCfg:on --skipProjCfg:on -d:release --mm:arc --cc:" & getPlatformCompiler() & pathFlags & getCIncludes() & getCLibs() & cacheFlag & extraDefines & " -d:entrypoint=" & wrap(module) & " --app:lib -o:" & wrap(outLibName) & " --outdir:" & wrap(prj) & " " & wrap(module)
-
-template generate_tmp_file(input_file: string, kind: string = "") =
-  var
-    pgxcrown_header = if "hook" in kind: "import pgxcrown/hooks/hook_builder\n\n" else: "import pgxcrown/tool/pgx\n\n"
-    original_content = if fileExists(input_file): readFile(input_file) else: ""
-    tmp_content {.inject.} = pgxcrown_header & '\n' & original_content
-    (dir, file, ext) = splitFile(input_file)
-    tmp_file {.inject.} = (dir / ("tmp_" & file & ext))
 
 template run(cmd: string) =
   if execShellCmd(cmd) != 0: quit "Error executing: " & cmd
@@ -1262,6 +1243,9 @@ proc check_command(pc: int) =
     req = ""
 
   case arg
+  of "--help", "-h", "help":
+    cli_helper()
+    return
   of "--version", "version":
     echo "pgxtool v", PgxcrownVersion
     return
@@ -1573,41 +1557,52 @@ Clean build artifacts (.so, .sql, .control, install.sh) and the build cache (.pg
         pull_cli_helper()
         return
       elif flag == "--pg":
-        if idx + 1 > pc:
+        if idx + 1 > pc or paramStr(idx + 1).startsWith("-") or paramStr(idx + 1).strip().len == 0:
           quit("❌ Missing PostgreSQL version after '--pg'. Example: pgxtool pull --pg 18")
         pgVersionStr = paramStr(idx + 1)
         idx += 2
       elif flag.startsWith("--pg="):
-        pgVersionStr = flag[5..^1]
+        let val = flag[5..^1]
+        if val.strip().len == 0:
+          quit("❌ Empty PostgreSQL version after '--pg='. Example: pgxtool pull --pg=18")
+        pgVersionStr = val
         idx += 1
       elif flag == "--all" or flag == "--all-versions":
         allVersions = true
         idx += 1
       elif flag == "--release" or flag == "--tag":
-        if idx + 1 > pc:
+        if idx + 1 > pc or paramStr(idx + 1).startsWith("-") or paramStr(idx + 1).strip().len == 0:
           quit("❌ Missing release version after '" & flag & "'. Example: pgxtool pull --pg 18 --release 0.34.0")
         releaseTag = paramStr(idx + 1)
         idx += 2
       elif flag.startsWith("--release="):
-        releaseTag = flag[10..^1]
+        let val = flag[10..^1]
+        if val.strip().len == 0:
+          quit("❌ Empty release version after '--release='. Example: pgxtool pull --pg 18 --release=0.34.0")
+        releaseTag = val
         idx += 1
       elif flag.startsWith("--tag="):
-        releaseTag = flag[6..^1]
+        let val = flag[6..^1]
+        if val.strip().len == 0:
+          quit("❌ Empty release version after '--tag='. Example: pgxtool pull --pg 18 --tag=0.34.0")
+        releaseTag = val
         idx += 1
       elif flag == "--image":
-        if idx + 1 > pc:
+        if idx + 1 > pc or paramStr(idx + 1).startsWith("-") or paramStr(idx + 1).strip().len == 0:
           quit("❌ Missing repository name after '--image'.")
         repoOverride = paramStr(idx + 1)
         idx += 2
       elif flag.startsWith("--image="):
-        repoOverride = flag[8..^1]
+        let val = flag[8..^1]
+        if val.strip().len == 0:
+          quit("❌ Empty repository name after '--image='.")
+        repoOverride = val
         idx += 1
       elif flag == "--build":
         buildLocal = true
         idx += 1
       elif flag.startsWith("-"):
-        echo "⚠️  Unknown option: ", flag
-        idx += 1
+        quit("❌ Unknown option for 'pgxtool pull': " & flag)
       elif flag.toLowerAscii() == "all":
         allVersions = true
         idx += 1
@@ -1615,8 +1610,20 @@ Clean build artifacts (.so, .sql, .control, install.sh) and the build cache (.pg
         pgVersionStr = flag
         idx += 1
       else:
-        echo "⚠️  Unexpected argument: ", flag
-        idx += 1
+        quit("❌ Unexpected argument for 'pgxtool pull': " & flag)
+
+    if buildLocal and releaseTag.len > 0:
+      quit("❌ Cannot combine '--build' with '--release'/'--tag'. Omit '--build' to pull a pinned release, or omit '--release' to rebuild local images.")
+
+    try:
+      if releaseTag.len > 0:
+        releaseTag = validateReleaseTag(releaseTag)
+      if repoOverride.len > 0:
+        repoOverride = validateImageRepo(repoOverride)
+      elif not buildLocal:
+        discard validateImageRepo(resolvePullImageRepo(getEnv("PGXCROWN_IMAGE", "")))
+    except ValueError:
+      quit("❌ " & getCurrentExceptionMsg())
 
     var targetVersions: seq[int] = @[]
     try:
@@ -1633,7 +1640,10 @@ Clean build artifacts (.so, .sql, .control, install.sh) and the build cache (.pg
     ):
       quit(1)
 
-  else: cli_helper()
+  else:
+    echo "❌ Unknown command: ", arg
+    cli_helper()
+    quit(1)
 
 proc main() =
   let pc = paramCount()

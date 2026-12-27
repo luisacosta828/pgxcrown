@@ -26,9 +26,9 @@ proc parsePgVersion*(verStr: string): int =
 
 proc parsePgVersionList*(pgVersionStr: string, allVersions: bool, defaultVersion: int = LatestPgVersion): seq[int] =
   ## Parses `--pg` / `--all` selectors into a deduplicated ordered list of PostgreSQL major versions.
-  if allVersions:
-    return @SupportedPgVersions
   let cleaned = pgVersionStr.strip()
+  if allVersions and cleaned.len == 0:
+    return @SupportedPgVersions
   if cleaned.len == 0:
     return @[defaultVersion]
   result = @[]
@@ -47,6 +47,70 @@ proc parsePgVersionList*(pgVersionStr: string, allVersions: bool, defaultVersion
         result.add v
   if result.len == 0:
     raise newException(ValueError, "Empty '--pg' version argument.")
+  if allVersions:
+    return @SupportedPgVersions
+
+proc validateImageRepo*(repo: string): string =
+  ## Validates a container image repository name, rejecting empty strings, leading '-'
+  ## (Docker CLI option injection), whitespace, control/NUL chars, '@', or embedded ':tag'.
+  for ch in repo:
+    if ord(ch) < 32 or ord(ch) == 127:
+      raise newException(ValueError, "Invalid container image repository: contains control characters.")
+  let s = repo.strip(chars = {' '})
+  if s.len == 0:
+    raise newException(ValueError, "Container image repository cannot be empty.")
+  if s[0] == '-':
+    raise newException(ValueError, "Invalid container image repository '" & s & "': cannot start with '-'.")
+  if s[0] == '/' or s[^1] == '/' or "//" in s:
+    raise newException(ValueError, "Invalid container image repository '" & s & "': malformed path separator.")
+  for ch in s:
+    if ch in {' ', '\t', '\r', '\n'}:
+      raise newException(ValueError, "Invalid container image repository: contains whitespace.")
+    if ch == '@':
+      raise newException(ValueError, "Invalid container image repository '" & s & "': digests ('@') are not allowed.")
+    if ch notin {'a'..'z', 'A'..'Z', '0'..'9', '.', '_', '-', '/', ':'}:
+      raise newException(ValueError, "Invalid character '" & ch & "' in container image repository '" & s & "'.")
+  let slashIdx = s.rfind('/')
+  let lastSeg = if slashIdx >= 0: s[slashIdx + 1 .. ^1] else: s
+  if ':' in lastSeg:
+    raise newException(ValueError, "Container image repository '" & s & "' must not include a tag (':').")
+  if ':' in s:
+    let firstSlash = s.find('/')
+    let hostSeg = if firstSlash >= 0: s[0 ..< firstSlash] else: s
+    let colonCount = s.count(':')
+    if colonCount > 1 or ':' notin hostSeg:
+      raise newException(ValueError, "Invalid ':' placement in container image repository '" & s & "'.")
+    let portStr = hostSeg.split(':', maxsplit = 1)[1]
+    if portStr.len == 0:
+      raise newException(ValueError, "Empty port in container image repository '" & s & "'.")
+    for ch in portStr:
+      if ch notin {'0'..'9'}:
+        raise newException(ValueError, "Non-numeric port in container image repository '" & s & "'.")
+  return s
+
+proc validateReleaseTag*(releaseTag: string): string =
+  ## Validates and normalizes a pinned release tag (e.g. '0.34.0' or 'v0.34.0'),
+  ## rejecting empty/prefix-only tags, leading '-', whitespace, control chars, or ':', '@', '/'.
+  for ch in releaseTag:
+    if ord(ch) < 32 or ord(ch) == 127:
+      raise newException(ValueError, "Invalid release tag: contains control characters.")
+  var cleanTag = releaseTag.strip(chars = {' '})
+  if cleanTag.len > 0 and (cleanTag[0] == 'v' or cleanTag[0] == 'V'):
+    cleanTag = cleanTag[1..^1]
+  if cleanTag.len == 0:
+    raise newException(ValueError, "Release tag cannot be empty (example: '0.34.0' or 'v0.34.0').")
+  if cleanTag.len > 120:
+    raise newException(ValueError, "Release tag exceeds maximum allowed length (120 characters).")
+  if cleanTag[0] in {'-', '.'}:
+    raise newException(ValueError, "Invalid release tag '" & releaseTag.strip() & "': cannot start with '-' or '.'.")
+  for ch in cleanTag:
+    if ch in {' ', '\t', '\r', '\n'}:
+      raise newException(ValueError, "Invalid release tag: contains whitespace.")
+    if ch in {':', '@', '/', '\\'}:
+      raise newException(ValueError, "Invalid release tag '" & releaseTag.strip() & "': cannot contain '" & ch & "'.")
+    if ch notin {'a'..'z', 'A'..'Z', '0'..'9', '.', '_', '-'}:
+      raise newException(ValueError, "Invalid character '" & ch & "' in release tag '" & releaseTag.strip() & "'.")
+  return cleanTag
 
 proc resolvePullImageRepo*(customImageEnv: string = ""): string =
   ## Resolves the container registry repository used by `pgxtool pull`.
@@ -55,13 +119,15 @@ proc resolvePullImageRepo*(customImageEnv: string = ""): string =
 
 proc formatPullImageTag*(repo: string, pgVersion: int, releaseTag: string = ""): string =
   ## Builds either `<repo>:<pgVersion>` (rolling) or `<repo>:<pgVersion>-<release>` (pinned).
-  var cleanTag = releaseTag.strip()
-  if cleanTag.len > 0 and (cleanTag[0] == 'v' or cleanTag[0] == 'V'):
-    cleanTag = cleanTag[1..^1]
-  if cleanTag.len == 0:
-    repo & ":" & $pgVersion
+  let cleanRepo = validateImageRepo(repo)
+  for ch in releaseTag:
+    if ord(ch) < 32 or ord(ch) == 127:
+      raise newException(ValueError, "Invalid release tag: contains control characters.")
+  if releaseTag.strip(chars = {' '}).len == 0:
+    cleanRepo & ":" & $pgVersion
   else:
-    repo & ":" & $pgVersion & "-" & cleanTag
+    let cleanTag = validateReleaseTag(releaseTag)
+    cleanRepo & ":" & $pgVersion & "-" & cleanTag
 
 proc detectHostPgVersion*(): int =
   let p = findExe("pg_config")
@@ -152,25 +218,50 @@ proc findPgxcrownDockerDir*(): string =
     result = walkUpForDockerDir(appExe.parentDir)
     if result.len > 0: return
     when not defined(windows):
-      if symlinkExists(appExe):
+      var resolved = appExe
+      var hops = 0
+      while resolved.len > 0 and hops < 8 and symlinkExists(resolved):
+        inc hops
         try:
-          let resolved = expandSymlink(appExe)
-          let absResolved = if resolved.isAbsolute: resolved else: appExe.parentDir / resolved
-          result = walkUpForDockerDir(absResolved.parentDir)
-          if result.len > 0: return
+          let target = expandSymlink(resolved)
+          resolved = if target.isAbsolute: target else: resolved.parentDir / target
         except OSError:
-          discard
+          break
+      if resolved != appExe and resolved.len > 0:
+        result = walkUpForDockerDir(resolved.parentDir)
+        if result.len > 0: return
 
   if isValidPgxcrownRepoDir(CompileTimeRepoRoot):
     return CompileTimeRepoRoot / "docker"
   return ""
 
-proc buildPgxcrownImage*(docker: DockerDriver, pgVersion: int, dockerDir: string): bool =
-  ## Builds pgxcrown:<pgVersion> locally using docker/Dockerfile from the repository root.
-  let imageTag = getCanonicalImageTag(pgVersion)
+proc buildPgxcrownImage*(
+  docker: DockerDriver,
+  pgVersion: int,
+  dockerDir: string,
+  repoOverride: string = "",
+  isExplicitBuild: bool = false
+): bool =
+  ## Builds `<repo>:<pgVersion>` locally using docker/Dockerfile from the repository root.
+  var targetRepo: string
+  try:
+    if repoOverride.strip().len > 0:
+      targetRepo = validateImageRepo(repoOverride)
+    elif isExplicitBuild:
+      targetRepo = DefaultLocalImageRepo
+    else:
+      targetRepo = validateImageRepo(getPgxcrownImageRepo())
+  except ValueError as e:
+    echo "❌ ", e.msg
+    return false
+
+  let imageTag = targetRepo & ":" & $pgVersion
   let dockerfile = dockerDir / "Dockerfile"
   let repoRoot = dockerDir.parentDir
-  echo "🏗️  [DOCKER BUILD] Image '", imageTag, "' not found locally; building from ", dockerDir, "..."
+  if isExplicitBuild:
+    echo "🏗️  [DOCKER BUILD] Building image '", imageTag, "' from ", dockerDir, "..."
+  else:
+    echo "🏗️  [DOCKER BUILD] Image '", imageTag, "' not found locally; building from ", dockerDir, "..."
   let buildArgs = "build --file " & quoteShell(dockerfile) &
                   " --build-arg " & quoteShell("PG_TAG=" & $pgVersion) &
                   " --tag " & quoteShell(imageTag) &
@@ -179,7 +270,10 @@ proc buildPgxcrownImage*(docker: DockerDriver, pgVersion: int, dockerDir: string
     echo "❌ Failed to build Docker image '", imageTag, "' from ", dockerfile
     return false
   if pgVersion == LatestPgVersion:
-    discard docker.execCmdRaw("tag " & quoteShell(imageTag) & " " & quoteShell(getPgxcrownImageRepo() & ":latest"))
+    let (tagOut, tagCode) = docker.execCmdRaw("tag " & quoteShell(imageTag) & " " & quoteShell(targetRepo & ":latest"))
+    if tagCode != 0:
+      echo "❌ Failed to tag Docker image '", imageTag, "' as '", targetRepo, ":latest': ", tagOut.strip()
+      return false
   return true
 
 proc pullImage*(docker: DockerDriver, imageTag: string): bool =
@@ -212,41 +306,81 @@ proc pullPgxcrownImages*(
 
   var results: seq[(int, bool)] = @[]
   var allOk = true
+  let customEnv = getEnv("PGXCROWN_IMAGE", "").strip()
+  let customOverride = repoOverride.strip()
 
   if buildLocal:
+    if releaseTag.strip().len > 0:
+      echo "❌ Cannot combine '--build' with '--release'/'--tag'. Omit '--build' to pull a pinned release, or omit '--release' to rebuild local images."
+      return false
+    var buildRepo = DefaultLocalImageRepo
+    if customOverride.len > 0:
+      try:
+        buildRepo = validateImageRepo(customOverride)
+      except ValueError as e:
+        echo "❌ ", e.msg
+        return false
     let dockerDir = findPgxcrownDockerDir()
     if dockerDir.len == 0:
       echo "❌ Cannot locate docker/Dockerfile; omit --build to pull prebuilt GHCR images."
       return false
+    var anyOk = false
     for ver in targetVersions:
-      let ok = docker.buildPgxcrownImage(ver, dockerDir)
+      let ok = docker.buildPgxcrownImage(ver, dockerDir, repoOverride = buildRepo, isExplicitBuild = true)
       results.add((ver, ok))
-      if not ok:
+      if ok:
+        anyOk = true
+      else:
         allOk = false
+    if anyOk and customEnv.len == 0 and customOverride.len > 0 and
+        buildRepo != DefaultLocalImageRepo and buildRepo != DefaultRegistryImageRepo:
+      echo "ℹ️  Note: to run tests against '", buildRepo, "', set: PGXCROWN_IMAGE=", buildRepo, " pgxtool test <project>"
   else:
-    let customEnv = getEnv("PGXCROWN_IMAGE", "").strip()
-    let customOverride = repoOverride.strip()
-    let repo = if customOverride.len > 0: customOverride else: resolvePullImageRepo(customEnv)
-    let cleanRelease = releaseTag.strip()
+    var repo: string
+    var cleanRelease = ""
+    try:
+      repo = validateImageRepo(if customOverride.len > 0: customOverride else: resolvePullImageRepo(customEnv))
+      if releaseTag.len > 0 and releaseTag.strip(chars = {' '}).len > 0:
+        cleanRelease = validateReleaseTag(releaseTag)
+      else:
+        for ch in releaseTag:
+          if ord(ch) < 32 or ord(ch) == 127:
+            raise newException(ValueError, "Invalid release tag: contains control characters.")
+    except ValueError as e:
+      echo "❌ ", e.msg
+      return false
+
+    var anyOk = false
     for ver in targetVersions:
       let pullTag = formatPullImageTag(repo, ver, cleanRelease)
-      let ok = docker.pullImageLive(pullTag)
+      var ok = docker.pullImageLive(pullTag)
       if ok:
         let rollingTag = repo & ":" & $ver
         if cleanRelease.len > 0:
-          discard docker.execCmdRaw("tag " & quoteShell(pullTag) & " " & quoteShell(rollingTag))
-        if ver == LatestPgVersion:
-          discard docker.execCmdRaw("tag " & quoteShell(rollingTag) & " " & quoteShell(repo & ":latest"))
-        if customEnv.len == 0 and customOverride.len == 0 and repo == DefaultRegistryImageRepo and
-            docker.isImagePresent(DefaultLocalImageRepo & ":" & $ver):
-          echo "⚠️  Note: local image '", DefaultLocalImageRepo, ":", ver,
-               "' exists and takes precedence over GHCR in 'pgxtool test'. " &
-               "Remove it ('docker rmi ", DefaultLocalImageRepo, ":", ver,
-               "'), set PGXCROWN_IMAGE=", DefaultRegistryImageRepo,
-               ", or run 'pgxtool pull --build' inside the repo."
+          let (tagOut, tagCode) = docker.execCmdRaw("tag " & quoteShell(pullTag) & " " & quoteShell(rollingTag))
+          if tagCode != 0:
+            echo "❌ Failed to tag Docker image '", pullTag, "' as '", rollingTag, "': ", tagOut.strip()
+            ok = false
+        elif ver == LatestPgVersion:
+          let (tagOut, tagCode) = docker.execCmdRaw("tag " & quoteShell(rollingTag) & " " & quoteShell(repo & ":latest"))
+          if tagCode != 0:
+            echo "❌ Failed to tag Docker image '", rollingTag, "' as '", repo, ":latest': ", tagOut.strip()
+            ok = false
+        if ok:
+          anyOk = true
+          if customEnv.len == 0 and repo == DefaultRegistryImageRepo and
+              docker.isImagePresent(DefaultLocalImageRepo & ":" & $ver):
+            echo "⚠️  Note: local image '", DefaultLocalImageRepo, ":", ver,
+                 "' exists and takes precedence over GHCR in 'pgxtool test'. " &
+                 "Remove it ('docker rmi ", DefaultLocalImageRepo, ":", ver,
+                 "'), set PGXCROWN_IMAGE=", DefaultRegistryImageRepo,
+                 ", or run 'pgxtool pull --build' inside the repo."
       results.add((ver, ok))
       if not ok:
         allOk = false
+    if anyOk and customEnv.len == 0 and customOverride.len > 0 and
+        repo != DefaultRegistryImageRepo and repo != DefaultLocalImageRepo:
+      echo "ℹ️  Note: to run tests against '", repo, "', set: PGXCROWN_IMAGE=", repo, " pgxtool test <project>"
 
   if targetVersions.len > 1:
     let actionLabel = if buildLocal: "BUILT" else: "PULLED"
