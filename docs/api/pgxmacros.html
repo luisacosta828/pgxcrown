@@ -105,7 +105,7 @@
 <h2><a class="toc-backref" id="internal-layered-architecture-under-nimsrcslashpgxcrownslashprivateslashmacrosslash" href="#internal-layered-architecture-under-nimsrcslashpgxcrownslashprivateslashmacrosslash">Internal Layered Architecture (under <tt class="docutils literal"><span class="pre"><span class="Identifier">src</span><span class="Operator">/</span><span class="Identifier">pgxcrown</span><span class="Operator">/</span><span class="Identifier">private</span><span class="Operator">/</span><span class="Identifier">macros</span><span class="Operator">/</span></span></tt>)</a></h2><ul class="simple"><li><tt class="docutils literal"><span class="pre"><span class="Identifier">cache</span></span></tt>: compile-time <tt class="docutils literal"><span class="pre"><span class="Identifier">CacheTable</span></span></tt> registry &amp; monotonic index counter.</li>
 <li><tt class="docutils literal"><span class="pre"><span class="Identifier">checks</span></span></tt>: security pragma guards, volatility parsing, return analysis.</li>
 <li><tt class="docutils literal"><span class="pre"><span class="Identifier">ast</span></span></tt>: AST rewriting (<tt class="docutils literal"><span class="pre"><span class="Identifier">result</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">echo</span></span></tt>, stack guards) &amp; return walkers.</li>
-<li><tt class="docutils literal"><span class="pre"><span class="Identifier">abi</span></span></tt>: <tt class="docutils literal"><span class="pre"><span class="Identifier">bindSym</span></span></tt> C-ABI bridge, parameter fetching, <tt class="docutils literal"><span class="pre"><span class="Identifier">codec</span></span></tt>-delegated Datum marshaling, and <tt class="docutils literal"><span class="pre"><span class="Identifier">DirectFunctionCall</span></span></tt> stubs.</li>
+<li><tt class="docutils literal"><span class="pre"><span class="Identifier">abi</span></span></tt>: <tt class="docutils literal"><span class="pre"><span class="Identifier">bindSym</span></span></tt> C-ABI bridge, parameter fetching, <tt class="docutils literal"><span class="pre"><span class="Identifier">codec</span></span></tt>-delegated Datum marshaling, and native <tt class="docutils literal"><span class="pre"><span class="Identifier">buildPureNimProc</span></span></tt> preservation.</li>
 <li><tt class="docutils literal"><span class="pre"><span class="Identifier">returns</span></span></tt>: scalar, <tt class="docutils literal"><span class="pre"><span class="Identifier">Option</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt> SRF, iterator SRF, and panic-shield wrappers.</li>
 </ul>
 
@@ -126,8 +126,8 @@
   <dd>
     
     Registers a PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Keyword">enum</span></span></tt> or <tt class="docutils literal"><span class="pre"><span class="Keyword">distinct</span></span></tt> type definition, passes through <tt class="docutils literal"><span class="pre"><span class="Keyword">object</span></span></tt>/<tt class="docutils literal"><span class="pre"><span class="Keyword">tuple</span></span></tt> type definitions, or wraps a routine/iterator as a V1 UDF.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pgxmacros.nim#L142" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pgxmacros.nim#L142" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pgxmacros.nim#L176" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pgxmacros.nim#L176" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -139,8 +139,8 @@
   <dd>
     
     Wraps an overloaded PostgreSQL routine using explicit C symbol <tt class="docutils literal"><span class="pre"><span class="Identifier">customSym</span></span></tt>, recording it in the overload cache table. Type definitions pass through.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pgxmacros.nim#L134" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pgxmacros.nim#L134" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pgxmacros.nim#L168" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pgxmacros.nim#L168" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -152,8 +152,8 @@
   <dd>
     
     Wraps a PostgreSQL routine or iterator using explicit C symbol <tt class="docutils literal"><span class="pre"><span class="Identifier">customSym</span></span></tt>. Type definitions are returned unchanged.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pgxmacros.nim#L126" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pgxmacros.nim#L126" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pgxmacros.nim#L160" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pgxmacros.nim#L160" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -169,7 +169,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 02:56:44 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 20:30:19 UTC</small>
       </div>
     </div>
   </div>

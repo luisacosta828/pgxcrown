@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Replaced `DirectFunctionCall` inter-UDF round-trip stubs with direct native Nim calls (`buildPureNimProc` + thin V1 adapter in `pgxmacros.nim` and `private/macros/abi.nim`), eliminating `Datum` double-boxing and restoring native `try/except`, `finally`, and ARC destructors across UDF boundaries.
+
+### Fixed
+- Replaced remaining unguarded `numeric_out` / `enum_out` calls with `PG_TRY`-safe helpers (`pgx_numeric_out_safe`, `pgx_enum_oid_to_label`) and removed 10 obsolete unguarded numeric helpers plus `pgx_direct_call0`/`pgx_direct_call_n` from `c_headers/pgx_types.h`.
+
 ## [0.34.0] - 2026-12-26
 
 ### Added

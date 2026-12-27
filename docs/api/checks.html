@@ -113,6 +113,10 @@
   <li><a class="reference" href="#parseRoutinePragmas%2CNimNode" title="parseRoutinePragmas(fn: NimNode): RoutinePragmaFlags">parseRoutinePragmas(fn: NimNode): RoutinePragmaFlags</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">usesLowlevelFcinfo
+  <li><a class="reference" href="#usesLowlevelFcinfo%2CNimNode" title="usesLowlevelFcinfo(node: NimNode): bool">usesLowlevelFcinfo(node: NimNode): bool</a></li>
+
+</ul>
 
     </ul>
   </details>
@@ -219,7 +223,7 @@
     <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Rejects direct calls to registered <tt class="docutils literal"><span class="pre"><span class="Identifier">SETOF</span></span></tt>/SRF-only routines inside UDFs, because <tt class="docutils literal"><span class="pre"><span class="Identifier">DirectFunctionCall</span></span></tt> provides no <tt class="docutils literal"><span class="pre"><span class="Identifier">ReturnSetInfo</span></span></tt> SRF context.
+    Rejects direct calls to registered <tt class="docutils literal"><span class="pre"><span class="Identifier">SETOF</span></span></tt>/SRF-only routines inside UDFs, because calling an SRF directly provides no PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">ReturnSetInfo</span></span></tt> context.
     <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/checks.nim#L87" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
 <a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/checks.nim#L87" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
@@ -234,8 +238,8 @@
   <dd>
     
     Returns <tt class="docutils literal"><span class="pre"><span class="Identifier">true</span></span></tt> when every control-flow path ending at <tt class="docutils literal"><span class="pre"><span class="Identifier">node</span></span></tt> terminates in an explicit <tt class="docutils literal"><span class="pre"><span class="Keyword">return</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Keyword">raise</span></span></tt>, or legacy return template call.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/checks.nim#L116" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/checks.nim#L116" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/checks.nim#L159" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/checks.nim#L159" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -262,8 +266,8 @@
   <dd>
     
     Classifies whether <tt class="docutils literal"><span class="pre"><span class="Identifier">n</span></span></tt> behaves as a statement (rather than a trailing value expression) for implicit-return finalization.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/checks.nim#L156" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/checks.nim#L156" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/checks.nim#L199" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/checks.nim#L199" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -283,6 +287,20 @@
 </div>
 
 </div>
+<div id="usesLowlevelFcinfo-procs-all">
+  <div id="usesLowlevelFcinfo,NimNode">
+  <dt><pre><span class="Keyword">proc</span> <a href="#usesLowlevelFcinfo%2CNimNode"><span class="Identifier">usesLowlevelFcinfo</span></a><span class="Other">(</span><span class="Identifier">node</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">bool</span> {.<span class="Identifier">compileTime</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Returns <tt class="docutils literal"><span class="pre"><span class="Identifier">true</span></span></tt> when <tt class="docutils literal"><span class="pre"><span class="Identifier">node</span></span></tt> references PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">fcinfo</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">PG_GETARG_</span><span class="Operator">*</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">PG_RETURN_</span><span class="Operator">*</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Keyword">return</span><span class="Operator">*</span></span></tt>/<tt class="docutils literal"><span class="pre"><span class="Identifier">SRF_RETURN_</span><span class="Operator">*</span></span></tt> templates, or <tt class="docutils literal"><span class="pre"><span class="Identifier">get</span><span class="Operator">*</span></span></tt> argument extractors that require the inline V1 <tt class="docutils literal"><span class="pre"><span class="Identifier">fcinfo</span></span></tt> frame.
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/checks.nim#L124" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/checks.nim#L124" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
 
   </dl>
 </div>
@@ -293,7 +311,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 02:57:14 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 20:30:52 UTC</small>
       </div>
     </div>
   </div>

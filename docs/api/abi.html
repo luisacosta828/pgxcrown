@@ -72,30 +72,12 @@
   <li><a class="reference" href="#bindBasicSym%2Cstring" title="bindBasicSym(name: string): NimNode">bindBasicSym(name: string): NimNode</a></li>
 
 </ul>
-<ul class="simple nested-toc-section">buildArgDatumExpr
-  <li><a class="reference" href="#buildArgDatumExpr%2Cstring%2CNimNode" title="buildArgDatumExpr(typeStr: string; valExpr: NimNode): NimNode">buildArgDatumExpr(typeStr: string; valExpr: NimNode): NimNode</a></li>
-
-</ul>
-<ul class="simple nested-toc-section">buildCastEffectBlock
-  <li><a class="reference" href="#buildCastEffectBlock%2CRoutinePragmaFlags%2CNimNode" title="buildCastEffectBlock(flags: RoutinePragmaFlags; coreStmts: NimNode): NimNode">buildCastEffectBlock(flags: RoutinePragmaFlags; coreStmts: NimNode): NimNode</a></li>
+<ul class="simple nested-toc-section">buildAdapterParamDecls
+  <li><a class="reference" href="#buildAdapterParamDecls%2CNimNode%2CNimNode" title="buildAdapterParamDecls(fn: NimNode; varSection: NimNode): seq[NimNode]">buildAdapterParamDecls(fn: NimNode; varSection: NimNode): seq[NimNode]</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">buildDatumConvExpr
   <li><a class="reference" href="#buildDatumConvExpr%2Cstring%2CNimNode%2Cbool" title="buildDatumConvExpr(typeStr: string; valExpr: NimNode; isPgxOutput: bool = false): NimNode">buildDatumConvExpr(typeStr: string; valExpr: NimNode; isPgxOutput: bool = false): NimNode</a></li>
-
-</ul>
-<ul class="simple nested-toc-section">buildDatumToNimExpr
-  <li><a class="reference" href="#buildDatumToNimExpr%2Cstring%2CNimNode%2CNimNode%2Cbool" title="buildDatumToNimExpr(typeStr: string; typeNode: NimNode; datumExpr: NimNode;
-                    isOutputFn: bool = false): NimNode">buildDatumToNimExpr(typeStr: string; typeNode: NimNode; datumExpr: NimNode;
-                    isOutputFn: bool = false): NimNode</a></li>
-
-</ul>
-<ul class="simple nested-toc-section">buildDirectCallWrapper
-  <li><a class="reference" href="#buildDirectCallWrapper%2CNimNode%2Cstring%2Cstring%2CRoutinePragmaFlags" title="buildDirectCallWrapper(fn: NimNode; fnBaseName: string; cSym: string;
-                       flags: RoutinePragmaFlags): tuple[fwdDecl: NimNode,
-    implDecl: NimNode]">buildDirectCallWrapper(fn: NimNode; fnBaseName: string; cSym: string;
-                       flags: RoutinePragmaFlags): tuple[fwdDecl: NimNode,
-    implDecl: NimNode]</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">buildNullGuardExpr
@@ -106,6 +88,12 @@
   <li><a class="reference" href="#buildParamDecls%2CNimNode%2CNimNode%2Cbool%2Cbool" title="buildParamDecls(fn: NimNode; varSection: NimNode; cloneInCtx: bool;
                 addUserResult: bool)">buildParamDecls(fn: NimNode; varSection: NimNode; cloneInCtx: bool;
                 addUserResult: bool)</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">buildPureNimProc
+  <li><a class="reference" href="#buildPureNimProc%2CNimNode%2CRoutinePragmaFlags%2Cproc%28NimNode%2Cbool%29" title="buildPureNimProc(fn: NimNode; flags: RoutinePragmaFlags;
+                 bodyAnalyzer: proc (n: NimNode; rewriteResult: bool): NimNode): NimNode">buildPureNimProc(fn: NimNode; flags: RoutinePragmaFlags;
+                 bodyAnalyzer: proc (n: NimNode; rewriteResult: bool): NimNode): NimNode</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">buildRawParamFetch
@@ -150,7 +138,7 @@
 
     <div id="tocRoot"></div>
     
-    <p class="module-desc"><p>Layer 4 — Hygienic C-ABI Bridge, Parameter Marshaling &amp; DirectCall Stubs.</p>
+    <p class="module-desc"><p>Layer 4 — Hygienic C-ABI Bridge &amp; Parameter Marshaling.</p>
 <p><strong>Internal module — never exported by `src/pgxcrown.nim`.</strong></p>
 
 <h2><a class="toc-backref" id="symbol-hygiene-contract" href="#symbol-hygiene-contract">Symbol Hygiene Contract</a></h2><ul class="simple"><li>Framework and C-ABI symbols (<tt class="docutils literal"><span class="pre"><span class="Identifier">basic</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">pg_abi</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">codec</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">arrays</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">heaptuples</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">spi</span></span></tt>) are bound via <tt class="docutils literal"><span class="pre"><span class="Identifier">bindSym</span></span></tt> so user extensions never need <tt class="docutils literal"><span class="pre"><span class="Identifier">pgxcrown</span><span class="Operator">/</span><span class="Identifier">datatypes</span><span class="Operator">/</span><span class="Identifier">basic</span></span></tt> or internal runtime helpers in scope.</li>
@@ -160,11 +148,12 @@
 </li>
 </ul>
 <p>Delegates built-in scalar, <tt class="docutils literal"><span class="pre"><span class="Identifier">Pg</span><span class="Operator">*</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">JsonNode</span></span></tt>, and array Datum conversions to <tt class="docutils literal"><span class="pre"><span class="Identifier">pgxcrown</span><span class="Operator">/</span><span class="Identifier">datatypes</span><span class="Operator">/</span><span class="Identifier">codec</span></span></tt> and <tt class="docutils literal"><span class="pre"><span class="Identifier">pgxcrown</span><span class="Operator">/</span><span class="Identifier">datatypes</span><span class="Operator">/</span><span class="Identifier">arrays</span></span></tt> while preserving exact target-width casts, <tt class="docutils literal"><span class="pre"><span class="Identifier">pgxOutput</span></span></tt>/<tt class="docutils literal"><span class="pre"><span class="Identifier">cstring</span></span></tt> <tt class="docutils literal"><span class="pre"><span class="Identifier">pstrdup</span></span></tt> semantics, <tt class="docutils literal"><span class="pre"><span class="Identifier">PgVector</span></span></tt> views, and composite <tt class="docutils literal"><span class="pre"><span class="Keyword">object</span></span></tt>/<tt class="docutils literal"><span class="pre"><span class="Keyword">tuple</span></span></tt> handling.</p>
+<p>Scalar, <tt class="docutils literal"><span class="pre"><span class="Identifier">Option</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">void</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">pgxInput</span></span></tt>, and <tt class="docutils literal"><span class="pre"><span class="Identifier">pgxOutput</span></span></tt> UDFs keep their native Nim proc intact (<tt class="docutils literal"><span class="pre"><span class="Identifier">buildPureNimProc</span></span></tt>) so inter-UDF calls run directly with zero double-boxing and full Nim <tt class="docutils literal"><span class="pre"><span class="Keyword">try</span><span class="Operator">/</span><span class="Keyword">except</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Keyword">finally</span></span></tt>, and ARC semantics.</p>
 </p>
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
-    <a class="reference external" href="cache.html">cache</a>, <a class="reference external" href="checks.html">checks</a>, <a class="reference external" href="pg_abi.html">pg_abi</a>, <a class="reference external" href="datum.html">datum</a>, <a class="reference external" href="basic.html">basic</a>, <a class="reference external" href="codec.html">codec</a>, <a class="reference external" href="arrays.html">arrays</a>, <a class="reference external" href="heaptuples.html">heaptuples</a>, <a class="reference external" href="strings.html">strings</a>, <a class="reference external" href="bytea.html">bytea</a>, <a class="reference external" href="uuid.html">uuid</a>, <a class="reference external" href="temporal.html">temporal</a>, <a class="reference external" href="numeric.html">numeric</a>, <a class="reference external" href="jsonb.html">jsonb</a>, <a class="reference external" href="vector.html">vector</a>, <a class="reference external" href="pragmas.html">pragmas</a>, <a class="reference external" href="spi.html">spi</a>
+    <a class="reference external" href="cache.html">cache</a>, <a class="reference external" href="checks.html">checks</a>, <a class="reference external" href="pg_abi.html">pg_abi</a>, <a class="reference external" href="datum.html">datum</a>, <a class="reference external" href="basic.html">basic</a>, <a class="reference external" href="codec.html">codec</a>, <a class="reference external" href="arrays.html">arrays</a>, <a class="reference external" href="heaptuples.html">heaptuples</a>, <a class="reference external" href="strings.html">strings</a>, <a class="reference external" href="bytea.html">bytea</a>, <a class="reference external" href="uuid.html">uuid</a>, <a class="reference external" href="temporal.html">temporal</a>, <a class="reference external" href="numeric.html">numeric</a>, <a class="reference external" href="jsonb.html">jsonb</a>, <a class="reference external" href="vector.html">vector</a>, <a class="reference external" href="spi.html">spi</a>
   </dl>
 </div>
 <div class="section" id="12">
@@ -177,36 +166,22 @@
   <dd>
     
     Resolves internal <tt class="docutils literal"><span class="pre"><span class="Identifier">basic</span></span></tt> / <tt class="docutils literal"><span class="pre"><span class="Identifier">pg_abi</span></span></tt> / datatype symbols hygienically via <tt class="docutils literal"><span class="pre"><span class="Identifier">bindSym</span></span></tt> so user extensions do not need <tt class="docutils literal"><span class="pre"><span class="Identifier">pgxcrown</span><span class="Operator">/</span><span class="Identifier">datatypes</span><span class="Operator">/</span><span class="Identifier">basic</span></span></tt> exported.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L27" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L27" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L30" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L30" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
 
 </div>
-<div id="buildArgDatumExpr-procs-all">
-  <div id="buildArgDatumExpr,string,NimNode">
-  <dt><pre><span class="Keyword">proc</span> <a href="#buildArgDatumExpr%2Cstring%2CNimNode"><span class="Identifier">buildArgDatumExpr</span></a><span class="Other">(</span><span class="Identifier">typeStr</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">valExpr</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">NimNode</span> {.
+<div id="buildAdapterParamDecls-procs-all">
+  <div id="buildAdapterParamDecls,NimNode,NimNode">
+  <dt><pre><span class="Keyword">proc</span> <a href="#buildAdapterParamDecls%2CNimNode%2CNimNode"><span class="Identifier">buildAdapterParamDecls</span></a><span class="Other">(</span><span class="Identifier">fn</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">;</span> <span class="Identifier">varSection</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">NimNode</span><span class="Other">]</span> {.
     <span class="Identifier">compileTime</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Converts an exported UDF stub argument (including <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt> arrays) into a PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt>, delegating built-in arrays to <tt class="docutils literal"><span class="pre"><span class="Identifier">arrays</span><span class="Operator">.</span><span class="Identifier">toPgArray</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L579" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L579" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
-
-  </dd>
-</div>
-
-</div>
-<div id="buildCastEffectBlock-procs-all">
-  <div id="buildCastEffectBlock,RoutinePragmaFlags,NimNode">
-  <dt><pre><span class="Keyword">proc</span> <a href="#buildCastEffectBlock%2CRoutinePragmaFlags%2CNimNode"><span class="Identifier">buildCastEffectBlock</span></a><span class="Other">(</span><span class="Identifier">flags</span><span class="Other">:</span> <a href="checks.html#RoutinePragmaFlags"><span class="Identifier">RoutinePragmaFlags</span></a><span class="Other">;</span> <span class="Identifier">coreStmts</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">NimNode</span> {.
-    <span class="Identifier">compileTime</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
-  <dd>
-    
-    Wraps <tt class="docutils literal"><span class="pre"><span class="Identifier">DirectFunctionCall</span></span></tt> stub statements in the matching effect-cast block and DB read/write marker call required by PostgreSQL volatility rules.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L140" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L140" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    Populates <tt class="docutils literal"><span class="pre"><span class="Identifier">varSection</span></span></tt> with hygienic <tt class="docutils literal"><span class="pre"><span class="Identifier">genSym</span></span></tt> argument variables keeping <tt class="docutils literal"><span class="pre"><span class="Identifier">fn</span></span></tt>'s exact declared Nim types, returning the symbols to pass to the native Nim proc directly (zero shadowing, zero double-boxing).
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L483" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L483" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -220,38 +195,8 @@
   <dd>
     
     Builds the AST expression encoding <tt class="docutils literal"><span class="pre"><span class="Identifier">valExpr</span></span></tt> of Nim type <tt class="docutils literal"><span class="pre"><span class="Identifier">typeStr</span></span></tt> into a PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt>. Delegates scalars, <tt class="docutils literal"><span class="pre"><span class="Identifier">Pg</span><span class="Operator">*</span></span></tt>, and JSONB to <tt class="docutils literal"><span class="pre"><span class="Identifier">codec</span><span class="Operator">.</span><span class="Identifier">toDatum</span></span></tt> with explicit target-width casts so literals (e.g. <tt class="docutils literal"><span class="pre"><span class="FloatNumber">1.5</span></span></tt> in <tt class="docutils literal"><span class="pre"><span class="Identifier">float32</span></span></tt>) encode with exact PostgreSQL bit width.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L514" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L514" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
-
-  </dd>
-</div>
-
-</div>
-<div id="buildDatumToNimExpr-procs-all">
-  <div id="buildDatumToNimExpr,string,NimNode,NimNode,bool">
-  <dt><pre><span class="Keyword">proc</span> <a href="#buildDatumToNimExpr%2Cstring%2CNimNode%2CNimNode%2Cbool"><span class="Identifier">buildDatumToNimExpr</span></a><span class="Other">(</span><span class="Identifier">typeStr</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">typeNode</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">;</span> <span class="Identifier">datumExpr</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">;</span>
-                         <span class="Identifier">isOutputFn</span><span class="Other">:</span> <span class="Identifier">bool</span> <span class="Other">=</span> <span class="Identifier">false</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">NimNode</span> {.<span class="Identifier">compileTime</span><span class="Other">,</span>
-    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
-  <dd>
-    
-    Builds the AST expression decoding a returned PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt> into the callee's Nim return type, delegating built-ins to <tt class="docutils literal"><span class="pre"><span class="Identifier">codec</span><span class="Operator">.</span><span class="Identifier">fromDatum</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L626" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L626" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
-
-  </dd>
-</div>
-
-</div>
-<div id="buildDirectCallWrapper-procs-all">
-  <div id="buildDirectCallWrapper,NimNode,string,string,RoutinePragmaFlags">
-  <dt><pre><span class="Keyword">proc</span> <a href="#buildDirectCallWrapper%2CNimNode%2Cstring%2Cstring%2CRoutinePragmaFlags"><span class="Identifier">buildDirectCallWrapper</span></a><span class="Other">(</span><span class="Identifier">fn</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">;</span> <span class="Identifier">fnBaseName</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span> <span class="Identifier">cSym</span><span class="Other">:</span> <span class="Identifier">string</span><span class="Other">;</span>
-                            <span class="Identifier">flags</span><span class="Other">:</span> <a href="checks.html#RoutinePragmaFlags"><span class="Identifier">RoutinePragmaFlags</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Keyword">tuple</span><span class="Other">[</span><span class="Identifier">fwdDecl</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">,</span>
-    <span class="Identifier">implDecl</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">]</span> {.<span class="Identifier">compileTime</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
-  <dd>
-    
-    Builds an exported typed Nim stub + forward declaration routing inter-UDF calls through PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">DirectFunctionCall</span><span class="Operator">*</span></span></tt> / <tt class="docutils literal"><span class="pre"><span class="Identifier">pgxDirectCall0</span></span></tt> / <tt class="docutils literal"><span class="pre"><span class="Identifier">pgxDirectCallN</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L684" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L684" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L507" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L507" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -264,8 +209,8 @@
   <dd>
     
     Builds <tt class="docutils literal"><span class="pre"><span class="Keyword">if</span> <span class="Identifier">isArgNull</span><span class="Punctuation">(</span><span class="Identifier">argIdx</span><span class="Punctuation">)</span><span class="Punctuation">:</span> <span class="Identifier">nullBranch</span> <span class="Keyword">else</span><span class="Punctuation">:</span> <span class="Identifier">valueBranch</span></span></tt> using a hygienically bound <tt class="docutils literal"><span class="pre"><span class="Identifier">isArgNull</span></span></tt> symbol.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L129" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L129" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L123" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L123" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -278,9 +223,24 @@
     <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Populates <tt class="docutils literal"><span class="pre"><span class="Identifier">varSection</span></span></tt> with local variable declarations unpacking every PostgreSQL argument of <tt class="docutils literal"><span class="pre"><span class="Identifier">fn</span></span></tt>, rewriting <tt class="docutils literal"><span class="pre"><span class="Identifier">string</span> <span class="Operator">-&gt;</span> <span class="Identifier">PgText</span></span></tt> and numeric <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span> <span class="Operator">-&gt;</span> <span class="Identifier">PgVector</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt>, handling <tt class="docutils literal"><span class="pre"><span class="Identifier">Option</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt> and defaults, and optionally adding <tt class="docutils literal"><span class="pre"><span class="Identifier">userResult</span> <span class="Punctuation">{</span><span class="Operator">.</span><span class="Identifier">used</span><span class="Operator">.</span><span class="Punctuation">}</span></span></tt> for non-void routines.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L408" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L408" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    Populates <tt class="docutils literal"><span class="pre"><span class="Identifier">varSection</span></span></tt> with local variable declarations unpacking every PostgreSQL argument of <tt class="docutils literal"><span class="pre"><span class="Identifier">fn</span></span></tt>, rewriting <tt class="docutils literal"><span class="pre"><span class="Identifier">string</span> <span class="Operator">-&gt;</span> <span class="Identifier">PgText</span></span></tt> and numeric <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span> <span class="Operator">-&gt;</span> <span class="Identifier">PgVector</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt> for inline V1/SRF bodies.
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L477" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L477" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="buildPureNimProc-procs-all">
+  <div id="buildPureNimProc,NimNode,RoutinePragmaFlags,proc(NimNode,bool)">
+  <dt><pre><span class="Keyword">proc</span> <a href="#buildPureNimProc%2CNimNode%2CRoutinePragmaFlags%2Cproc%28NimNode%2Cbool%29"><span class="Identifier">buildPureNimProc</span></a><span class="Other">(</span><span class="Identifier">fn</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">;</span> <span class="Identifier">flags</span><span class="Other">:</span> <a href="checks.html#RoutinePragmaFlags"><span class="Identifier">RoutinePragmaFlags</span></a><span class="Other">;</span> <span class="Identifier">bodyAnalyzer</span><span class="Other">:</span> <span class="Keyword">proc</span> <span class="Other">(</span>
+    <span class="Identifier">n</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">;</span> <span class="Identifier">rewriteResult</span><span class="Other">:</span> <span class="Identifier">bool</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">NimNode</span> {.<span class="Identifier">compileTime</span><span class="Other">,</span>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">Exception</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">RootEffect</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    Keeps the user's Nim proc intact (exact signature, overloads, defaults, native <tt class="docutils literal"><span class="pre"><span class="Identifier">result</span></span></tt>/<tt class="docutils literal"><span class="pre"><span class="Keyword">return</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Keyword">try</span><span class="Operator">/</span><span class="Keyword">except</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Keyword">finally</span></span></tt>, and ARC destructors) so inter-UDF calls run natively without <tt class="docutils literal"><span class="pre"><span class="Identifier">DirectFunctionCall</span></span></tt> double-boxing. Injects <tt class="docutils literal"><span class="pre"><span class="Identifier">checkStackDepth</span><span class="Punctuation">(</span><span class="Punctuation">)</span></span></tt> and volatility effect markers.
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L589" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L589" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -294,8 +254,8 @@
   <dd>
     
     Builds the AST expression extracting SQL argument <tt class="docutils literal"><span class="pre"><span class="Identifier">argIdxNode</span></span></tt> as Nim type <tt class="docutils literal"><span class="pre"><span class="Identifier">dt</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L365" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L365" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L323" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L323" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -308,8 +268,8 @@
   <dd>
     
     Returns <tt class="docutils literal"><span class="pre"><span class="Identifier">true</span></span></tt> for built-in scalar, <tt class="docutils literal"><span class="pre"><span class="Identifier">Pg</span><span class="Operator">*</span></span></tt>, JSONB, <tt class="docutils literal"><span class="pre"><span class="Identifier">PgVector</span></span></tt>, and built-in <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt> parameter types handled without composite tuple unpacking.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L263" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L263" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L221" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L221" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -322,8 +282,8 @@
   <dd>
     
     Returns <tt class="docutils literal"><span class="pre"><span class="Identifier">true</span></span></tt> when parameter type <tt class="docutils literal"><span class="pre"><span class="Identifier">dt</span></span></tt> is extracted via <tt class="docutils literal"><span class="pre"><span class="Identifier">getDatum</span><span class="Punctuation">(</span><span class="Identifier">idx</span><span class="Punctuation">)</span></span></tt> rather than a scalar <tt class="docutils literal"><span class="pre"><span class="Identifier">PG_GETARG_</span><span class="Operator">*</span></span></tt> macro.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L254" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L254" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L212" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L212" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -337,8 +297,8 @@
   <dd>
     
     Maps numeric/bool <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt> UDF parameter types to their zero-copy <tt class="docutils literal"><span class="pre"><span class="Identifier">PgVector</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt> view equivalent; returns <tt class="docutils literal"><span class="pre"><span class="Identifier">isVec</span> <span class="Operator">=</span> <span class="Identifier">false</span></span></tt> for other types.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L176" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L176" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L134" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L134" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -351,8 +311,8 @@
   <dd>
     
     When <tt class="docutils literal"><span class="pre"><span class="Identifier">cloneInCtx</span></span></tt> is <tt class="docutils literal"><span class="pre"><span class="Identifier">true</span></span></tt> (closure iterator SRFs), clones borrowed zero-copy views into <tt class="docutils literal"><span class="pre"><span class="Identifier">multi_call_memory_ctx</span></span></tt> so they never dangle past per-tuple caller contexts.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L319" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L319" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L277" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L277" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -365,8 +325,8 @@
   <dd>
     
     Returns the safe default zero expression when a non-<tt class="docutils literal"><span class="pre"><span class="Identifier">Option</span></span></tt>, non-defaulted SQL argument arrives as <tt class="docutils literal"><span class="pre"><span class="Identifier">NULL</span></span></tt>, or <tt class="docutils literal"><span class="pre"><span class="Identifier">newEmptyNode</span><span class="Punctuation">(</span><span class="Punctuation">)</span></span></tt> for composite records.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L280" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L280" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/macros/abi.nim#L238" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/macros/abi.nim#L238" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -382,7 +342,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 02:57:13 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 20:30:50 UTC</small>
       </div>
     </div>
   </div>

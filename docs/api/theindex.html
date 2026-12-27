@@ -1019,31 +1019,13 @@
 <li><a class="reference external"
           data-doc-search-tag="shmem: proc bufferAlign(sz: csize_t): csize_t" href="shmem.html#bufferAlign%2Ccsize_t">shmem: proc bufferAlign(sz: csize_t): csize_t</a></li>
           </ul></dd>
-<dt><a name="buildArgDatumExpr" href="#buildArgDatumExpr"><span>buildArgDatumExpr:</span></a></dt><dd><ul class="simple">
+<dt><a name="buildAdapterParamDecls" href="#buildAdapterParamDecls"><span>buildAdapterParamDecls:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="abi: proc buildArgDatumExpr(typeStr: string; valExpr: NimNode): NimNode" href="abi.html#buildArgDatumExpr%2Cstring%2CNimNode">abi: proc buildArgDatumExpr(typeStr: string; valExpr: NimNode): NimNode</a></li>
-          </ul></dd>
-<dt><a name="buildCastEffectBlock" href="#buildCastEffectBlock"><span>buildCastEffectBlock:</span></a></dt><dd><ul class="simple">
-<li><a class="reference external"
-          data-doc-search-tag="abi: proc buildCastEffectBlock(flags: RoutinePragmaFlags; coreStmts: NimNode): NimNode" href="abi.html#buildCastEffectBlock%2CRoutinePragmaFlags%2CNimNode">abi: proc buildCastEffectBlock(flags: RoutinePragmaFlags; coreStmts: NimNode): NimNode</a></li>
+          data-doc-search-tag="abi: proc buildAdapterParamDecls(fn: NimNode; varSection: NimNode): seq[NimNode]" href="abi.html#buildAdapterParamDecls%2CNimNode%2CNimNode">abi: proc buildAdapterParamDecls(fn: NimNode; varSection: NimNode): seq[NimNode]</a></li>
           </ul></dd>
 <dt><a name="buildDatumConvExpr" href="#buildDatumConvExpr"><span>buildDatumConvExpr:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="abi: proc buildDatumConvExpr(typeStr: string; valExpr: NimNode; isPgxOutput: bool = false): NimNode" href="abi.html#buildDatumConvExpr%2Cstring%2CNimNode%2Cbool">abi: proc buildDatumConvExpr(typeStr: string; valExpr: NimNode; isPgxOutput: bool = false): NimNode</a></li>
-          </ul></dd>
-<dt><a name="buildDatumToNimExpr" href="#buildDatumToNimExpr"><span>buildDatumToNimExpr:</span></a></dt><dd><ul class="simple">
-<li><a class="reference external"
-          data-doc-search-tag="abi: proc buildDatumToNimExpr(typeStr: string; typeNode: NimNode; datumExpr: NimNode;
-                    isOutputFn: bool = false): NimNode" href="abi.html#buildDatumToNimExpr%2Cstring%2CNimNode%2CNimNode%2Cbool">abi: proc buildDatumToNimExpr(typeStr: string; typeNode: NimNode; datumExpr: NimNode;
-                    isOutputFn: bool = false): NimNode</a></li>
-          </ul></dd>
-<dt><a name="buildDirectCallWrapper" href="#buildDirectCallWrapper"><span>buildDirectCallWrapper:</span></a></dt><dd><ul class="simple">
-<li><a class="reference external"
-          data-doc-search-tag="abi: proc buildDirectCallWrapper(fn: NimNode; fnBaseName: string; cSym: string;
-                       flags: RoutinePragmaFlags): tuple[fwdDecl: NimNode,
-    implDecl: NimNode]" href="abi.html#buildDirectCallWrapper%2CNimNode%2Cstring%2Cstring%2CRoutinePragmaFlags">abi: proc buildDirectCallWrapper(fn: NimNode; fnBaseName: string; cSym: string;
-                       flags: RoutinePragmaFlags): tuple[fwdDecl: NimNode,
-    implDecl: NimNode]</a></li>
           </ul></dd>
 <dt><a name="buildEffectPragmas" href="#buildEffectPragmas"><span>buildEffectPragmas:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -1076,6 +1058,12 @@
           data-doc-search-tag="pg_abi: proc buildPgArray(elems: ptr Datum; nulls: ptr bool; hasNulls: bool; len: cint;
              elmtype: Oid; elmlen: cint; elmbyval: bool; elmalign: cchar): ptr ArrayType" href="pg_abi.html#buildPgArray%2Cptr.Datum%2Cptr.bool%2Cbool%2Ccint%2COid%2Ccint%2Cbool%2Ccchar">pg_abi: proc buildPgArray(elems: ptr Datum; nulls: ptr bool; hasNulls: bool; len: cint;
              elmtype: Oid; elmlen: cint; elmbyval: bool; elmalign: cchar): ptr ArrayType</a></li>
+          </ul></dd>
+<dt><a name="buildPureNimProc" href="#buildPureNimProc"><span>buildPureNimProc:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="abi: proc buildPureNimProc(fn: NimNode; flags: RoutinePragmaFlags;
+                 bodyAnalyzer: proc (n: NimNode; rewriteResult: bool): NimNode): NimNode" href="abi.html#buildPureNimProc%2CNimNode%2CRoutinePragmaFlags%2Cproc%28NimNode%2Cbool%29">abi: proc buildPureNimProc(fn: NimNode; flags: RoutinePragmaFlags;
+                 bodyAnalyzer: proc (n: NimNode; rewriteResult: bool): NimNode): NimNode</a></li>
           </ul></dd>
 <dt><a name="buildRawParamFetch" href="#buildRawParamFetch"><span>buildRawParamFetch:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -4995,16 +4983,6 @@
 <li><a class="reference external"
           data-doc-search-tag="lwlock: proc pgxCurrentTimeMs(): int64" href="lwlock.html#pgxCurrentTimeMs">lwlock: proc pgxCurrentTimeMs(): int64</a></li>
           </ul></dd>
-<dt><a name="pgxDirectCall0" href="#pgxDirectCall0"><span>pgxDirectCall0:</span></a></dt><dd><ul class="simple">
-<li><a class="reference external"
-          data-doc-search-tag="pg_abi: proc pgxDirectCall0(fn: pointer; retIsNull: ptr bool = nil): Datum" href="pg_abi.html#pgxDirectCall0%2Cpointer%2Cptr.bool">pg_abi: proc pgxDirectCall0(fn: pointer; retIsNull: ptr bool = nil): Datum</a></li>
-          </ul></dd>
-<dt><a name="pgxDirectCallN" href="#pgxDirectCallN"><span>pgxDirectCallN:</span></a></dt><dd><ul class="simple">
-<li><a class="reference external"
-          data-doc-search-tag="pg_abi: proc pgxDirectCallN(fn: pointer; nargs: cint; args: ptr Datum; nulls: ptr bool;
-               retIsNull: ptr bool = nil): Datum" href="pg_abi.html#pgxDirectCallN%2Cpointer%2Ccint%2Cptr.Datum%2Cptr.bool%2Cptr.bool">pg_abi: proc pgxDirectCallN(fn: pointer; nargs: cint; args: ptr Datum; nulls: ptr bool;
-               retIsNull: ptr bool = nil): Datum</a></li>
-          </ul></dd>
 <dt><a name="pgxDistinct" href="#pgxDistinct"><span>pgxDistinct:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="cache: const pgxDistinct" href="cache.html#pgxDistinct">cache: const pgxDistinct</a></li>
@@ -5128,6 +5106,12 @@
           data-doc-search-tag="pg_abi: proc pgx_numeric_in_safe(s: cstring; hadErr: ptr bool; errbuf: cstring;
                     errlen: csize_t): pointer" href="pg_abi.html#pgx_numeric_in_safe%2Ccstring%2Cptr.bool%2Ccstring%2Ccsize_t">pg_abi: proc pgx_numeric_in_safe(s: cstring; hadErr: ptr bool; errbuf: cstring;
                     errlen: csize_t): pointer</a></li>
+          </ul></dd>
+<dt><a name="pgx_numeric_out_safe" href="#pgx_numeric_out_safe"><span>pgx_numeric_out_safe:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pg_abi: proc pgx_numeric_out_safe(n: pointer; hadErr: ptr bool; errbuf: cstring;
+                     errlen: csize_t): cstring" href="pg_abi.html#pgx_numeric_out_safe%2Cpointer%2Cptr.bool%2Ccstring%2Ccsize_t">pg_abi: proc pgx_numeric_out_safe(n: pointer; hadErr: ptr bool; errbuf: cstring;
+                     errlen: csize_t): cstring</a></li>
           </ul></dd>
 <dt><a name="pgx_numeric_round_safe" href="#pgx_numeric_round_safe"><span>pgx_numeric_round_safe:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -7521,6 +7505,10 @@
 <li><a class="reference external"
           data-doc-search-tag="temporal: const UsecsPerSec" href="temporal.html#UsecsPerSec">temporal: const UsecsPerSec</a></li>
           </ul></dd>
+<dt><a name="usesLowlevelFcinfo" href="#usesLowlevelFcinfo"><span>usesLowlevelFcinfo:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="checks: proc usesLowlevelFcinfo(node: NimNode): bool" href="checks.html#usesLowlevelFcinfo%2CNimNode">checks: proc usesLowlevelFcinfo(node: NimNode): bool</a></li>
+          </ul></dd>
 <dt><a name="UtilityStmtInfo" href="#UtilityStmtInfo"><span>UtilityStmtInfo:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="utility_hook: object UtilityStmtInfo" href="utility_hook.html#UtilityStmtInfo">utility_hook: object UtilityStmtInfo</a></li>
@@ -7919,7 +7907,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 02:57:17 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 20:30:54 UTC</small>
       </div>
     </div>
   </div>
