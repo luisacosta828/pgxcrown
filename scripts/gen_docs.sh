@@ -22,6 +22,7 @@ MODULES=(
   src/pgxcrown/runtime/lwlock.nim
   src/pgxcrown/runtime/shm_mq.nim
   src/pgxcrown/runtime/guc.nim
+  src/pgxcrown/runtime/aggregates.nim
   src/pgxcrown/runtime/xact.nim
   src/pgxcrown/runtime/allocator.nim
   src/pgxcrown/runtime/memcontext.nim
@@ -51,6 +52,7 @@ MODULES=(
   src/pgxcrown/datatypes/heaptuples.nim
   src/pgxcrown/private/pg_abi.nim
   src/pgxcrown/private/macros/abi.nim
+  src/pgxcrown/private/macros/aggregates.nim
   src/pgxcrown/private/macros/ast.nim
   src/pgxcrown/private/macros/cache.nim
   src/pgxcrown/private/macros/checks.nim

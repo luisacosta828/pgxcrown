@@ -1,0 +1,6 @@
+{
+  "version": "0.1.0",
+  "comment": "Custom Aggregates v1 E2E verification suite",
+  "relocatable": true,
+  "trusted": true
+}

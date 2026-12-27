@@ -2009,8 +2009,14 @@ macro decorateMainFunctions*() =
       res.add bindCall
 
     for el in m.v1Fns:
-      res.add quote do:
-        PG_FUNCTION_INFO_V1(`el.repr`)
+      let symStr = el.repr
+      if symStr.startsWith("_") or "__" in symStr:
+        res.add newNimNode(nnkPragma).add(
+          newColonExpr(newIdentNode("emit"), newLit("PG_FUNCTION_INFO_V1(" & symStr & ");"))
+        )
+      else:
+        res.add quote do:
+          PG_FUNCTION_INFO_V1(`el.repr`)
 
     if m.isMain:
       var combinedInitCalls = newStmtList()

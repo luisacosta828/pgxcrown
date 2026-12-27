@@ -120,7 +120,7 @@ export pragmas
 export datum
 export codec
 export toString, optPgTextToOptString, toSeq, optPgVectorToOptSeq
-export pgx, pgxWithSym, pgxOverloadSym
+export pgx, pgxWithSym, pgxOverloadSym, pgxBindAggregate
 export reports
 export heaptuples
 export vector

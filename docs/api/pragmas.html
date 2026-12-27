@@ -110,6 +110,14 @@
   <li><a class="reference" href="#parallelSafe.t" title="parallelSafe()">parallelSafe()</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">pgxAggregate
+  <li><a class="reference" href="#pgxAggregate.t%2Cstring%2Cbool%2Cbool%2Cstring%2Cint32%2Cstring" title="pgxAggregate(name: string = &quot;&quot;; parallelSafe: bool = false;
+             parallelRestricted: bool = false; initcond: string = &quot;&quot;;
+             sspace: int32 = 0; finalfuncModify: string = &quot;&quot;)">pgxAggregate(name: string = &quot;&quot;; parallelSafe: bool = false;
+             parallelRestricted: bool = false; initcond: string = &quot;&quot;;
+             sspace: int32 = 0; finalfuncModify: string = &quot;&quot;)</a></li>
+
+</ul>
 <ul class="simple nested-toc-section">pgxInit
   <li><a class="reference" href="#pgxInit.t" title="pgxInit()">pgxInit()</a></li>
 
@@ -230,8 +238,8 @@
     <p>Declares extension-level metadata (<tt class="docutils literal"><span class="pre"><span class="Identifier">version</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">comment</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">relocatable</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">trusted</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">schema</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">requires</span></span></tt>) parsed at Pass 1 to render <tt class="docutils literal"><span class="pre"><span class="Operator">&lt;</span><span class="Identifier">ext</span><span class="Operator">&gt;.</span><span class="Identifier">control</span></span></tt>.</p>
 <p>Produces no runtime code.</p>
 
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L128" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L128" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L146" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L146" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -280,8 +288,8 @@
   <dd>
     
     Emits PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">LEAKPROOF</span></span></tt>, promising the routine reveals no information about its arguments other than via its return value.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L118" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L118" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L136" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L136" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -293,8 +301,8 @@
   <dd>
     
     Excludes an exported Nim proc from the generated PostgreSQL SQL surface while keeping it callable from other Nim modules.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L155" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L155" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L173" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L173" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -326,14 +334,31 @@
 </div>
 
 </div>
+<div id="pgxAggregate-templates-all">
+  <div id="pgxAggregate.t,string,bool,bool,string,int32,string">
+  <dt><pre><span class="Keyword">template</span> <a href="#pgxAggregate.t%2Cstring%2Cbool%2Cbool%2Cstring%2Cint32%2Cstring"><span class="Identifier">pgxAggregate</span></a><span class="Other">(</span><span class="Identifier">name</span><span class="Other">:</span> <span class="Identifier">string</span> <span class="Other">=</span> <span class="StringLit">&quot;&quot;</span><span class="Other">;</span> <span class="Identifier">parallelSafe</span><span class="Other">:</span> <span class="Identifier">bool</span> <span class="Other">=</span> <span class="Identifier">false</span><span class="Other">;</span>
+                      <span class="Identifier">parallelRestricted</span><span class="Other">:</span> <span class="Identifier">bool</span> <span class="Other">=</span> <span class="Identifier">false</span><span class="Other">;</span> <span class="Identifier">initcond</span><span class="Other">:</span> <span class="Identifier">string</span> <span class="Other">=</span> <span class="StringLit">&quot;&quot;</span><span class="Other">;</span>
+                      <span class="Identifier">sspace</span><span class="Other">:</span> <span class="Identifier">int32</span> <span class="Other">=</span> <span class="DecNumber">0</span><span class="Other">;</span> <span class="Identifier">finalfuncModify</span><span class="Other">:</span> <span class="Identifier">string</span> <span class="Other">=</span> <span class="StringLit">&quot;&quot;</span><span class="Other">)</span> {.<span class="Identifier">pragma</span>.}</pre></dt>
+  <dd>
+    
+    <p>Declares a Nim <tt class="docutils literal"><span class="pre"><span class="Keyword">object</span></span></tt> or <tt class="docutils literal"><span class="pre"><span class="Keyword">distinct</span></span></tt> scalar type as a custom PostgreSQL aggregate (<tt class="docutils literal"><span class="pre"><span class="Identifier">CREATE</span> <span class="Identifier">AGGREGATE</span></span></tt>).</p>
+<p>Supports <tt class="docutils literal"><span class="pre"><span class="Punctuation">{</span><span class="Operator">.</span><span class="Identifier">pgxAggregate</span><span class="Operator">.</span><span class="Punctuation">}</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Punctuation">{</span><span class="Operator">.</span><span class="Identifier">pgxAggregate</span><span class="Punctuation">:</span> <span class="StringLit">&quot;agg_name&quot;</span><span class="Operator">.</span><span class="Punctuation">}</span></span></tt>, and named arguments such as <tt class="docutils literal"><span class="pre"><span class="Punctuation">{</span><span class="Operator">.</span><span class="Identifier">pgxAggregate</span><span class="Punctuation">(</span><span class="Identifier">name</span> <span class="Operator">=</span> <span class="StringLit">&quot;agg_name&quot;</span><span class="Punctuation">,</span> <span class="Identifier">parallelSafe</span> <span class="Operator">=</span> <span class="Identifier">true</span><span class="Punctuation">,</span> <span class="Identifier">initcond</span> <span class="Operator">=</span> <span class="StringLit">&quot;0&quot;</span><span class="Punctuation">)</span><span class="Operator">.</span><span class="Punctuation">}</span></span></tt>.</p>
+
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L111" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L111" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
 <div id="pgxInit-templates-all">
   <div id="pgxInit.t">
   <dt><pre><span class="Keyword">template</span> <a href="#pgxInit.t"><span class="Identifier">pgxInit</span></a><span class="Other">(</span><span class="Other">)</span> {.<span class="Identifier">pragma</span>.}</pre></dt>
   <dd>
     
     Marks a proc to run deterministically during PostgreSQL module loading (<tt class="docutils literal"><span class="pre"><span class="Identifier">_PG_init</span></span></tt>).
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L147" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L147" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L165" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L165" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -437,8 +462,8 @@
   <dd>
     
     Marks a POD type or helper as shared-memory-only so Pass 1 omits it from generated SQL <tt class="docutils literal"><span class="pre"><span class="Identifier">CREATE</span> <span class="Keyword">TYPE</span></span></tt> / <tt class="docutils literal"><span class="pre"><span class="Identifier">CREATE</span> <span class="Identifier">FUNCTION</span></span></tt> DDL.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L151" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L151" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L169" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L169" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -465,8 +490,8 @@
   <dd>
     
     Marks a zero-argument proc as a PostgreSQL Background Worker entrypoint and generates its C <tt class="docutils literal"><span class="pre"><span class="Identifier">PGDLLEXPORT</span></span></tt> symbol.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L139" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L139" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L157" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L157" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -475,8 +500,8 @@
   <dd>
     
     Marks a proc as a PostgreSQL Background Worker entrypoint with an explicit worker name.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L143" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L143" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L161" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L161" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -490,8 +515,8 @@
     <p>Emits PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">SET</span> <span class="Identifier">search_path</span> <span class="Operator">=</span> <span class="Operator">&lt;</span><span class="Identifier">path</span><span class="Operator">&gt;</span></span></tt> on the generated routine DDL.</p>
 <p>Strongly recommended alongside <tt class="docutils literal"><span class="pre"><span class="Punctuation">{</span><span class="Operator">.</span><span class="Identifier">securityDefiner</span><span class="Operator">.</span><span class="Punctuation">}</span></span></tt> to prevent <tt class="docutils literal"><span class="pre"><span class="Identifier">search_path</span></span></tt> hijacking.</p>
 
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L122" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L122" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L140" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L140" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -503,8 +528,8 @@
   <dd>
     
     Emits PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">SECURITY</span> <span class="Identifier">DEFINER</span></span></tt>, executing the routine with the privileges of its owner rather than the calling role.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L111" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L111" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L129" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L129" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -516,8 +541,8 @@
   <dd>
     
     Emits PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">SECURITY</span> <span class="Identifier">INVOKER</span></span></tt> (PostgreSQL default behavior).
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L115" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L115" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pragmas.nim#L133" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pragmas.nim#L133" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -577,7 +602,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 20:30:17 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 22:21:30 UTC</small>
       </div>
     </div>
   </div>

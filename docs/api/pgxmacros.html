@@ -73,6 +73,20 @@
   <li><a class="reference" href="#pgx.m%2Cuntyped" title="pgx(fn: untyped): untyped">pgx(fn: untyped): untyped</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">pgxBindAggregate
+  <li><a class="reference" href="#pgxBindAggregate.m%2Ctypedesc%2Cstatic%5Bstring%5D%2Cstatic%5Bstring%5D%2Cstatic%5Bstring%5D%2Cstatic%5Bstring%5D%2Cstatic%5Bstring%5D%2Cstatic%5Bbool%5D%2Cstatic%5Bbool%5D%2Cstatic%5Bstring%5D%2Cstatic%5Bseq%5Bstring%5D%5D" title="pgxBindAggregate(stateType: typedesc; sfuncSym: static[string];
+                 finalSym: static[string]; combineSym: static[string];
+                 serialSym: static[string]; deserialSym: static[string];
+                 isDistinctScalar: static[bool]; hasOnEmpty: static[bool];
+                 finalfuncModify: static[string];
+                 argTypeNames: static[seq[string]]): untyped">pgxBindAggregate(stateType: typedesc; sfuncSym: static[string];
+                 finalSym: static[string]; combineSym: static[string];
+                 serialSym: static[string]; deserialSym: static[string];
+                 isDistinctScalar: static[bool]; hasOnEmpty: static[bool];
+                 finalfuncModify: static[string];
+                 argTypeNames: static[seq[string]]): untyped</a></li>
+
+</ul>
 <ul class="simple nested-toc-section">pgxOverloadSym
   <li><a class="reference" href="#pgxOverloadSym.m%2Cstatic%5Bstring%5D%2Cuntyped" title="pgxOverloadSym(customSym: static[string]; fn: untyped): untyped">pgxOverloadSym(customSym: static[string]; fn: untyped): untyped</a></li>
 
@@ -96,10 +110,11 @@
     <div id="tocRoot"></div>
     
     <p class="module-desc"><p>Public Macro Facade for Exporting Native PostgreSQL Routines and Types.</p>
-<p>Exposes <strong>only</strong> the three entry-point macros consumed by extensions and <tt class="docutils literal"><span class="pre"><span class="Identifier">pgxcrown</span><span class="Operator">/</span><span class="Identifier">pgx</span></span></tt>:</p>
+<p>Exposes the entry-point macros consumed by extensions and <tt class="docutils literal"><span class="pre"><span class="Identifier">pgxcrown</span><span class="Operator">/</span><span class="Identifier">pgx</span></span></tt>:</p>
 <ul class="simple"><li><tt class="docutils literal"><span class="pre"><span class="Identifier">pgx</span></span></tt>: registers PostgreSQL enum/distinct types or wraps a routine/iterator.</li>
 <li><tt class="docutils literal"><span class="pre"><span class="Identifier">pgxWithSym</span></span></tt>: wraps a routine under an explicit C symbol name.</li>
 <li><tt class="docutils literal"><span class="pre"><span class="Identifier">pgxOverloadSym</span></span></tt>: wraps an overloaded routine under an explicit C symbol name.</li>
+<li><tt class="docutils literal"><span class="pre"><span class="Identifier">pgxBindAggregate</span></span></tt>: binds Custom Aggregate v1 support entrypoints.</li>
 </ul>
 
 <h2><a class="toc-backref" id="internal-layered-architecture-under-nimsrcslashpgxcrownslashprivateslashmacrosslash" href="#internal-layered-architecture-under-nimsrcslashpgxcrownslashprivateslashmacrosslash">Internal Layered Architecture (under <tt class="docutils literal"><span class="pre"><span class="Identifier">src</span><span class="Operator">/</span><span class="Identifier">pgxcrown</span><span class="Operator">/</span><span class="Identifier">private</span><span class="Operator">/</span><span class="Identifier">macros</span><span class="Operator">/</span></span></tt>)</a></h2><ul class="simple"><li><tt class="docutils literal"><span class="pre"><span class="Identifier">cache</span></span></tt>: compile-time <tt class="docutils literal"><span class="pre"><span class="Identifier">CacheTable</span></span></tt> registry &amp; monotonic index counter.</li>
@@ -114,7 +129,7 @@
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
-    <a class="reference external" href="datum.html">datum</a>, <a class="reference external" href="reports.html">reports</a>, <a class="reference external" href="cache.html">cache</a>, <a class="reference external" href="checks.html">checks</a>, <a class="reference external" href="ast.html">ast</a>, <a class="reference external" href="abi.html">abi</a>, <a class="reference external" href="returns.html">returns</a>
+    <a class="reference external" href="datum.html">datum</a>, <a class="reference external" href="reports.html">reports</a>, <a class="reference external" href="cache.html">cache</a>, <a class="reference external" href="checks.html">checks</a>, <a class="reference external" href="ast.html">ast</a>, <a class="reference external" href="abi.html">abi</a>, <a class="reference external" href="returns.html">returns</a>, <a class="reference external" href="aggregates.html">aggregates</a>
   </dl>
 </div>
 <div class="section" id="17">
@@ -128,6 +143,24 @@
     Registers a PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Keyword">enum</span></span></tt> or <tt class="docutils literal"><span class="pre"><span class="Keyword">distinct</span></span></tt> type definition, passes through <tt class="docutils literal"><span class="pre"><span class="Keyword">object</span></span></tt>/<tt class="docutils literal"><span class="pre"><span class="Keyword">tuple</span></span></tt> type definitions, or wraps a routine/iterator as a V1 UDF.
     <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pgxmacros.nim#L176" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
 <a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pgxmacros.nim#L176" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="pgxBindAggregate-macros-all">
+  <div id="pgxBindAggregate.m,typedesc,static[string],static[string],static[string],static[string],static[string],static[bool],static[bool],static[string],static[seq[string]]">
+  <dt><pre><span class="Keyword">macro</span> <a href="#pgxBindAggregate.m%2Ctypedesc%2Cstatic%5Bstring%5D%2Cstatic%5Bstring%5D%2Cstatic%5Bstring%5D%2Cstatic%5Bstring%5D%2Cstatic%5Bstring%5D%2Cstatic%5Bbool%5D%2Cstatic%5Bbool%5D%2Cstatic%5Bstring%5D%2Cstatic%5Bseq%5Bstring%5D%5D"><span class="Identifier">pgxBindAggregate</span></a><span class="Other">(</span><span class="Identifier">stateType</span><span class="Other">:</span> <span class="Identifier">typedesc</span><span class="Other">;</span> <span class="Identifier">sfuncSym</span><span class="Other">:</span> <span class="Identifier">static</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span><span class="Other">;</span>
+                       <span class="Identifier">finalSym</span><span class="Other">:</span> <span class="Identifier">static</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span><span class="Other">;</span> <span class="Identifier">combineSym</span><span class="Other">:</span> <span class="Identifier">static</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span><span class="Other">;</span>
+                       <span class="Identifier">serialSym</span><span class="Other">:</span> <span class="Identifier">static</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span><span class="Other">;</span> <span class="Identifier">deserialSym</span><span class="Other">:</span> <span class="Identifier">static</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span><span class="Other">;</span>
+                       <span class="Identifier">isDistinctScalar</span><span class="Other">:</span> <span class="Identifier">static</span><span class="Other">[</span><span class="Identifier">bool</span><span class="Other">]</span><span class="Other">;</span> <span class="Identifier">hasOnEmpty</span><span class="Other">:</span> <span class="Identifier">static</span><span class="Other">[</span><span class="Identifier">bool</span><span class="Other">]</span><span class="Other">;</span>
+                       <span class="Identifier">finalfuncModify</span><span class="Other">:</span> <span class="Identifier">static</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span><span class="Other">;</span>
+                       <span class="Identifier">argTypeNames</span><span class="Other">:</span> <span class="Identifier">static</span><span class="Other">[</span><span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">string</span><span class="Other">]</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">untyped</span></pre></dt>
+  <dd>
+    
+    Generates PostgreSQL V1 aggregate support wrappers for <tt class="docutils literal"><span class="pre"><span class="Identifier">stateType</span></span></tt> (both defunctionalized closure <tt class="docutils literal"><span class="pre"><span class="Keyword">object</span></span></tt> states with <tt class="docutils literal"><span class="pre"><span class="Identifier">STYPE</span> <span class="Operator">=</span> <span class="Identifier">internal</span></span></tt> and <tt class="docutils literal"><span class="pre"><span class="Keyword">distinct</span> <span class="Identifier">Scalar</span></span></tt> states with direct SQL <tt class="docutils literal"><span class="pre"><span class="Identifier">STYPE</span></span></tt>).
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/pgxmacros.nim#L194" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/pgxmacros.nim#L194" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -169,7 +202,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 20:30:19 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 22:21:32 UTC</small>
       </div>
     </div>
   </div>

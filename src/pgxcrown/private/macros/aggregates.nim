@@ -117,23 +117,41 @@ proc buildFcinfoDecl(fcinfoSym: NimNode): NimNode {.compileTime.} =
     var `fcinfoSym`: pointer = nil
     {.emit: [`fcinfoSym`, " = (void *)fcinfo;"].}
 
+proc sanitizeAggNimIdent(cSym: string): string {.compileTime.} =
+  var outStr = ""
+  for ch in cSym:
+    if ch in {'a'..'z', 'A'..'Z', '0'..'9'}:
+      outStr.add(ch)
+    elif ch == '_' and outStr.len > 0 and outStr[^1] != '_':
+      outStr.add('_')
+  outStr = outStr.strip(chars = {'_'})
+  if outStr.len == 0:
+    outStr = "agg"
+  outStr
+
 proc buildAggV1Pair(cSym: string, scopedBody: NimNode): NimNode {.compileTime.} =
-  ## Builds the `(pgxImpl_<cSym>, <cSym>)` V1 wrapper pair matching
-  ## `pgxmacros.nim`'s `pgv1` + `pgxRunV1Guarded` + `buildShieldedBody` pattern.
+  ## Builds the `(pgxImpl_<sanitized>, <sanitized>)` V1 wrapper pair matching
+  ## `pgxmacros.nim`'s `pgxRunV1Guarded` + `buildShieldedBody` pattern while
+  ## exporting the exact C symbol `cSym` (which may start with `__`).
   let flags = RoutinePragmaFlags()
   let datumTy = bindSym("Datum")
   let runGuardedSym = bindSym("pgxRunV1Guarded")
+  let nimName = sanitizeAggNimIdent(cSym)
 
-  let pgxProc = newProc(ident(cSym), proc_type = nnkProcDef)
+  let pgxProc = newProc(ident("pgxWrap_" & nimName), proc_type = nnkProcDef)
   pgxProc.params[0] = datumTy
-  # `pgv1` MUST stay an unbound `ident` because PG_MODULE_MAGIC() defines it
-  # in the user extension's root module.
   pgxProc.pragma = buildEffectPragmas(
-    [ident("pgv1"), ident("trusted"), newColonExpr(ident("stackTrace"), ident("off"))],
+    [
+      newColonExpr(ident("codegenDecl"), newLit("PGDLLEXPORT $# $#(PG_FUNCTION_ARGS)")),
+      newColonExpr(ident("exportc"), newLit(cSym)),
+      ident("dynlib"),
+      ident("trusted"),
+      newColonExpr(ident("stackTrace"), ident("off"))
+    ],
     flags
   )
 
-  let innerIdent = ident("pgxImpl_" & cSym)
+  let innerIdent = ident("pgxImpl_" & nimName)
   let innerProc = newProc(innerIdent, proc_type = nnkProcDef)
   innerProc.params[0] = datumTy
   innerProc.pragma = buildEffectPragmas(
@@ -239,13 +257,12 @@ proc buildUnpackArgHelperDef(unpackHelperSym: NimNode): NimNode {.compileTime.} 
   ## Emits a hygienic generic argument decoder supporting `Option[T]`, `seq[T]`
   ## (scalar & composite), `PgVector[T]`, `Pg*`, `JsonNode`/`JsonbView`,
   ## `enum`, `distinct`, composites, and plugin `pgxFromDatum` overrides.
+  let datumTy = bindSym("Datum")
   let optTy = bindSym("Option")
   let noneSym = bindSym("none")
   let someSym = bindSym("some")
-  let isArgNullSym = bindSym("isArgNull")
-  let getDatumSym = bindSym("getDatum")
-  let getOidSym = bindSym("getOid")
-  let getHeapTupSym = bindSym("getHeapTupleHeader")
+  let datumGetOidSym = bindSym("DatumGetObjectId")
+  let datumGetHeapTupSym = bindSym("DatumGetHeapTupleHeader")
   let fromDatumSym = bindSym("fromDatum")
   let fromPgArraySym = bindSym("fromPgArray")
   let tupToObjSym = bindSym("tupleHeaderToObject")
@@ -286,63 +303,63 @@ proc buildUnpackArgHelperDef(unpackHelperSym: NimNode): NimNode {.compileTime.} 
   let pgNumericTy = bindSym("PgNumeric")
 
   quote do:
-    proc `unpackHelperSym`[T](argIdx: cuint): T =
+    proc `unpackHelperSym`[T](argDatum: `datumTy`, argIsNull: bool): T =
       mixin pgxFromDatum
       when T is `optTy`:
         type Inner = typeof(default(T).get)
-        if `isArgNullSym`(argIdx):
+        if argIsNull:
           return `noneSym`(Inner)
         else:
-          return `someSym`(`unpackHelperSym`[Inner](argIdx))
-      elif compiles(pgxFromDatum(T, `getDatumSym`(argIdx))) or
-           compiles(pgxFromDatum(`getDatumSym`(argIdx), T)):
-        return `fromDatumSym`(T, `getDatumSym`(argIdx))
+          return `someSym`(`unpackHelperSym`[Inner](argDatum, false))
+      elif compiles(pgxFromDatum(T, argDatum)) or
+           compiles(pgxFromDatum(argDatum, T)):
+        return `fromDatumSym`(T, argDatum)
       elif T is seq:
         type Elem = typeof(default(T)[0])
         when Elem is object or Elem is tuple:
-          return `seqTupToObjSym`[Elem](`getDatumSym`(argIdx))
+          return `seqTupToObjSym`[Elem](argDatum)
         else:
-          return `fromPgArraySym`[Elem](`getDatumSym`(argIdx))
+          return `fromPgArraySym`[Elem](argDatum)
       elif T is `pgVecF64Ty`:
-        return `getVecF64Sym`(`getDatumSym`(argIdx))
+        return `getVecF64Sym`(argDatum)
       elif T is `pgVecF32Ty`:
-        return `getVecF32Sym`(`getDatumSym`(argIdx))
+        return `getVecF32Sym`(argDatum)
       elif T is `pgVecI32Ty`:
-        return `getVecI32Sym`(`getDatumSym`(argIdx))
+        return `getVecI32Sym`(argDatum)
       elif T is `pgVecI64Ty`:
-        return `getVecI64Sym`(`getDatumSym`(argIdx))
+        return `getVecI64Sym`(argDatum)
       elif T is `pgVecI16Ty`:
-        return `getVecI16Sym`(`getDatumSym`(argIdx))
+        return `getVecI16Sym`(argDatum)
       elif T is `pgVecBoolTy`:
-        return `getVecBoolSym`(`getDatumSym`(argIdx))
+        return `getVecBoolSym`(argDatum)
       elif T is `pgTextTy`:
-        return `getPgTextSym`(`getDatumSym`(argIdx))
+        return `getPgTextSym`(argDatum)
       elif T is `pgByteaTy`:
-        return `getPgByteaSym`(`getDatumSym`(argIdx))
+        return `getPgByteaSym`(argDatum)
       elif T is `pgUuidTy`:
-        return `getPgUuidSym`(`getDatumSym`(argIdx))
+        return `getPgUuidSym`(argDatum)
       elif T is `pgDateTy`:
-        return `getPgDateSym`(`getDatumSym`(argIdx))
+        return `getPgDateSym`(argDatum)
       elif T is `pgTsTy`:
-        return `getPgTsSym`(`getDatumSym`(argIdx))
+        return `getPgTsSym`(argDatum)
       elif T is `pgTsTzTy`:
-        return `getPgTsTzSym`(`getDatumSym`(argIdx))
+        return `getPgTsTzSym`(argDatum)
       elif T is `pgIntervalTy`:
-        return `getPgIntervalSym`(`getDatumSym`(argIdx))
+        return `getPgIntervalSym`(argDatum)
       elif T is `pgNumericTy`:
-        return `getPgNumericSym`(`getDatumSym`(argIdx))
+        return `getPgNumericSym`(argDatum)
       elif T is `jsonNodeTy`:
-        return `decJsonNodeSym`(`getDatumSym`(argIdx))
+        return `decJsonNodeSym`(argDatum)
       elif T is `jsonbViewTy`:
-        return `decJsonbViewSym`(`getDatumSym`(argIdx))
+        return `decJsonbViewSym`(argDatum)
       elif T is enum:
-        return `oidToEnumSym`[T](`getOidSym`(argIdx))
+        return `oidToEnumSym`[T](`datumGetOidSym`(argDatum))
       elif T is distinct:
-        return T(`unpackHelperSym`[`distBaseSym`(T)](argIdx))
+        return T(`unpackHelperSym`[`distBaseSym`(T)](argDatum, argIsNull))
       elif T is object or T is tuple:
-        return `tupToObjSym`[T](`getHeapTupSym`(argIdx))
+        return `tupToObjSym`[T](`datumGetHeapTupSym`(argDatum))
       else:
-        return `fromDatumSym`(T, `getDatumSym`(argIdx))
+        return `fromDatumSym`(T, argDatum)
 
 proc buildEncodeReturnBlock(encHelperSym: NimNode, valExpr: NimNode): NimNode {.compileTime.} =
   let isNullSym = genSym(nskVar, "pgxAggIsNull")
@@ -450,14 +467,22 @@ proc buildSfuncArgStmts(
           let `argSym`: string = `toOwnedSym`(`rawTextSym`)
 
     of aakScalarOrOther:
-      let unpackCall = newCall(newTree(nnkBracketExpr, unpackHelperSym, fullTypeNode), argIdxNode)
+      let unpackCall = newCall(
+        newTree(nnkBracketExpr, unpackHelperSym, fullTypeNode),
+        newCall(getDatumSym, argIdxNode),
+        newCall(isArgNullSym, argIdxNode)
+      )
       callerStmts.add quote do:
         let `argSym`: `fullTypeNode` = `unpackCall`
 
     of aakOwnedArc:
       # Owned ARC types (`seq[T]`, `JsonNode`, composites, `Option[T]`, custom types):
       # unpack strictly inside `aggctx` so ARC `=sink` never steals per-tuple memory.
-      let unpackCall = newCall(newTree(nnkBracketExpr, unpackHelperSym, fullTypeNode), argIdxNode)
+      let unpackCall = newCall(
+        newTree(nnkBracketExpr, unpackHelperSym, fullTypeNode),
+        newCall(getDatumSym, argIdxNode),
+        newCall(isArgNullSym, argIdxNode)
+      )
       ctxStmts.add quote do:
         let `argSym`: `fullTypeNode` = `unpackCall`
 
@@ -776,14 +801,18 @@ proc buildDistinctScalarAggWrappers(
     var stepArgs = @[stSym]
     stepArgs.add(callArgs)
     let stepCall = newCall(stepId, stepArgs)
-    let unpackState0 = newCall(newTree(nnkBracketExpr, unpackHelperSym, stateSym), newLit(0'u32))
+    let unpackState0 = newCall(
+      newTree(nnkBracketExpr, unpackHelperSym, stateSym),
+      newCall(getDatumSym, newLit(0'u32)),
+      newCall(isArgNullSym, newLit(0'u32))
+    )
     let encNullFlagSym = genSym(nskVar, "pgxEncIsNull")
 
     let body = newStmtList()
     body.add buildFcinfoDecl(fcinfoSym)
-    body.add nullChecks
     body.add quote do:
       let `aggCtxSym` = `reqAggCtxId`(`fcinfoSym`)
+    body.add nullChecks
     body.add callerDecls
     body.add quote do:
       var `retDatumSym`: `datumTy` = `datumTy`(0)
@@ -811,7 +840,11 @@ proc buildDistinctScalarAggWrappers(
   if finalSym.len > 0:
     let stSym = genSym(nskLet, "pgxAggSt")
     let finResSym = genSym(nskLet, "pgxAggFinRes")
-    let unpackState0 = newCall(newTree(nnkBracketExpr, unpackHelperSym, stateSym), newLit(0'u32))
+    let unpackState0 = newCall(
+      newTree(nnkBracketExpr, unpackHelperSym, stateSym),
+      newCall(getDatumSym, newLit(0'u32)),
+      newCall(isArgNullSym, newLit(0'u32))
+    )
     let encFinBlock = buildEncodeReturnBlock(encHelperSym, finResSym)
 
     let body = newStmtList()
@@ -848,19 +881,27 @@ proc buildDistinctScalarAggWrappers(
     let encNullFlagSym = genSym(nskVar, "pgxCombIsNull")
 
     let retNull = buildReturnNullStmt()
-    let unpackState0 = newCall(newTree(nnkBracketExpr, unpackHelperSym, stateSym), newLit(0'u32))
-    let unpackState1 = newCall(newTree(nnkBracketExpr, unpackHelperSym, stateSym), newLit(1'u32))
+    let unpackState0 = newCall(
+      newTree(nnkBracketExpr, unpackHelperSym, stateSym),
+      newCall(getDatumSym, newLit(0'u32)),
+      newCall(isArgNullSym, newLit(0'u32))
+    )
+    let unpackState1 = newCall(
+      newTree(nnkBracketExpr, unpackHelperSym, stateSym),
+      newCall(getDatumSym, newLit(1'u32)),
+      newCall(isArgNullSym, newLit(1'u32))
+    )
 
     let body = newStmtList()
     body.add buildFcinfoDecl(fcinfoSym)
     body.add quote do:
+      let `aggCtxSym` = `reqAggCtxId`(`fcinfoSym`)
       let `aNullSym` = `isArgNullSym`(0'u32)
       let `bNullSym` = `isArgNullSym`(1'u32)
       if `aNullSym` and `bNullSym`:
         `retNull`
       if `bNullSym`:
         return `getDatumSym`(0'u32)
-      let `aggCtxSym` = `reqAggCtxId`(`fcinfoSym`)
       var `retDatumSym`: `datumTy` = `datumTy`(0)
       var `encNullFlagSym` = false
       let `prevCtxSym` = `aggSwitchCtxId`(`aggCtxSym`)
