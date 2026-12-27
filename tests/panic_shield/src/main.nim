@@ -1,4 +1,4 @@
-import pgxcrown/pgx
+import pgxcrown/tool/pgx
 import pgxcrown/reports/reports
 import std/strutils
 

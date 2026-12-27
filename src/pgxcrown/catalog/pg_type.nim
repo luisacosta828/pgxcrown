@@ -4,7 +4,7 @@
 
 import ../datatypes/datum
 import ../datatypes/basic
-import ../syscache
+import ../runtime/syscache
 
 {.push header: "catalog/pg_type_d.h".}
 

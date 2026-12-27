@@ -16,7 +16,7 @@ import ./allocator
 
 const
   PGX_WAIT_EXTENSION* = 0x07000000'u32
-  PgxCHeadersDir = currentSourcePath.parentDir / "c_headers"
+  PgxCHeadersDir = currentSourcePath.parentDir.parentDir / "c_headers"
 
 {.passC: "-I" & quoteShell(PgxCHeadersDir).}
 

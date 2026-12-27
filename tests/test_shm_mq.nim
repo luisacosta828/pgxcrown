@@ -232,9 +232,9 @@ MemoryContext CurrentMemoryContext = NULL;
 MemoryContext TopMemoryContext = NULL;
 """.}
 
-import pgxcrown/lwlock
-import pgxcrown/shmem
-import pgxcrown/shm_mq
+import pgxcrown/runtime/lwlock
+import pgxcrown/runtime/shmem
+import pgxcrown/runtime/shm_mq
 
 type
   RpcOrderPod {.bycopy.} = object

@@ -1,6 +1,6 @@
 import unittest
 import std/[os, strutils]
-import ../src/pgxcrown/lsp_config
+import ../src/pgxcrown/tool/lsp_config
 
 suite "Pgxcrown - LSP Config & nim.cfg Generation Suite":
 

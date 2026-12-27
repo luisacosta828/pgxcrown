@@ -14,10 +14,10 @@
 import std/[os, strutils, math, options]
 import ./compiler
 import ./allocator
-import ./reports/reports
+import ../reports/reports
 
 const
-  PgxGucCHeadersDir = currentSourcePath.parentDir / "c_headers"
+  PgxGucCHeadersDir = currentSourcePath.parentDir.parentDir / "c_headers"
   GucMaxIdentLen* = 63
 
 {.passC: "-I" & quoteShell(PgxGucCHeadersDir).}

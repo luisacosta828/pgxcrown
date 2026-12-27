@@ -3,9 +3,9 @@ const pgIncludeDirServer = staticExec("pg_config --includedir-server").strip()
 const pgIncludeDir = staticExec("pg_config --includedir").strip()
 {.passC: "-I" & (if pgIncludeDirServer.len > 0: pgIncludeDirServer else: "/usr/include/postgresql/14/server") & " -I" & (if pgIncludeDir.len > 0: pgIncludeDir else: "/usr/include/postgresql").}
 import std/[unittest, tables, options, strutils, json, math]
-import ../src/pgxcrown/query_builder
-import ../src/pgxcrown/spi
-import ../src/pgxcrown/native_functions
+import ../src/pgxcrown/runtime/query_builder
+import ../src/pgxcrown/runtime/spi
+import ../src/pgxcrown/runtime/native_functions
 import ../src/pgxcrown/datatypes/[bytea, uuid, temporal, numeric]
 
 proc toParam(v: PgBytea): QueryParam {.inline.} = toParam($v)

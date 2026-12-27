@@ -5,7 +5,7 @@ const
   LatestPgVersion* = SupportedPgVersions[^1] # 18 (latest)
   DefaultLocalImageRepo* = "pgxcrown"
   DefaultRegistryImageRepo* = "ghcr.io/luisacosta828/pgxcrown"
-  CompileTimeRepoRoot = currentSourcePath.parentDir.parentDir.parentDir.parentDir
+  CompileTimeRepoRoot = currentSourcePath.parentDir.parentDir.parentDir.parentDir.parentDir
 
 type
   DockerDriver* = object

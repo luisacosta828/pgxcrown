@@ -4,16 +4,16 @@ import test_suite
 import ext_meta
 import security_audit
 import lsp_config
-import integrity
+import ../runtime/integrity
 import scaffolding/cli
 
 const
   available_hooks = ["emit_log", "post_parse_analyze", "executor", "process_utility"]
   NimblePackageSpec =
-    when compiles(staticRead("../../pgxcrown.nimble")):
+    when compiles(staticRead("../../../pgxcrown.nimble")):
+      staticRead("../../../pgxcrown.nimble")
+    elif compiles(staticRead("../../pgxcrown.nimble")):
       staticRead("../../pgxcrown.nimble")
-    elif compiles(staticRead("../pgxcrown.nimble")):
-      staticRead("../pgxcrown.nimble")
     else:
       ""
 
@@ -385,7 +385,7 @@ Examples:
 proc wrap(s: string): string {. inline .} = "\"" & s & "\""
 
 proc getPgxcrownPath(): string {.inline.} =
-  let repoSrc = currentSourcePath.parentDir.parentDir
+  let repoSrc = currentSourcePath.parentDir.parentDir.parentDir
   if dirExists(repoSrc / "pgxcrown"):
     return " --path:" & wrap(repoSrc) & " "
   var resolved = getAppFilename()
@@ -486,7 +486,7 @@ proc emit_pgx_c_extension*(module: string, targetPgVersion: int = 0, nimcacheDir
 
 template generate_tmp_file(input_file: string, kind: string = "") =
   var
-    pgxcrown_header = if "hook" in kind: "import pgxcrown/hooks/hook_builder\n\n" else: "import pgxcrown/pgx\n\n"
+    pgxcrown_header = if "hook" in kind: "import pgxcrown/hooks/hook_builder\n\n" else: "import pgxcrown/tool/pgx\n\n"
     original_content = if fileExists(input_file): readFile(input_file) else: ""
     tmp_content {.inject.} = pgxcrown_header & '\n' & original_content
     (dir, file, ext) = splitFile(input_file)
@@ -855,7 +855,7 @@ proc compile2pgx*(input_file: string, targetPgVersion: int = 0, force: bool = fa
         removeFile(path)
 
   let (stagedMain, stagedSrc, stagedPrivate) = stageProjectSources(projectDir, stagedRoot)
-  writeFile(pass1File, "{.warning[UnusedImport]: off.}\nimport pgxcrown/pgx\n")
+  writeFile(pass1File, "{.warning[UnusedImport]: off.}\nimport pgxcrown/tool/pgx\n")
   var modulePaths: seq[string] = @[stagedSrc]
   if stagedPrivate.len > 0:
     modulePaths.add(stagedPrivate)

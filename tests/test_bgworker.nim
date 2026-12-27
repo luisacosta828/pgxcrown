@@ -234,8 +234,8 @@ void FreeErrorData(ErrorData *edata) {}
 char *pstrdup(const char *in) { return in ? strdup(in) : NULL; }
 """.}
 
-import ../src/pgxcrown/bgworker
-import ../src/pgxcrown/pgxtool
+import ../src/pgxcrown/runtime/bgworker
+import ../src/pgxcrown/tool/pgxtool
 import ../src/pgxcrown/datatypes/strings
 
 suite "Pgxcrown - PostgreSQL Background Worker (BGWorker) Suite":

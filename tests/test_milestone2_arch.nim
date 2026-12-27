@@ -29,8 +29,8 @@ void pfree(void *ptr) { if (ptr) free(ptr); }
 """ .}
 
 import ../src/pgxcrown/reports/[errcodes, reports]
-import ../src/pgxcrown/ext_meta
-import ../src/pgxcrown/pgxtool
+import ../src/pgxcrown/tool/ext_meta
+import ../src/pgxcrown/tool/pgxtool
 
 suite "Pgxcrown Milestone 2 - Architecture, Versioning, Mangling & Stack Guard":
 

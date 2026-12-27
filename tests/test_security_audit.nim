@@ -1,8 +1,8 @@
 import std/[json, os, osproc, strutils, unittest]
-import ../src/pgxcrown/ext_meta
-import ../src/pgxcrown/integrity
-import ../src/pgxcrown/security_audit
-import ../src/pgxcrown/pgxtool
+import ../src/pgxcrown/tool/ext_meta
+import ../src/pgxcrown/runtime/integrity
+import ../src/pgxcrown/tool/security_audit
+import ../src/pgxcrown/tool/pgxtool
 
 suite "Pgxcrown Security v2 - Metadata Policy, Symbol Auditor, DT_NEEDED & ELF RPATH/RUNPATH":
 

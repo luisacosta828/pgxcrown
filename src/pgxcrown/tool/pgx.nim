@@ -1,6 +1,6 @@
 import std/[macros, os, strutils, tables, json, options, sets, hashes]
 export json, tables
-import ../pgxcrown
+import ../../pgxcrown
 export pgxcrown
 import ./ext_meta
 export ext_meta

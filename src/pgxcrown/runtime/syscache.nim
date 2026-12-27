@@ -2,8 +2,8 @@
 #include "postgres.h"
 """.}
 
-import datatypes/basic
-from datatypes/heaptuples import HeapTuple
+import ../datatypes/basic
+from ../datatypes/heaptuples import HeapTuple
 
 {.push header: "utils/syscache.h".}
 

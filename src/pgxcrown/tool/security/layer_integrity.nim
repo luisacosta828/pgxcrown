@@ -3,7 +3,7 @@
 
 import std/[json, os]
 import ./policy
-import ../integrity
+import ../../runtime/integrity
 
 proc validateManifestAndArtifacts(ctx: AuditContext, expectedKey: string, requireSignature: bool): LayerReport =
   result = LayerReport(

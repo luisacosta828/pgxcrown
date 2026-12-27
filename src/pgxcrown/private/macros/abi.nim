@@ -21,7 +21,7 @@ import ./cache
 import ./checks
 import ../../datatypes/[datum, basic, codec, arrays, heaptuples, strings, bytea, uuid, temporal, numeric, jsonb, vector]
 import ../../pragmas
-import ../../spi
+import ../../runtime/spi
 
 proc bindBasicSym*(name: string): NimNode {.compileTime.} =
   ## Resolves internal `basic` / `pg_abi` symbols hygienically via `bindSym`

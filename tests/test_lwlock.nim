@@ -224,7 +224,7 @@ size_t pgx_mock_c_sizeof_lwlock(void) { return sizeof(LWLock); }
 size_t pgx_mock_c_sizeof_cv(void) { return sizeof(ConditionVariable); }
 """.}
 
-import ../src/pgxcrown/lwlock
+import ../src/pgxcrown/runtime/lwlock
 
 type
   ValidShmemRecord* {.bycopy.} = object

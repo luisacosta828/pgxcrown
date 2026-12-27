@@ -3,7 +3,7 @@
 ## =============================================================================
 
 import std/[os, strutils]
-import ../allocator
+import ../runtime/allocator
 
 const PgxUtilHookCHeadersDir = currentSourcePath.parentDir.parentDir / "c_headers"
 {.passC: "-I" & quoteShell(PgxUtilHookCHeadersDir).}

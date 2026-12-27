@@ -15,7 +15,7 @@
 ## =============================================================================
 
 import std/os
-import ../allocator
+import ../runtime/allocator
 import ../reports/reports
 import ./emit_hook
 import ./post_parse_hook

@@ -1,5 +1,5 @@
 import std/[unittest, strutils]
-import ../src/pgxcrown/pgxtool
+import ../src/pgxcrown/tool/pgxtool
 
 suite "Pgxcrown - Comprehensive Base Types Generation & Parsing Suite":
 

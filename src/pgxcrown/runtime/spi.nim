@@ -7,7 +7,7 @@
 
 import std/[tables, options, strutils, json, typetraits, os]
 export json, tables
-from datatypes/basic import Datum, NullDatum, PDatum, POid, NameData, Name,
+from ../datatypes/basic import Datum, NullDatum, PDatum, POid, NameData, Name,
   Oid, Pointer, oidvector, palloc, safePfree, NameStr,
   DatumGetObjectId, DatumGetInt64, DatumGetInt32, DatumGetInt16, DatumGetInt8,
   DatumGetUInt8, DatumGetChar, DatumGetBool, DatumGetFloat4, DatumGetFloat8,
@@ -15,18 +15,18 @@ from datatypes/basic import Datum, NullDatum, PDatum, POid, NameData, Name,
   ObjectIdGetDatum, Int64GetDatum, Int32GetDatum, Int16GetDatum,
   BoolGetDatum, Float4GetDatum, Float8GetDatum,
   OidOutputFunctionCall, getTypeOutputInfo
-from datatypes/heaptuples import HeapTuple, TupleDesc, oidToEnum,
+from ../datatypes/heaptuples import HeapTuple, TupleDesc, oidToEnum,
   DatumGetHeapTupleHeader, tupleHeaderToObject
-from datatypes/strings import PgText, initPgText, returnPgText
-from datatypes/bytea import PgBytea, initPgBytea, fromHexBytea, returnPgBytea
-from datatypes/uuid import PgUuid, nilUuid, parsePgUuid, getPgUuid, returnPgUuid
-from datatypes/temporal import PgDate, PgTimestamp, PgTimestampTz, PgInterval,
+from ../datatypes/strings import PgText, initPgText, returnPgText
+from ../datatypes/bytea import PgBytea, initPgBytea, fromHexBytea, returnPgBytea
+from ../datatypes/uuid import PgUuid, nilUuid, parsePgUuid, getPgUuid, returnPgUuid
+from ../datatypes/temporal import PgDate, PgTimestamp, PgTimestampTz, PgInterval,
   parsePgDate, parsePgTimestamp, parsePgTimestampTz, parsePgInterval,
   getPgDate, getPgTimestamp, getPgTimestampTz, getPgInterval,
   returnPgDate, returnPgTimestamp, returnPgTimestampTz, returnPgInterval
-from datatypes/numeric import PgNumeric, initPgNumericZero, pgNumeric, returnPgNumeric
-from datatypes/jsonb import decodeJsonNode, encodeJsonNode
-from datatypes/datum import BOOLOID, BYTEAOID, CHAROID, NAMEOID, INT8OID,
+from ../datatypes/numeric import PgNumeric, initPgNumericZero, pgNumeric, returnPgNumeric
+from ../datatypes/jsonb import decodeJsonNode, encodeJsonNode
+from ../datatypes/datum import BOOLOID, BYTEAOID, CHAROID, NAMEOID, INT8OID,
   INT2OID, INT4OID, TEXTOID, OIDOID, JSONOID, FLOAT4OID, FLOAT8OID, UNKNOWNOID,
   BPCHAROID, VARCHAROID, DATEOID, TIMESTAMPOID, TIMESTAMPTZOID, INTERVALOID,
   NUMERICOID, RECORDOID, CSTRINGOID, UUIDOID, JSONBOID,
@@ -35,7 +35,7 @@ from datatypes/datum import BOOLOID, BYTEAOID, CHAROID, NAMEOID, INT8OID,
   FLOAT8ARRAYOID, OIDARRAYOID, DATEARRAYOID, TIMESTAMPARRAYOID,
   TIMESTAMPTZARRAYOID, INTERVALARRAYOID, NUMERICARRAYOID, UUIDARRAYOID,
   JSONBARRAYOID
-from datatypes/arrays import DatumGetArrayTypeP, deconstruct_array,
+from ../datatypes/arrays import DatumGetArrayTypeP, deconstruct_array,
   returnArrayString, returnArrayInt32, returnArrayInt64, returnArrayFloat64, returnArrayBool
 export HeapTuple, TupleDesc
 export BOOLOID, BYTEAOID, CHAROID, NAMEOID, INT8OID, INT2OID, INT4OID,
@@ -48,13 +48,13 @@ export BOOLOID, BYTEAOID, CHAROID, NAMEOID, INT8OID, INT2OID, INT4OID,
   TIMESTAMPTZARRAYOID, INTERVALARRAYOID, NUMERICARRAYOID, UUIDARRAYOID,
   JSONBARRAYOID
 import query_builder
-import reports/reports
+import ../reports/reports
 export reports
 import ./memcontext
-from ./pragmas import DbReadEffect, DbWriteEffect
+from ../pragmas import DbReadEffect, DbWriteEffect
 export DbReadEffect, DbWriteEffect
 
-const PgxSpiCHeadersDir = currentSourcePath.parentDir / "c_headers"
+const PgxSpiCHeadersDir = currentSourcePath.parentDir.parentDir / "c_headers"
 {.passC: "-I" & quoteShell(PgxSpiCHeadersDir).}
 
 type

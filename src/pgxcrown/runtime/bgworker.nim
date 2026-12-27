@@ -1,9 +1,9 @@
 import std/[options, macros, strutils, os]
-import ./datatypes/basic
+import ../datatypes/basic
 export Oid, Datum
 
 const
-  PgxBgwCHeadersDir = currentSourcePath.parentDir / "c_headers"
+  PgxBgwCHeadersDir = currentSourcePath.parentDir.parentDir / "c_headers"
 
 {.passC: "-include postgres.h".}
 {.passC: "-I" & quoteShell(PgxBgwCHeadersDir).}
@@ -328,7 +328,7 @@ proc terminate*(handle: WorkerHandle) =
     TerminateBackgroundWorker(handle.raw)
 
 import std/volatile
-import ./reports/reports
+import ../reports/reports
 import ./query_builder
 import ./spi
 export spi.subTransaction, spi.savepoint

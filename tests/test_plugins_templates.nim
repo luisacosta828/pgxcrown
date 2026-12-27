@@ -5,11 +5,11 @@ const pgIncludeDir = staticExec("pg_config --includedir").strip()
 {.passC: "-I" & (if pgIncludeDirServer.len > 0: pgIncludeDirServer else: "/usr/include/postgresql/14/server") &
          " -I" & (if pgIncludeDir.len > 0: pgIncludeDir else: "/usr/include/postgresql").}
 
-import ../src/pgxcrown/ext_meta
-import ../src/pgxcrown/query_builder
+import ../src/pgxcrown/tool/ext_meta
+import ../src/pgxcrown/runtime/query_builder
 import ../src/pgxcrown/plugin_api
-import ../src/pgxcrown/template_engine
-import ../src/pgxcrown/scaffolding/[regex_lite, manifest, registry, renderer]
+import ../src/pgxcrown/tool/template_engine
+import ../src/pgxcrown/tool/scaffolding/[regex_lite, manifest, registry, renderer]
 
 type
   DemoPluginPoint = object

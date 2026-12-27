@@ -3,7 +3,7 @@
 """.}
 
 import ../datatypes/basic
-import ../syscache
+import ../runtime/syscache
 
 {.push header: "funcapi.h".}
 proc get_func_input_arg_names*(proargnames, proargmodes: Datum, arg_names: var cstringArray): cint {.importc.}

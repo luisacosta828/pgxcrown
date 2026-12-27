@@ -349,8 +349,8 @@ int pgx_is_pg17_plus(void) {
 }
 """.}
 
-import ../src/pgxcrown/lwlock
-import ../src/pgxcrown/shmem
+import ../src/pgxcrown/runtime/lwlock
+import ../src/pgxcrown/runtime/shmem
 
 type
   GoodPodState* {.bycopy.} = object

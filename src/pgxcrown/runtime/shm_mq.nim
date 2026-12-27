@@ -18,7 +18,7 @@ import ./shmem
 import ./bgworker
 
 const
-  PgxMqCHeadersDir = currentSourcePath.parentDir / "c_headers"
+  PgxMqCHeadersDir = currentSourcePath.parentDir.parentDir / "c_headers"
 
 {.passC: "-I" & quoteShell(PgxMqCHeadersDir).}
 

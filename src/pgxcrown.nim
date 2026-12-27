@@ -1,5 +1,5 @@
 import std/[options, json]
-import pgxcrown/compiler
+import pgxcrown/runtime/compiler
 import pgxcrown/pragmas
 import pgxcrown/datatypes/datum
 import pgxcrown/datatypes/codec
@@ -15,19 +15,19 @@ import pgxcrown/datatypes/numeric
 from pgxcrown/datatypes/converters import toString, optPgTextToOptString, toSeq, optPgVectorToOptSeq
 import pgxcrown/pgxmacros
 import pgxcrown/reports/reports
-import pgxcrown/query_builder
-import pgxcrown/spi
-import pgxcrown/bgworker
-import pgxcrown/native_functions
-import pgxcrown/allocator
-import pgxcrown/memcontext
-import pgxcrown/lwlock
-import pgxcrown/shmem
-import pgxcrown/shm_mq
-import pgxcrown/xact
-import pgxcrown/integrity
-import pgxcrown/integrity_runtime
-import pgxcrown/guc
+import pgxcrown/runtime/query_builder
+import pgxcrown/runtime/spi
+import pgxcrown/runtime/bgworker
+import pgxcrown/runtime/native_functions
+import pgxcrown/runtime/allocator
+import pgxcrown/runtime/memcontext
+import pgxcrown/runtime/lwlock
+import pgxcrown/runtime/shmem
+import pgxcrown/runtime/shm_mq
+import pgxcrown/runtime/xact
+import pgxcrown/runtime/integrity
+import pgxcrown/runtime/integrity_runtime
+import pgxcrown/runtime/guc
 import pgxcrown/hooks/registry
 import pgxcrown/plugin_api
 

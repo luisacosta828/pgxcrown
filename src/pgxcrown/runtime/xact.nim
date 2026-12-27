@@ -23,9 +23,9 @@
 import std/os
 import ./compiler
 import ./allocator
-import ./reports/reports
+import ../reports/reports
 
-const PgxXactCHeadersDir = currentSourcePath.parentDir / "c_headers"
+const PgxXactCHeadersDir = currentSourcePath.parentDir.parentDir / "c_headers"
 {.passC: "-I" & quoteShell(PgxXactCHeadersDir).}
 
 type

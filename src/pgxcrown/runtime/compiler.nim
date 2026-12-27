@@ -1,6 +1,6 @@
 import std/os
 
-const PgxCompilerCHeadersDir = currentSourcePath.parentDir / "c_headers"
+const PgxCompilerCHeadersDir = currentSourcePath.parentDir.parentDir / "c_headers"
 
 when defined(windows):
   const HAVE_LONG_LONG_INT_64 = "HAVE_LONG_LONG_INT_64"

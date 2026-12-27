@@ -11,7 +11,7 @@
 
 import std/[macros, strutils]
 import ./datatypes/basic
-import ./query_builder
+import ./runtime/query_builder
 
 export Datum, QueryParam, ParamKind, toParam
 

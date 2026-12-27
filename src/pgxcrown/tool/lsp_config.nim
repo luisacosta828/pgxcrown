@@ -140,7 +140,7 @@ proc discoverPgxcrownSrcDir*(extraPkgDirs: openArray[string] = @[]): string =
   if isValidPgxcrownSrcDir(envSrc):
     return envSrc
 
-  let repoSrc = currentSourcePath.parentDir.parentDir
+  let repoSrc = currentSourcePath.parentDir.parentDir.parentDir
   if isValidPgxcrownSrcDir(repoSrc):
     return repoSrc
 

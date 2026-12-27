@@ -60,8 +60,8 @@ void MemoryContextDelete(MemoryContext context) {}
 """.}
 
 import ../src/pgxcrown
-import ../src/pgxcrown/allocator
-import ../src/pgxcrown/memcontext
+import ../src/pgxcrown/runtime/allocator
+import ../src/pgxcrown/runtime/memcontext
 
 suite "Pgxcrown - Custom Memory Allocator & MemoryContext Suite":
 

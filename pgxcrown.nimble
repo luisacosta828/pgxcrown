@@ -7,7 +7,7 @@ srcDir        = "src"
 backend       = "c"
 license       = "MIT"
 
-bin           = @["pgxcrown/pgxtool"]
+bin           = @["pgxcrown/tool/pgxtool"]
 
 binDir        = "src/bin"
 

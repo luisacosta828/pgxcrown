@@ -3,10 +3,10 @@
 ## =============================================================================
 
 import std/[os, strutils, tables]
-import ./ext_meta
+import ../tool/ext_meta
 import ./integrity
 import ./spi
-import ./reports/reports
+import ../reports/reports
 
 const
   ERRCODE_INSUFFICIENT_PRIVILEGE* = makeSqlState("42501")

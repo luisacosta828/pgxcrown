@@ -1,4 +1,4 @@
-import pgxcrown/pgx
+import pgxcrown/tool/pgx
 import std/os
 
 ## =============================================================================

@@ -134,7 +134,7 @@ char *text_to_cstring(const text *t) {
 import ../src/pgxcrown/pragmas
 import ../src/pgxcrown/datatypes/basic
 import ../src/pgxcrown/datatypes/converters
-import ../src/pgxcrown/query_builder
+import ../src/pgxcrown/runtime/query_builder
 
 converter trapDatumToJsonNode(d: Datum): JsonNode =
   raise newException(AssertionDefect, "must not invoke Datum->JsonNode on Datum equality")

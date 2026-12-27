@@ -157,7 +157,7 @@ int get_func_input_arg_names(Datum proargnames, Datum proargmodes, char ***arg_n
 
 import ../src/pgxcrown/datatypes/basic
 import ../src/pgxcrown/datatypes/heaptuples
-import ../src/pgxcrown/syscache
+import ../src/pgxcrown/runtime/syscache
 import ../src/pgxcrown/catalog/pg_proc
 import ../src/pgxcrown/catalog/pg_type
 import ../src/pgxcrown/hooks/emit_hook

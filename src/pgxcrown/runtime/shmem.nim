@@ -11,11 +11,11 @@ import std/[os, macros, strutils]
 import ./compiler
 import ./lwlock
 import ./memcontext
-import ./datatypes/basic
-import ./reports/reports
+import ../datatypes/basic
+import ../reports/reports
 
 const
-  PgxShmemCHeadersDir = currentSourcePath.parentDir / "c_headers"
+  PgxShmemCHeadersDir = currentSourcePath.parentDir.parentDir / "c_headers"
   SHMEM_INDEX_KEYSIZE* = 48
   DSM_HANDLE_INVALID* = 0'u32
   DSM_CREATE_NULL_IF_MAXSEGMENTS* = 0x0001'i32

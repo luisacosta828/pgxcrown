@@ -1,5 +1,5 @@
 import std/[json, os, osproc, strtabs, strutils, unittest]
-import ../src/pgxcrown/integrity
+import ../src/pgxcrown/runtime/integrity
 
 proc flipOneByte(path: string, offset: int = 0) =
   var data = readFile(path)
@@ -231,7 +231,7 @@ suite "Pgxcrown Integrity Attestation - SHA-256, HMAC-SHA256, Manifests & pgxtoo
   test "pgxtool verify CLI pass/fail, 1-byte tamper, --require-signature, symbol audit, and --installed":
     let repoRoot = currentSourcePath.parentDir.parentDir
     let srcRoot = repoRoot / "src"
-    let pgxtoolSrc = srcRoot / "pgxcrown" / "pgxtool.nim"
+    let pgxtoolSrc = srcRoot / "pgxcrown" / "tool" / "pgxtool.nim"
 
     let tmpDir = getTempDir() / ("pgx_int_cli_" & $getCurrentProcessId())
     let binDir = tmpDir / "bin"
