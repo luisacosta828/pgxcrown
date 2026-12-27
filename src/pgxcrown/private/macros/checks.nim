@@ -12,7 +12,7 @@
 ##   returns and statements for implicit-return finalization.
 
 import std/[macros, strutils]
-import ./macro_cache
+import ./cache
 
 type
   RoutinePragmaFlags* = object

@@ -17,11 +17,11 @@
 ## semantics, `PgVector` views, and composite `object`/`tuple` handling.
 
 import std/[macros, strutils]
-import ./macro_cache
-import ./macro_checks
-import ../datatypes/[datum, basic, codec, arrays, heaptuples, strings, bytea, uuid, temporal, numeric, jsonb, vector]
-import ../pragmas
-import ../spi
+import ./cache
+import ./checks
+import ../../datatypes/[datum, basic, codec, arrays, heaptuples, strings, bytea, uuid, temporal, numeric, jsonb, vector]
+import ../../pragmas
+import ../../spi
 
 proc bindBasicSym*(name: string): NimNode {.compileTime.} =
   ## Resolves internal `basic` / `pg_abi` symbols hygienically via `bindSym`

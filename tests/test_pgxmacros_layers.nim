@@ -31,7 +31,7 @@ char *pg_strerror(int errnum) { return strerror(errnum); }
 """ .}
 
 import ../src/pgxcrown
-import ../src/pgxcrown/private/[macro_cache, macro_checks, macro_ast]
+import ../src/pgxcrown/private/macros/[cache, checks, ast]
 
 macro checkCacheLayer(): bool =
   let startIdx = currentFnIdx()

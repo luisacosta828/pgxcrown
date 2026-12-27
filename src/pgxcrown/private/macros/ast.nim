@@ -13,8 +13,8 @@
 ##   statements or appends `return userResult` when the body ends with a statement.
 
 import std/macros
-import ./macro_checks
-import ../reports/reports
+import ./checks
+import ../../reports/reports
 
 const
   NestedRoutineKinds = {nnkProcDef, nnkFuncDef, nnkIteratorDef, nnkTemplateDef, nnkMacroDef}

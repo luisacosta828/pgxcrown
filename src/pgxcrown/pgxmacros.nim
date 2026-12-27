@@ -6,13 +6,13 @@
 ## - `pgxWithSym`: wraps a routine under an explicit C symbol name.
 ## - `pgxOverloadSym`: wraps an overloaded routine under an explicit C symbol name.
 ##
-## ## Internal Layered Architecture (under `src/pgxcrown/private/`)
-## - `macro_cache`: compile-time `CacheTable` registry & monotonic index counter.
-## - `macro_checks`: security pragma guards, volatility parsing, return analysis.
-## - `macro_ast`: AST rewriting (`result`, `echo`, stack guards) & return walkers.
-## - `macro_abi`: `bindSym` C-ABI bridge, parameter fetching, `codec`-delegated
+## ## Internal Layered Architecture (under `src/pgxcrown/private/macros/`)
+## - `cache`: compile-time `CacheTable` registry & monotonic index counter.
+## - `checks`: security pragma guards, volatility parsing, return analysis.
+## - `ast`: AST rewriting (`result`, `echo`, stack guards) & return walkers.
+## - `abi`: `bindSym` C-ABI bridge, parameter fetching, `codec`-delegated
 ##   Datum marshaling, and `DirectFunctionCall` stubs.
-## - `macro_returns`: scalar, `Option[T]`, `seq[T]` SRF, iterator SRF, and
+## - `returns`: scalar, `Option[T]`, `seq[T]` SRF, iterator SRF, and
 ##   panic-shield wrappers.
 ##
 ## ## Symbol Hygiene Note
@@ -23,7 +23,7 @@
 import std/[macros, strutils]
 import ./datatypes/datum
 import ./reports/reports
-import ./private/[macro_cache, macro_checks, macro_ast, macro_abi, macro_returns]
+import ./private/macros/[cache, checks, ast, abi, returns]
 
 proc analyzeFnBody(fn: NimNode): NimNode {.compileTime.} =
   ## Unpacks PostgreSQL arguments into local variables and rewrites `fn.body`

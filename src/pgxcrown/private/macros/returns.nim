@@ -14,12 +14,12 @@
 ##   `CatchableError`/`Defect` -> `pgxEreportFull(ERROR, ...)` panic shield.
 
 import std/[macros, strutils]
-import ./macro_cache
-import ./macro_checks
-import ./macro_ast
-import ./macro_abi
-import ../datatypes/[datum, basic]
-import ../reports/reports
+import ./cache
+import ./checks
+import ./ast
+import ./abi
+import ../../datatypes/[datum, basic]
+import ../../reports/reports
 
 type
   SrfBoundSyms = object

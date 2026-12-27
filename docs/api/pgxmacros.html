@@ -60,7 +60,7 @@
 </div>
 
     <ul class="simple simple-toc" id="toc-list">
-  <ul class="simple"><li><a class="reference" id="internal-layered-architecture-under-nimsrcslashpgxcrownslashprivateslash_toc" href="#internal-layered-architecture-under-nimsrcslashpgxcrownslashprivateslash">Internal Layered Architecture (under <tt class="docutils literal"><span class="pre"><span class="Identifier">src</span><span class="Operator">/</span><span class="Identifier">pgxcrown</span><span class="Operator">/</span><span class="Identifier">private</span><span class="Operator">/</span></span></tt>)</a></li>
+  <ul class="simple"><li><a class="reference" id="internal-layered-architecture-under-nimsrcslashpgxcrownslashprivateslashmacrosslash_toc" href="#internal-layered-architecture-under-nimsrcslashpgxcrownslashprivateslashmacrosslash">Internal Layered Architecture (under <tt class="docutils literal"><span class="pre"><span class="Identifier">src</span><span class="Operator">/</span><span class="Identifier">pgxcrown</span><span class="Operator">/</span><span class="Identifier">private</span><span class="Operator">/</span><span class="Identifier">macros</span><span class="Operator">/</span></span></tt>)</a></li>
 <li><a class="reference" id="symbol-hygiene-note_toc" href="#symbol-hygiene-note">Symbol Hygiene Note</a></li>
 </ul><li>
   <a class="reference reference-toplevel" href="#6" id="56">Imports</a>
@@ -102,11 +102,11 @@
 <li><tt class="docutils literal"><span class="pre"><span class="Identifier">pgxOverloadSym</span></span></tt>: wraps an overloaded routine under an explicit C symbol name.</li>
 </ul>
 
-<h2><a class="toc-backref" id="internal-layered-architecture-under-nimsrcslashpgxcrownslashprivateslash" href="#internal-layered-architecture-under-nimsrcslashpgxcrownslashprivateslash">Internal Layered Architecture (under <tt class="docutils literal"><span class="pre"><span class="Identifier">src</span><span class="Operator">/</span><span class="Identifier">pgxcrown</span><span class="Operator">/</span><span class="Identifier">private</span><span class="Operator">/</span></span></tt>)</a></h2><ul class="simple"><li><tt class="docutils literal"><span class="pre"><span class="Identifier">macro_cache</span></span></tt>: compile-time <tt class="docutils literal"><span class="pre"><span class="Identifier">CacheTable</span></span></tt> registry &amp; monotonic index counter.</li>
-<li><tt class="docutils literal"><span class="pre"><span class="Identifier">macro_checks</span></span></tt>: security pragma guards, volatility parsing, return analysis.</li>
-<li><tt class="docutils literal"><span class="pre"><span class="Identifier">macro_ast</span></span></tt>: AST rewriting (<tt class="docutils literal"><span class="pre"><span class="Identifier">result</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">echo</span></span></tt>, stack guards) &amp; return walkers.</li>
-<li><tt class="docutils literal"><span class="pre"><span class="Identifier">macro_abi</span></span></tt>: <tt class="docutils literal"><span class="pre"><span class="Identifier">bindSym</span></span></tt> C-ABI bridge, parameter fetching, <tt class="docutils literal"><span class="pre"><span class="Identifier">codec</span></span></tt>-delegated Datum marshaling, and <tt class="docutils literal"><span class="pre"><span class="Identifier">DirectFunctionCall</span></span></tt> stubs.</li>
-<li><tt class="docutils literal"><span class="pre"><span class="Identifier">macro_returns</span></span></tt>: scalar, <tt class="docutils literal"><span class="pre"><span class="Identifier">Option</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt> SRF, iterator SRF, and panic-shield wrappers.</li>
+<h2><a class="toc-backref" id="internal-layered-architecture-under-nimsrcslashpgxcrownslashprivateslashmacrosslash" href="#internal-layered-architecture-under-nimsrcslashpgxcrownslashprivateslashmacrosslash">Internal Layered Architecture (under <tt class="docutils literal"><span class="pre"><span class="Identifier">src</span><span class="Operator">/</span><span class="Identifier">pgxcrown</span><span class="Operator">/</span><span class="Identifier">private</span><span class="Operator">/</span><span class="Identifier">macros</span><span class="Operator">/</span></span></tt>)</a></h2><ul class="simple"><li><tt class="docutils literal"><span class="pre"><span class="Identifier">cache</span></span></tt>: compile-time <tt class="docutils literal"><span class="pre"><span class="Identifier">CacheTable</span></span></tt> registry &amp; monotonic index counter.</li>
+<li><tt class="docutils literal"><span class="pre"><span class="Identifier">checks</span></span></tt>: security pragma guards, volatility parsing, return analysis.</li>
+<li><tt class="docutils literal"><span class="pre"><span class="Identifier">ast</span></span></tt>: AST rewriting (<tt class="docutils literal"><span class="pre"><span class="Identifier">result</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">echo</span></span></tt>, stack guards) &amp; return walkers.</li>
+<li><tt class="docutils literal"><span class="pre"><span class="Identifier">abi</span></span></tt>: <tt class="docutils literal"><span class="pre"><span class="Identifier">bindSym</span></span></tt> C-ABI bridge, parameter fetching, <tt class="docutils literal"><span class="pre"><span class="Identifier">codec</span></span></tt>-delegated Datum marshaling, and <tt class="docutils literal"><span class="pre"><span class="Identifier">DirectFunctionCall</span></span></tt> stubs.</li>
+<li><tt class="docutils literal"><span class="pre"><span class="Identifier">returns</span></span></tt>: scalar, <tt class="docutils literal"><span class="pre"><span class="Identifier">Option</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt> SRF, iterator SRF, and panic-shield wrappers.</li>
 </ul>
 
 <h2><a class="toc-backref" id="symbol-hygiene-note" href="#symbol-hygiene-note">Symbol Hygiene Note</a></h2><p>Every framework and C-ABI symbol is bound via <tt class="docutils literal"><span class="pre"><span class="Identifier">bindSym</span></span></tt> inside the private layers. The sole intentionally unbound pragma is <tt class="docutils literal"><span class="pre"><span class="Identifier">pgv1</span></span></tt>, which is declared in the extension's root module by <tt class="docutils literal"><span class="pre"><span class="Identifier">PG_MODULE_MAGIC</span><span class="Punctuation">(</span><span class="Punctuation">)</span></span></tt>.</p>
@@ -114,7 +114,7 @@
     <div class="section" id="6">
   <h1><a class="toc-backref" href="#6">Imports</a></h1>
   <dl class="item">
-    <a class="reference external" href="datum.html">datum</a>, <a class="reference external" href="reports.html">reports</a>, <a class="reference external" href="macro_cache.html">macro_cache</a>, <a class="reference external" href="macro_checks.html">macro_checks</a>, <a class="reference external" href="macro_ast.html">macro_ast</a>, <a class="reference external" href="macro_abi.html">macro_abi</a>, <a class="reference external" href="macro_returns.html">macro_returns</a>
+    <a class="reference external" href="datum.html">datum</a>, <a class="reference external" href="reports.html">reports</a>, <a class="reference external" href="cache.html">cache</a>, <a class="reference external" href="checks.html">checks</a>, <a class="reference external" href="ast.html">ast</a>, <a class="reference external" href="abi.html">abi</a>, <a class="reference external" href="returns.html">returns</a>
   </dl>
 </div>
 <div class="section" id="17">
@@ -169,7 +169,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-26 23:40:08 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 00:25:08 UTC</small>
       </div>
     </div>
   </div>
