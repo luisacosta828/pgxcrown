@@ -1,10 +1,10 @@
 ## Public Macro Facade for Exporting Native PostgreSQL Routines and Types.
 ##
-## Exposes **only** the three entry-point macros consumed by extensions and
-## `pgxcrown/pgx`:
+## Exposes the entry-point macros consumed by extensions and `pgxcrown/pgx`:
 ## - `pgx`: registers PostgreSQL enum/distinct types or wraps a routine/iterator.
 ## - `pgxWithSym`: wraps a routine under an explicit C symbol name.
 ## - `pgxOverloadSym`: wraps an overloaded routine under an explicit C symbol name.
+## - `pgxBindAggregate`: binds Custom Aggregate v1 support entrypoints.
 ##
 ## ## Internal Layered Architecture (under `src/pgxcrown/private/macros/`)
 ## - `cache`: compile-time `CacheTable` registry & monotonic index counter.
@@ -23,7 +23,7 @@
 import std/[macros, strutils]
 import ./datatypes/datum
 import ./reports/reports
-import ./private/macros/[cache, checks, ast, abi, returns]
+import ./private/macros/[cache, checks, ast, abi, returns, aggregates]
 
 proc analyzeFnBody(fn: NimNode): NimNode {.compileTime.} =
   ## Unpacks PostgreSQL arguments into local variables and rewrites `fn.body`
@@ -190,3 +190,25 @@ macro pgx*(fn: untyped): untyped =
       fn
     else:
       newEmptyNode()
+
+macro pgxBindAggregate*(
+  stateType: typedesc,
+  sfuncSym: static[string],
+  finalSym: static[string],
+  combineSym: static[string],
+  serialSym: static[string],
+  deserialSym: static[string],
+  isDistinctScalar: static[bool],
+  hasOnEmpty: static[bool],
+  finalfuncModify: static[string],
+  argTypeNames: static[seq[string]]
+): untyped =
+  ## Generates PostgreSQL V1 aggregate support wrappers for `stateType`
+  ## (both defunctionalized closure `object` states with `STYPE = internal`
+  ## and `distinct Scalar` states with direct SQL `STYPE`).
+  result = generateAggregateBinding(
+    stateType, sfuncSym, finalSym, combineSym, serialSym, deserialSym,
+    isDistinctScalar, hasOnEmpty, finalfuncModify, argTypeNames
+  )
+  when defined(pgxDebug):
+    echo result.repr
