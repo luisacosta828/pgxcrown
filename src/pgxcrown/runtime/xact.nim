@@ -1,24 +1,22 @@
-## =============================================================================
-## Pgxcrown PostgreSQL Transaction & Subtransaction Lifecycle Callbacks
-## =============================================================================
+## Pgxcrown PostgreSQL Transaction & Subtransaction Lifecycle Callbacks.
+##
 ## Provides process-lifetime safe bindings for PostgreSQL's `RegisterXactCallback`
 ## and `RegisterSubXactCallback`:
-##   - Exact PG 14-18 `XactEvent` and `SubXactEvent` C-ABI enum ordinals
-##   - Libc-backed callback storage immune to PostgreSQL `MemoryContextReset`
-##   - Re-entrancy-safe registration and unregistration during callback dispatch
-##   - Anti-PANIC shield: post-commit, abort, prepare, and subxact-start/end phases
-##     catch all Nim `CatchableError`, `Defect`, and PostgreSQL `ERROR`s and emit
-##     a safe `WARNING` instead of crashing PostgreSQL with `PANIC`
-##   - Controlled `ERROR` translation for `xePreCommit`, `xeParallelPreCommit`,
-##     `xePrePrepare`, and `sxePreCommitSub`
+## - Exact PG 14-18 `XactEvent` and `SubXactEvent` C-ABI enum ordinals
+## - Libc-backed callback storage immune to PostgreSQL `MemoryContextReset`
+## - Re-entrancy-safe registration and unregistration during callback dispatch
+## - Anti-PANIC shield: post-commit, abort, prepare, and subxact-start/end phases
+##   catch all Nim `CatchableError`, `Defect`, and PostgreSQL `ERROR`s and emit
+##   a safe `WARNING` instead of crashing PostgreSQL with `PANIC`
+## - Controlled `ERROR` translation for `xePreCommit`, `xeParallelPreCommit`,
+##   `xePrePrepare`, and `sxePreCommitSub`
 ##
 ## Note on capturing closures created inside SQL UDFs:
-##   When registering a capturing closure from inside a SQL-callable UDF (where
-##   `CurrentMemoryContext` is a short-lived `ExprContext` or `SPI Proc`), construct
-##   the closure inside a helper proc invoked under `pgxWithLibcAlloc:` so Nim's
-##   closure environment and captured heap values live in process-lifetime libc
-##   memory rather than the transient `ExprContext`.
-## =============================================================================
+## When registering a capturing closure from inside a SQL-callable UDF (where
+## `CurrentMemoryContext` is a short-lived `ExprContext` or `SPI Proc`), construct
+## the closure inside a helper proc invoked under `pgxWithLibcAlloc:` so Nim's
+## closure environment and captured heap values live in process-lifetime libc
+## memory rather than the transient `ExprContext`.
 
 import std/os
 import ./compiler

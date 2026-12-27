@@ -1,15 +1,13 @@
-## =============================================================================
-## Pgxcrown Secure GUC Management (PG 14 - 18)
-## =============================================================================
+## Pgxcrown Secure GUC Management (PG 14 - 18).
+##
 ## Provides ABI-safe, memory-safe, RBAC-enforced PostgreSQL GUC registration,
 ## prefix reservation, restricted reads, and guarded runtime updates:
-##   1. Pure-Nim GUC name & prefix validation + core PostgreSQL GUC blocklist
-##   2. Process-lifetime persistent storage via real_calloc (immune to ARC
-##      moves/frees and PostgreSQL MemoryContextReset)
-##   3. ABI-safe GUC flag & context getters via pgx_guc.h (PG 14-18 compatible)
-##   4. Guarded runtime getGuc / setGuc enforcing InSecurityRestrictedOperation,
-##      superuser(), pg_parameter_acl (PG 15+), and GUC_SUPERUSER_ONLY
-## =============================================================================
+## 1. Pure-Nim GUC name & prefix validation + core PostgreSQL GUC blocklist
+## 2. Process-lifetime persistent storage via `real_calloc` (immune to ARC
+##    moves/frees and PostgreSQL `MemoryContextReset`)
+## 3. ABI-safe GUC flag & context getters via `pgx_guc.h` (PG 14-18 compatible)
+## 4. Guarded runtime `getGuc` / `setGuc` enforcing `InSecurityRestrictedOperation`,
+##    `superuser()`, `pg_parameter_acl` (PG 15+), and `GUC_SUPERUSER_ONLY`
 
 import std/[os, strutils, math, options]
 import ./compiler

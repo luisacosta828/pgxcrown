@@ -1,7 +1,6 @@
-## =============================================================================
-## PostgreSQL Native Functions Module for pgxcrown
+## PostgreSQL Native Functions Module for pgxcrown.
+##
 ## Provides type-safe SQL expression constructors for PostgreSQL built-in functions.
-## =============================================================================
 
 import query_builder
 

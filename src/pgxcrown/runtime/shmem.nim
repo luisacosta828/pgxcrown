@@ -1,11 +1,9 @@
-## =============================================================================
-## Pgxcrown Shared Memory & Dynamic Shared Memory (PG 14 - 17)
-## =============================================================================
+## Pgxcrown Shared Memory & Dynamic Shared Memory (PG 14 - 18).
+##
 ## Unified POD-safe bindings and helpers for:
-##   1. Static Shared Memory (shared_preload_libraries + chained request/startup hooks + ShmemInitStruct)
-##   2. Dynamic Shared Memory (dsm_segment lifecycle, ResourceOwner pinning, shm_toc allocator)
-##   3. Optional PG 17 Named DSM Registry (GetNamedDSMSegment)
-## =============================================================================
+## 1. Static Shared Memory (`shared_preload_libraries` + chained request/startup hooks + `ShmemInitStruct`)
+## 2. Dynamic Shared Memory (`dsm_segment` lifecycle, `ResourceOwner` pinning, `shm_toc` allocator)
+## 3. Optional PG 17+ Named DSM Registry (`GetNamedDSMSegment`)
 
 import std/[os, macros, strutils]
 import ./compiler

@@ -174,8 +174,10 @@
   <li><a class="reference" href="#len%2CPgVector%5BT%5D" title="len[T](v: PgVector[T]): int">len[T](v: PgVector[T]): int</a></li>
 
 </ul>
-<ul class="simple nested-toc-section">pgxVectorReadPtr
-  <li><a class="reference" href="#pgxVectorReadPtr%2CPgVector%5BT%5D" title="pgxVectorReadPtr[T](v: PgVector[T]): ptr UncheckedArray[T]">pgxVectorReadPtr[T](v: PgVector[T]): ptr UncheckedArray[T]</a></li>
+<ul class="simple nested-toc-section">pgxVectorReadBuf
+  <li><a class="reference" href="#pgxVectorReadBuf%2CPgVector%5BT%5D" title="pgxVectorReadBuf[T](v: PgVector[T]): lent
+    array[0 .. (0x3FFFFFFF div sizeof(T)), T]">pgxVectorReadBuf[T](v: PgVector[T]): lent
+    array[0 .. (0x3FFFFFFF div sizeof(T)), T]</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">returnPgVectorBool
@@ -324,8 +326,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L266" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L266" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L287" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L287" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -337,8 +339,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L277" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L277" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L298" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L298" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -350,8 +352,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L286" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L286" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L307" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L307" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -363,8 +365,8 @@
   <dd>
     
     Bounds-checked read-only element access. Raises <tt class="docutils literal"><span class="pre"><span class="Identifier">IndexDefect</span></span></tt> out of range.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L124" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L124" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L142" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L142" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -374,8 +376,8 @@
   <dd>
     
     Returns a sub-slice of <tt class="docutils literal"><span class="pre"><span class="Identifier">v</span></span></tt> (zero-copy view for <tt class="docutils literal"><span class="pre"><span class="Identifier">pvkBorrowed</span></span></tt>, owned copy for <tt class="docutils literal"><span class="pre"><span class="Identifier">pvkOwned</span></span></tt>).
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L138" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L138" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L156" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L156" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -387,8 +389,8 @@
   <dd>
     
     Clones <tt class="docutils literal"><span class="pre"><span class="Identifier">v</span></span></tt>'s element buffer into PostgreSQL's <tt class="docutils literal"><span class="pre"><span class="Identifier">CurrentMemoryContext</span></span></tt> (<tt class="docutils literal"><span class="pre"><span class="Identifier">multi_call_memory_ctx</span></span></tt>) so closure iterators never dangle past tuple boundaries.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L240" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L240" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L261" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L261" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -400,8 +402,8 @@
   <dd>
     
     Returns <tt class="docutils literal"><span class="pre"><span class="Identifier">some</span><span class="Punctuation">(</span><span class="Identifier">v</span><span class="Punctuation">[</span><span class="Identifier">idx</span><span class="Punctuation">]</span><span class="Punctuation">)</span></span></tt>, or <tt class="docutils literal"><span class="pre"><span class="Identifier">none</span><span class="Punctuation">(</span><span class="Identifier">T</span><span class="Punctuation">)</span></span></tt> when element <tt class="docutils literal"><span class="pre"><span class="Identifier">idx</span></span></tt> is SQL <tt class="docutils literal"><span class="pre"><span class="Identifier">NULL</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L205" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L205" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L223" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L223" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -414,8 +416,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L395" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L395" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L416" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L416" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -428,8 +430,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L383" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L383" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L404" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L404" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -442,8 +444,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L380" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L380" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L401" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L401" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -456,8 +458,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L392" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L392" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L413" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L413" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -470,8 +472,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L386" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L386" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L407" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L407" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -484,8 +486,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L389" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L389" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L410" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L410" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -592,8 +594,8 @@
   <dd>
     
     Returns <tt class="docutils literal"><span class="pre"><span class="Identifier">true</span></span></tt> if element <tt class="docutils literal"><span class="pre"><span class="Identifier">idx</span></span></tt> represents SQL <tt class="docutils literal"><span class="pre"><span class="Identifier">NULL</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L195" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L195" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L213" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L213" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -625,15 +627,15 @@
 </div>
 
 </div>
-<div id="pgxVectorReadPtr-procs-all">
-  <div id="pgxVectorReadPtr,PgVector[T]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#pgxVectorReadPtr%2CPgVector%5BT%5D"><span class="Identifier">pgxVectorReadPtr</span></a><span class="Other">[</span><span class="Identifier">T</span><span class="Other">]</span><span class="Other">(</span><span class="Identifier">v</span><span class="Other">:</span> <a href="#PgVector"><span class="Identifier">PgVector</span></a><span class="Other">[</span><span class="Identifier">T</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Keyword">ptr</span> <span class="Identifier">UncheckedArray</span><span class="Other">[</span><span class="Identifier">T</span><span class="Other">]</span> {.<span class="Identifier">inline</span><span class="Other">,</span>
-    <span class="Identifier">noSideEffect</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+<div id="pgxVectorReadBuf-procs-all">
+  <div id="pgxVectorReadBuf,PgVector[T]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pgxVectorReadBuf%2CPgVector%5BT%5D"><span class="Identifier">pgxVectorReadBuf</span></a><span class="Other">[</span><span class="Identifier">T</span><span class="Other">]</span><span class="Other">(</span><span class="Identifier">v</span><span class="Other">:</span> <a href="#PgVector"><span class="Identifier">PgVector</span></a><span class="Other">[</span><span class="Identifier">T</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">lent</span>
+    <span class="Identifier">array</span><span class="Other">[</span><span class="DecNumber">0</span> <span class="Operator">..</span> <span class="Other">(</span><span class="DecNumber">0x3FFFFFFF</span> <span class="Keyword">div</span> <span class="Identifier">sizeof</span><span class="Other">(</span><span class="Identifier">T</span><span class="Other">)</span><span class="Other">)</span><span class="Other">,</span> <span class="Identifier">T</span><span class="Other">]</span> {.<span class="Identifier">inline</span><span class="Other">,</span> <span class="Identifier">noSideEffect</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
-    Internal read-only buffer pointer helper used by <tt class="docutils literal"><span class="pre"><span class="Identifier">toOpenArray</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L113" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L113" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    Internal read-only buffer helper returning a <tt class="docutils literal"><span class="pre"><span class="Identifier">lent</span></span></tt> view so <tt class="docutils literal"><span class="pre"><span class="Identifier">toOpenArray</span></span></tt> cannot be passed to <tt class="docutils literal"><span class="pre"><span class="Keyword">var</span> <span class="Identifier">openArray</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt> and never copies owned storage.
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L123" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L123" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -646,8 +648,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L413" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L413" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L434" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L434" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -660,8 +662,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L401" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L401" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L422" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L422" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -674,8 +676,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L398" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L398" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L419" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L419" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -688,8 +690,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L410" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L410" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L431" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L431" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -702,8 +704,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L404" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L404" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L425" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L425" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -716,8 +718,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L407" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L407" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L428" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L428" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -729,8 +731,8 @@
   <dd>
     
     Returns an owned, mutable <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt> copy of <tt class="docutils literal"><span class="pre"><span class="Identifier">v</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L233" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L233" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L254" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L254" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -755,8 +757,8 @@
   <dd>
     
     Copies elements of <tt class="docutils literal"><span class="pre"><span class="Identifier">v</span></span></tt> into a newly allocated mutable <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L221" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L221" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L242" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L242" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -774,8 +776,8 @@
   <dd>
     
     Iterates over all elements of <tt class="docutils literal"><span class="pre"><span class="Identifier">v</span></span></tt> in order.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L171" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L171" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L189" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L189" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -787,8 +789,8 @@
   <dd>
     
     Iterates over <tt class="docutils literal"><span class="pre"><span class="Punctuation">(</span><span class="Identifier">index</span><span class="Punctuation">,</span> <span class="Identifier">element</span><span class="Punctuation">)</span></span></tt> pairs of <tt class="docutils literal"><span class="pre"><span class="Identifier">v</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L183" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L183" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L201" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L201" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -806,8 +808,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L237" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L237" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L258" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L258" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -818,7 +820,7 @@
   <dt><pre><span class="Keyword">template</span> <a href="#high.t%2CPgVector%5BT%5D"><span class="Identifier">high</span></a><span class="Other">[</span><span class="Identifier">T</span><span class="Other">]</span><span class="Other">(</span><span class="Identifier">v</span><span class="Other">:</span> <a href="#PgVector"><span class="Identifier">PgVector</span></a><span class="Other">[</span><span class="Identifier">T</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">int</span></pre></dt>
   <dd>
     
-    Returns the upper index bound (<tt class="docutils literal"><span class="pre"><span class="Identifier">v</span><span class="Operator">.</span><span class="Identifier">len</span> <span class="Operator">-</span> <span class="DecNumber">1</span></span></tt>, or <tt class="docutils literal"><span class="pre"><span class="DecNumber">0</span></span></tt> when empty).
+    Returns the upper index bound (<tt class="docutils literal"><span class="pre"><span class="Identifier">v</span><span class="Operator">.</span><span class="Identifier">len</span> <span class="Operator">-</span> <span class="DecNumber">1</span></span></tt>, or <tt class="docutils literal"><span class="pre"><span class="Operator">-</span><span class="DecNumber">1</span></span></tt> when empty).
     <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L93" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
 <a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L93" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
@@ -844,9 +846,9 @@
   <dt><pre><span class="Keyword">template</span> <a href="#toOpenArray.t%2CPgVector%5BT%5D"><span class="Identifier">toOpenArray</span></a><span class="Other">[</span><span class="Identifier">T</span><span class="Other">]</span><span class="Other">(</span><span class="Identifier">v</span><span class="Other">:</span> <a href="#PgVector"><span class="Identifier">PgVector</span></a><span class="Other">[</span><span class="Identifier">T</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">untyped</span></pre></dt>
   <dd>
     
-    Exposes <tt class="docutils literal"><span class="pre"><span class="Identifier">v</span></span></tt> as a read-only <tt class="docutils literal"><span class="pre"><span class="Identifier">openArray</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L212" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L212" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    Exposes <tt class="docutils literal"><span class="pre"><span class="Identifier">v</span></span></tt> as a strictly read-only, zero-copy <tt class="docutils literal"><span class="pre"><span class="Identifier">openArray</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt>.
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L230" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L230" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -854,9 +856,9 @@
   <dt><pre><span class="Keyword">template</span> <a href="#toOpenArray.t%2CPgVector%5BT%5D%2Cint%2Cint"><span class="Identifier">toOpenArray</span></a><span class="Other">[</span><span class="Identifier">T</span><span class="Other">]</span><span class="Other">(</span><span class="Identifier">v</span><span class="Other">:</span> <a href="#PgVector"><span class="Identifier">PgVector</span></a><span class="Other">[</span><span class="Identifier">T</span><span class="Other">]</span><span class="Other">;</span> <span class="Identifier">first</span><span class="Other">,</span> <span class="Identifier">last</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">untyped</span></pre></dt>
   <dd>
     
-    Exposes sub-range <tt class="docutils literal"><span class="pre"><span class="Identifier">first</span> <span class="Operator">..</span> <span class="Identifier">last</span></span></tt> of <tt class="docutils literal"><span class="pre"><span class="Identifier">v</span></span></tt> as a read-only <tt class="docutils literal"><span class="pre"><span class="Identifier">openArray</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L217" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L217" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    Exposes sub-range <tt class="docutils literal"><span class="pre"><span class="Identifier">first</span> <span class="Operator">..</span> <span class="Identifier">last</span></span></tt> of <tt class="docutils literal"><span class="pre"><span class="Identifier">v</span></span></tt> as a strictly read-only <tt class="docutils literal"><span class="pre"><span class="Identifier">openArray</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt>.
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/vector.nim#L238" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/vector.nim#L238" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -872,7 +874,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 00:28:45 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 02:57:05 UTC</small>
       </div>
     </div>
   </div>

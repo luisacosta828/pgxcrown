@@ -1,6 +1,4 @@
-## =============================================================================
-## Pgxcrown ProcessUtility Hook Types & PlannedStmt/DropStmt Accessors (PG 14-18)
-## =============================================================================
+## Pgxcrown ProcessUtility Hook Types & PlannedStmt/DropStmt Accessors (PG 14-18).
 
 import std/[os, strutils]
 import ../runtime/allocator

@@ -169,7 +169,7 @@
 
 </ul>
 <ul class="simple nested-toc-section">datumGetSize
-  <li><a class="reference" href="#datumGetSize%2CDatum%2Cbool%2Cint" title="datumGetSize(x: Datum; typByVal: bool; typLen: int): uint">datumGetSize(x: Datum; typByVal: bool; typLen: int): uint</a></li>
+  <li><a class="reference" href="#datumGetSize%2CDatum%2Cbool%2Ccint" title="datumGetSize(x: Datum; typByVal: bool; typLen: cint): csize_t">datumGetSize(x: Datum; typByVal: bool; typLen: cint): csize_t</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">DatumGetTextPP
@@ -900,8 +900,8 @@
 
 </div>
 <div id="datumGetSize-procs-all">
-  <div id="datumGetSize,Datum,bool,int">
-  <dt><pre><span class="Keyword">proc</span> <a href="#datumGetSize%2CDatum%2Cbool%2Cint"><span class="Identifier">datumGetSize</span></a><span class="Other">(</span><span class="Identifier">x</span><span class="Other">:</span> <a href="datum.html#Datum"><span class="Identifier">Datum</span></a><span class="Other">;</span> <span class="Identifier">typByVal</span><span class="Other">:</span> <span class="Identifier">bool</span><span class="Other">;</span> <span class="Identifier">typLen</span><span class="Other">:</span> <span class="Identifier">int</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">uint</span> {.<span class="Identifier">importc</span><span class="Other">,</span>
+  <div id="datumGetSize,Datum,bool,cint">
+  <dt><pre><span class="Keyword">proc</span> <a href="#datumGetSize%2CDatum%2Cbool%2Ccint"><span class="Identifier">datumGetSize</span></a><span class="Other">(</span><span class="Identifier">x</span><span class="Other">:</span> <a href="datum.html#Datum"><span class="Identifier">Datum</span></a><span class="Other">;</span> <span class="Identifier">typByVal</span><span class="Other">:</span> <span class="Identifier">bool</span><span class="Other">;</span> <span class="Identifier">typLen</span><span class="Other">:</span> <span class="Identifier">cint</span><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">csize_t</span> {.<span class="Identifier">importc</span><span class="Other">,</span>
     <span class="Identifier">header</span><span class="Other">:</span> <span class="StringLit">&quot;utils/datum.h&quot;</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
@@ -1989,7 +1989,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 00:28:43 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 02:57:03 UTC</small>
       </div>
     </div>
   </div>

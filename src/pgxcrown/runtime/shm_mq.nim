@@ -1,15 +1,13 @@
-## =============================================================================
-## Pgxcrown Shared Memory Message Queues (shm_mq) for PostgreSQL (PG 14 - 17)
-## =============================================================================
+## Pgxcrown Shared Memory Message Queues (`shm_mq`) for PostgreSQL (PG 14 - 18).
+##
 ## Single-Producer, Single-Consumer (SPSC) lock-free ring-buffer message queues
 ## built on PostgreSQL's `storage/shm_mq.h`.
 ##
 ## Features:
-##   - Transparent PG 14 (4-arg) vs PG 15-17 (5-arg `force_flush`) send shims
-##   - Minimum queue size validation (`shmMqMinimumSize()`)
-##   - Zero-copy receive (`receiveZeroCopy`) and owned string/byte helpers
-##   - Bidirectional RPC channel layout helper over `shm_toc`
-## =============================================================================
+## - Transparent PG 14 (4-arg) vs PG 15-18 (5-arg `force_flush`) send shims
+## - Minimum queue size validation (`shmMqMinimumSize()`)
+## - Zero-copy receive (`receiveZeroCopy`) and owned string/byte helpers
+## - Bidirectional RPC channel layout helper over `shm_toc`
 
 import std/[os, options]
 import ./compiler

@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+cd "$REPO_ROOT"
+
 OUT_DIR="docs/api"
 mkdir -p "$OUT_DIR"
 rm -rf "${OUT_DIR:?}"/*
@@ -13,6 +17,25 @@ MODULES=(
   src/pgxcrown/pgxmacros.nim
   src/pgxcrown/runtime/query_builder.nim
   src/pgxcrown/runtime/spi.nim
+  src/pgxcrown/runtime/bgworker.nim
+  src/pgxcrown/runtime/shmem.nim
+  src/pgxcrown/runtime/lwlock.nim
+  src/pgxcrown/runtime/shm_mq.nim
+  src/pgxcrown/runtime/guc.nim
+  src/pgxcrown/runtime/xact.nim
+  src/pgxcrown/runtime/allocator.nim
+  src/pgxcrown/runtime/memcontext.nim
+  src/pgxcrown/runtime/integrity.nim
+  src/pgxcrown/runtime/integrity_runtime.nim
+  src/pgxcrown/runtime/native_functions.nim
+  src/pgxcrown/runtime/compiler.nim
+  src/pgxcrown/reports/reports.nim
+  src/pgxcrown/reports/errcodes.nim
+  src/pgxcrown/hooks/registry.nim
+  src/pgxcrown/hooks/emit_hook.nim
+  src/pgxcrown/hooks/executor_hook.nim
+  src/pgxcrown/hooks/utility_hook.nim
+  src/pgxcrown/hooks/post_parse_hook.nim
   src/pgxcrown/datatypes/datum.nim
   src/pgxcrown/datatypes/codec.nim
   src/pgxcrown/datatypes/converters.nim
@@ -26,6 +49,13 @@ MODULES=(
   src/pgxcrown/datatypes/jsonb.nim
   src/pgxcrown/datatypes/arrays.nim
   src/pgxcrown/datatypes/heaptuples.nim
+  src/pgxcrown/private/pg_abi.nim
+  src/pgxcrown/private/macros/abi.nim
+  src/pgxcrown/private/macros/ast.nim
+  src/pgxcrown/private/macros/cache.nim
+  src/pgxcrown/private/macros/checks.nim
+  src/pgxcrown/private/macros/returns.nim
+  src/pgxcrown/tool/ext_meta.nim
 )
 
 for mod in "${MODULES[@]}"; do

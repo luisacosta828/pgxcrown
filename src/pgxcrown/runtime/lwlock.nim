@@ -1,13 +1,11 @@
-## =============================================================================
-## Pgxcrown Inter-Process Synchronization Primitives for PostgreSQL (PG 14 - 17)
-## =============================================================================
+## Pgxcrown Inter-Process Synchronization Primitives for PostgreSQL (PG 14 - 18).
+##
 ## Provides POD-safe C-ABI bindings and RAII guards for PostgreSQL:
-##   - Lightweight Locks (LWLock, Named Tranches, Dynamic Tranches)
-##   - SpinLocks (slock_t)
-##   - Shared-Memory Atomic Variables (pg_atomic_uint32/64, pg_atomic_flag)
-##   - Condition Variables (ConditionVariable + safe waitUntil protocol)
-##   - Compile-time C-ABI / POD memory safety guards (assertShmemSafe, pgSizeOf)
-## =============================================================================
+## - Lightweight Locks (`LWLock`, Named Tranches, Dynamic Tranches)
+## - SpinLocks (`slock_t`)
+## - Shared-Memory Atomic Variables (`pg_atomic_uint32`/`64`, `pg_atomic_flag`)
+## - Condition Variables (`ConditionVariable` + safe `waitUntil` protocol)
+## - Compile-time C-ABI / POD memory safety guards (`assertShmemSafe`, `pgSizeOf`)
 
 import std/[typetraits, os]
 import ./compiler
@@ -71,7 +69,7 @@ proc pgSizeOf*[T](): csize_t {.inline.} =
   return sz
 
 proc trySetStr*[N: static int](fs: var FixedString[N], val: string): bool {.inline.} =
-  ## Copies `val` into FixedString[N] only if it fits in N-1 bytes with null terminator.
+  ## Copies `val` into `FixedString[N]` only if it fits in N-1 bytes with null terminator.
   if val.len >= N:
     return false
   fs.len = uint32(val.len)
@@ -81,7 +79,7 @@ proc trySetStr*[N: static int](fs: var FixedString[N], val: string): bool {.inli
   return true
 
 proc setStr*[N: static int](fs: var FixedString[N], val: string) {.inline.} =
-  ## Copies `val` into FixedString[N], raising ValueError if it exceeds N-1 bytes.
+  ## Copies `val` into `FixedString[N]`, raising `ValueError` if it exceeds N-1 bytes.
   if not fs.trySetStr(val):
     raise newException(ValueError,
       "FixedString[" & $N & "] overflow: string of " & $val.len &

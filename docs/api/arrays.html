@@ -79,12 +79,20 @@
   <li><a class="reference" href="#getArrayEnum%2CDatum" title="getArrayEnum[E: enum](d: Datum): seq[E]">getArrayEnum[E: enum](d: Datum): seq[E]</a></li>
 
 </ul>
+<ul class="simple nested-toc-section">getArrayFloat32
+  <li><a class="reference" href="#getArrayFloat32%2CDatum" title="getArrayFloat32(arrayDatum: Datum): seq[float32]">getArrayFloat32(arrayDatum: Datum): seq[float32]</a></li>
+
+</ul>
 <ul class="simple nested-toc-section">getArrayFloat64
   <li><a class="reference" href="#getArrayFloat64%2CDatum" title="getArrayFloat64(arrayDatum: Datum): seq[float64]">getArrayFloat64(arrayDatum: Datum): seq[float64]</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">getArrayHeapTuples
   <li><a class="reference" href="#getArrayHeapTuples%2CDatum" title="getArrayHeapTuples(arrayDatum: Datum): seq[HeapTupleHeader]">getArrayHeapTuples(arrayDatum: Datum): seq[HeapTupleHeader]</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">getArrayInt16
+  <li><a class="reference" href="#getArrayInt16%2CDatum" title="getArrayInt16(arrayDatum: Datum): seq[int16]">getArrayInt16(arrayDatum: Datum): seq[int16]</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">getArrayInt32
@@ -97,6 +105,10 @@
 </ul>
 <ul class="simple nested-toc-section">getArrayJsonNode
   <li><a class="reference" href="#getArrayJsonNode%2CDatum" title="getArrayJsonNode(arrayDatum: Datum): seq[JsonNode]">getArrayJsonNode(arrayDatum: Datum): seq[JsonNode]</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">getArrayOid
+  <li><a class="reference" href="#getArrayOid%2CDatum" title="getArrayOid(arrayDatum: Datum): seq[Oid]">getArrayOid(arrayDatum: Datum): seq[Oid]</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">getArrayPgBytea
@@ -161,6 +173,10 @@
 </ul>
 <ul class="simple nested-toc-section">returnArrayJsonNode
   <li><a class="reference" href="#returnArrayJsonNode%2Cseq%5BJsonNode%5D" title="returnArrayJsonNode(s: seq[JsonNode]): Datum">returnArrayJsonNode(s: seq[JsonNode]): Datum</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">returnArrayOid
+  <li><a class="reference" href="#returnArrayOid%2Cseq%5BOid%5D" title="returnArrayOid(s: seq[Oid]): Datum">returnArrayOid(s: seq[Oid]): Datum</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">returnArrayPgBytea
@@ -264,8 +280,8 @@
   <dd>
     
     Unpacks a PostgreSQL SQL array <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt> into a <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt> using <tt class="docutils literal"><span class="pre"><span class="Identifier">codec</span></span></tt>. SQL <tt class="docutils literal"><span class="pre"><span class="Identifier">NULL</span></span></tt> elements map to <tt class="docutils literal"><span class="pre"><span class="Identifier">newJNull</span><span class="Punctuation">(</span><span class="Punctuation">)</span></span></tt> for <tt class="docutils literal"><span class="pre"><span class="Identifier">JsonNode</span></span></tt> and <tt class="docutils literal"><span class="pre"><span class="Identifier">default</span><span class="Punctuation">(</span><span class="Identifier">T</span><span class="Punctuation">)</span></span></tt> otherwise. Raises <tt class="docutils literal"><span class="pre"><span class="Identifier">ValueError</span></span></tt> for unregistered enum types.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L41" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L41" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L39" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L39" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -278,8 +294,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L146" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L146" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L147" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L147" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -292,8 +308,22 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L184" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L184" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L186" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L186" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="getArrayFloat32-procs-all">
+  <div id="getArrayFloat32,Datum">
+  <dt><pre><span class="Keyword">proc</span> <a href="#getArrayFloat32%2CDatum"><span class="Identifier">getArrayFloat32</span></a><span class="Other">(</span><span class="Identifier">arrayDatum</span><span class="Other">:</span> <a href="datum.html#Datum"><span class="Identifier">Datum</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">float32</span><span class="Other">]</span> {.<span class="Identifier">inline</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L145" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L145" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -306,8 +336,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L145" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L145" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L146" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L146" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -320,8 +350,22 @@
   <dd>
     
     Unpacks a PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">record</span><span class="Punctuation">[</span><span class="Punctuation">]</span></span></tt> / composite array <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt> into headers.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L106" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L106" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L104" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L104" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="getArrayInt16-procs-all">
+  <div id="getArrayInt16,Datum">
+  <dt><pre><span class="Keyword">proc</span> <a href="#getArrayInt16%2CDatum"><span class="Identifier">getArrayInt16</span></a><span class="Other">(</span><span class="Identifier">arrayDatum</span><span class="Other">:</span> <a href="datum.html#Datum"><span class="Identifier">Datum</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">int16</span><span class="Other">]</span> {.<span class="Identifier">inline</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L143" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L143" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -334,8 +378,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L143" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L143" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L141" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L141" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -348,8 +392,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L144" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L144" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L142" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L142" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -362,8 +406,22 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L148" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L148" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L149" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L149" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="getArrayOid-procs-all">
+  <div id="getArrayOid,Datum">
+  <dt><pre><span class="Keyword">proc</span> <a href="#getArrayOid%2CDatum"><span class="Identifier">getArrayOid</span></a><span class="Other">(</span><span class="Identifier">arrayDatum</span><span class="Other">:</span> <a href="datum.html#Datum"><span class="Identifier">Datum</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="datum.html#Oid"><span class="Identifier">Oid</span></a><span class="Other">]</span> {.<span class="Identifier">inline</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L144" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L144" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -376,8 +434,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L168" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L168" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L170" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L170" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -390,8 +448,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L170" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L170" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L172" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L172" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -404,8 +462,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L176" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L176" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L178" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L178" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -418,8 +476,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L178" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L178" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L180" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L180" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -432,8 +490,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L172" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L172" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L174" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L174" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -446,8 +504,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L174" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L174" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L176" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L176" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -460,8 +518,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L166" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L166" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L168" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L168" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -474,8 +532,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L147" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L147" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L148" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L148" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -488,8 +546,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L155" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L155" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L157" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L157" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -502,8 +560,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L187" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L187" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L189" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L189" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -516,8 +574,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L153" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L153" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L155" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L155" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -530,8 +588,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L152" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L152" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L154" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L154" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -544,8 +602,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L154" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L154" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L156" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L156" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -558,8 +616,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L150" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L150" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L151" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L151" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -572,8 +630,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L151" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L151" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L152" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L152" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -581,13 +639,27 @@
 </div>
 <div id="returnArrayJsonNode-procs-all">
   <div id="returnArrayJsonNode,seq[JsonNode]">
-  <dt><pre><span class="Keyword">proc</span> <a href="#returnArrayJsonNode%2Cseq%5BJsonNode%5D"><span class="Identifier">returnArrayJsonNode</span></a><span class="Other">(</span><span class="Identifier">s</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">JsonNode</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="datum.html#Datum"><span class="Identifier">Datum</span></a> {.<span class="Identifier">inline</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dt><pre><span class="Keyword">proc</span> <a href="#returnArrayJsonNode%2Cseq%5BJsonNode%5D"><span class="Identifier">returnArrayJsonNode</span></a><span class="Other">(</span><span class="Identifier">s</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><span class="Identifier">JsonNode</span><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="datum.html#Datum"><span class="Identifier">Datum</span></a> {.<span class="Identifier">inline</span><span class="Other">,</span>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L157" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L157" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L159" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L159" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="returnArrayOid-procs-all">
+  <div id="returnArrayOid,seq[Oid]">
+  <dt><pre><span class="Keyword">proc</span> <a href="#returnArrayOid%2Cseq%5BOid%5D"><span class="Identifier">returnArrayOid</span></a><span class="Other">(</span><span class="Identifier">s</span><span class="Other">:</span> <span class="Identifier">seq</span><span class="Other">[</span><a href="datum.html#Oid"><span class="Identifier">Oid</span></a><span class="Other">]</span><span class="Other">)</span><span class="Other">:</span> <a href="datum.html#Datum"><span class="Identifier">Datum</span></a> {.<span class="Identifier">inline</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
+    <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L153" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L153" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -600,8 +672,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L169" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L169" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L171" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L171" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -614,8 +686,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L171" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L171" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L173" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L173" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -628,8 +700,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L177" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L177" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L179" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L179" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -642,8 +714,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L179" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L179" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L181" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L181" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -656,8 +728,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L173" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L173" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L175" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L175" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -670,8 +742,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L175" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L175" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L177" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L177" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -684,8 +756,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L167" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L167" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L169" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L169" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -698,8 +770,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L156" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L156" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L158" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L158" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -712,8 +784,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L164" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L164" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L166" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L166" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -726,8 +798,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L160" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L160" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L162" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L162" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -740,8 +812,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L159" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L159" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L161" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L161" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -754,8 +826,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L163" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L163" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L165" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L165" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -768,8 +840,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L161" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L161" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L163" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L163" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -782,8 +854,8 @@
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L162" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L162" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L164" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L164" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -795,8 +867,8 @@
   <dd>
     
     Unpacks a composite array <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt> directly into a sequence of Nim objects/tuples.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L132" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L132" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L130" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L130" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -808,8 +880,8 @@
   <dd>
     
     Packs a <tt class="docutils literal"><span class="pre"><span class="Identifier">seq</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span></span></tt> into a PostgreSQL SQL array <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt> using <tt class="docutils literal"><span class="pre"><span class="Identifier">codec</span></span></tt>. Frees temporary per-element allocations only when <tt class="docutils literal"><span class="pre"><span class="Identifier">pgDatumNeedsFree</span><span class="Punctuation">(</span><span class="Identifier">T</span><span class="Punctuation">)</span></span></tt> is <tt class="docutils literal"><span class="pre"><span class="Identifier">true</span></span></tt>. Raises <tt class="docutils literal"><span class="pre"><span class="Identifier">ValueError</span></span></tt> for unregistered enum types.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L76" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L76" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/arrays.nim#L74" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/arrays.nim#L74" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -821,7 +893,7 @@
 <div class="section" id="19">
   <h1><a class="toc-backref" href="#19">Exports</a></h1>
   <dl class="item">
-    <a href="codec.html#PgArrayElem"><span class="Identifier">PgArrayElem</span></a>, <a href="codec.html#PgCodec"><span class="Identifier">PgCodec</span></a>, <a href="codec.html#PgDecodable"><span class="Identifier">PgDecodable</span></a>, <a href="datum.html#PgElemMeta"><span class="Identifier">PgElemMeta</span></a>, <a href="codec.html#PgEncodable"><span class="Identifier">PgEncodable</span></a>, <a href="codec.html#cloneInCtx,T,pointer"><span class="Identifier">cloneInCtx</span></a>, <a href="codec.html#enumToDatum,E"><span class="Identifier">enumToDatum</span></a>, <a href="codec.html#fromDatum,typedesc[T],Datum"><span class="Identifier">fromDatum</span></a>, <a href="codec.html#fromDatum,Datum"><span class="Identifier">fromDatum</span></a>, <a href="datum.html#initPgElemMeta,Oid,cint,bool,cchar"><span class="Identifier">initPgElemMeta</span></a>, <a href="codec.html#oidToEnum,Oid"><span class="Identifier">oidToEnum</span></a>, <a href="codec.html#pgArrayOid,typedesc[T]"><span class="Identifier">pgArrayOid</span></a>, <a href="codec.html#pgArrayOid"><span class="Identifier">pgArrayOid</span></a>, <a href="codec.html#pgDatumNeedsFree,typedesc[T]"><span class="Identifier">pgDatumNeedsFree</span></a>, <a href="codec.html#pgDatumNeedsFree"><span class="Identifier">pgDatumNeedsFree</span></a>, <a href="codec.html#pgElemMeta,typedesc[T]"><span class="Identifier">pgElemMeta</span></a>, <a href="codec.html#pgElemMeta_2"><span class="Identifier">pgElemMeta</span></a>, <a href="codec.html#pgOid,typedesc[T]"><span class="Identifier">pgOid</span></a>, <a href="codec.html#pgOid"><span class="Identifier">pgOid</span></a>, <a href="codec.html#pgSqlType,typedesc[T]"><span class="Identifier">pgSqlType</span></a>, <a href="codec.html#pgSqlType"><span class="Identifier">pgSqlType</span></a>, <a href="codec.html#sqlTypeNameFor"><span class="Identifier">sqlTypeNameFor</span></a>, <a href="codec.html#toDatum,T"><span class="Identifier">toDatum</span></a>, <a href="codec.html#toDatumTracked,T,bool"><span class="Identifier">toDatumTracked</span></a>, <a href="vector.html#$,PgVector[T]"><span class="Identifier">$</span></a>, <a href="vector.html#%,PgVector[T]"><span class="Identifier">%</span></a>, <a href="vector.html#==,PgVector[T],PgVector[T]"><span class="Identifier">==</span></a>, <a href="vector.html#@.t,PgVector[T]"><span class="Identifier">@</span></a>, <a href="vector.html#PgVector"><span class="Identifier">PgVector</span></a>, <a href="vector.html#PgVectorKind"><span class="Identifier">PgVectorKind</span></a>, <a href="vector.html#[],PgVector[T],int"><span class="Identifier">[]</span></a>, <a href="vector.html#[],PgVector[T],HSlice[int,int]"><span class="Identifier">[]</span></a>, <a href="vector.html#clonePgVectorInCtx,PgVector[T]"><span class="Identifier">clonePgVectorInCtx</span></a>, <a href="vector.html#get,PgVector[T],int"><span class="Identifier">get</span></a>, <a href="vector.html#getPgVectorBool,Datum"><span class="Identifier">getPgVectorBool</span></a>, <a href="vector.html#getPgVectorFloat32,Datum"><span class="Identifier">getPgVectorFloat32</span></a>, <a href="vector.html#getPgVectorFloat64,Datum"><span class="Identifier">getPgVectorFloat64</span></a>, <a href="vector.html#getPgVectorInt16,Datum"><span class="Identifier">getPgVectorInt16</span></a>, <a href="vector.html#getPgVectorInt32,Datum"><span class="Identifier">getPgVectorInt32</span></a>, <a href="vector.html#getPgVectorInt64,Datum"><span class="Identifier">getPgVectorInt64</span></a>, <a href="vector.html#hasNulls,PgVector[T]"><span class="Identifier">hasNulls</span></a>, <a href="vector.html#high.t,PgVector[T]"><span class="Identifier">high</span></a>, <a href="vector.html#initPgVector"><span class="Identifier">initPgVector</span></a>, <a href="vector.html#initPgVectorBorrowedRaw,ptr.ArrayType,ptr.UncheckedArray[T],int"><span class="Identifier">initPgVectorBorrowedRaw</span></a>, <a href="vector.html#initPgVectorView,ptr.UncheckedArray[T],int"><span class="Identifier">initPgVectorView</span></a>, <a href="vector.html#initPgVectorWithNulls,seq[T],seq[bool]"><span class="Identifier">initPgVectorWithNulls</span></a>, <a href="vector.html#isBorrowed,PgVector[T]"><span class="Identifier">isBorrowed</span></a>, <a href="vector.html#isEmpty,PgVector[T]"><span class="Identifier">isEmpty</span></a>, <a href="vector.html#isNull,PgVector[T],int"><span class="Identifier">isNull</span></a>, <a href="vector.html#isOwned,PgVector[T]"><span class="Identifier">isOwned</span></a>, <a href="vector.html#items.i,PgVector[T]"><span class="Identifier">items</span></a>, <a href="vector.html#len,PgVector[T]"><span class="Identifier">len</span></a>, <a href="vector.html#low.t,PgVector[T]"><span class="Identifier">low</span></a>, <a href="vector.html#pairs.i,PgVector[T]"><span class="Identifier">pairs</span></a>, <a href="vector.html#pgxVectorReadPtr,PgVector[T]"><span class="Identifier">pgxVectorReadPtr</span></a>, <a href="vector.html#returnPgVectorBool,PgVector[bool]"><span class="Identifier">returnPgVectorBool</span></a>, <a href="vector.html#returnPgVectorFloat32,PgVector[float32]"><span class="Identifier">returnPgVectorFloat32</span></a>, <a href="vector.html#returnPgVectorFloat64,PgVector[float64]"><span class="Identifier">returnPgVectorFloat64</span></a>, <a href="vector.html#returnPgVectorInt16,PgVector[int16]"><span class="Identifier">returnPgVectorInt16</span></a>, <a href="vector.html#returnPgVectorInt32,PgVector[int32]"><span class="Identifier">returnPgVectorInt32</span></a>, <a href="vector.html#returnPgVectorInt64,PgVector[int64]"><span class="Identifier">returnPgVectorInt64</span></a>, <a href="vector.html#toOpenArray.t,PgVector[T]"><span class="Identifier">toOpenArray</span></a>, <a href="vector.html#toOpenArray.t,PgVector[T],int,int"><span class="Identifier">toOpenArray</span></a>, <a href="vector.html#toOwned,PgVector[T]"><span class="Identifier">toOwned</span></a>, <a href="vector.html#toPgVector,openArray[T]"><span class="Identifier">toPgVector</span></a>, <a href="vector.html#toSeqImpl,PgVector[T]"><span class="Identifier">toSeqImpl</span></a>, <a href="heaptuples.html#BlessTupleDesc,TupleDesc"><span class="Identifier">BlessTupleDesc</span></a>, <a href="heaptuples.html#CreateTemplateTupleDesc,cint"><span class="Identifier">CreateTemplateTupleDesc</span></a>, <a href="heaptuples.html#DatumGetHeapTupleHeader,Datum"><span class="Identifier">DatumGetHeapTupleHeader</span></a>, <a href="heaptuples.html#DecrTupleDescRefCount,TupleDesc"><span class="Identifier">DecrTupleDescRefCount</span></a>, <a href="heaptuples.html#FormData_pg_attribute"><span class="Identifier">FormData_pg_attribute</span></a>, <a href="heaptuples.html#Form_pg_attribute"><span class="Identifier">Form_pg_attribute</span></a>, <a href="heaptuples.html#GetAttributeByNum,HeapTupleHeader,cint,bool"><span class="Identifier">GetAttributeByNum</span></a>, <a href="heaptuples.html#HeapTuple"><span class="Identifier">HeapTuple</span></a>, <a href="heaptuples.html#HeapTupleData"><span class="Identifier">HeapTupleData</span></a>, <a href="heaptuples.html#HeapTupleGetDatum,HeapTuple"><span class="Identifier">HeapTupleGetDatum</span></a>, <a href="heaptuples.html#HeapTupleHeader"><span class="Identifier">HeapTupleHeader</span></a>, <a href="heaptuples.html#HeapTupleHeaderData"><span class="Identifier">HeapTupleHeaderData</span></a>, <a href="heaptuples.html#TupleDesc"><span class="Identifier">TupleDesc</span></a>, <a href="heaptuples.html#TupleDescAttr,TupleDesc,cint"><span class="Identifier">TupleDescAttr</span></a>, <a href="heaptuples.html#TupleDescData"><span class="Identifier">TupleDescData</span></a>, <a href="heaptuples.html#TupleDescInitEntry,TupleDesc,int16,cstring,Oid,int32,cint"><span class="Identifier">TupleDescInitEntry</span></a>, <a href="heaptuples.html#TupleDescStruct"><span class="Identifier">TupleDescStruct</span></a>, <a href="heaptuples.html#buildTupleDescFor"><span class="Identifier">buildTupleDescFor</span></a>, <a href="codec.html#enumToDatum,E_2"><span class="Identifier">enumToDatum</span></a>, <a href="heaptuples.html#extractField,HeapTupleHeader,TupleDesc,cint,Datum"><span class="Identifier">extractField</span></a>, <a href="heaptuples.html#getCachedTupleDescFor"><span class="Identifier">getCachedTupleDescFor</span></a>, <a href="heaptuples.html#getHeapTupleHeader,cuint"><span class="Identifier">getHeapTupleHeader</span></a>, <a href="heaptuples.html#get_tuple_attr,HeapTupleHeader,TupleDesc,cint"><span class="Identifier">get_tuple_attr</span></a>, <a href="heaptuples.html#getTupleDesc,HeapTupleHeader"><span class="Identifier">getTupleDesc</span></a>, <a href="heaptuples.html#getTupleStringAttr,HeapTupleHeader,TupleDesc,cint"><span class="Identifier">getTupleStringAttr</span></a>, <a href="heaptuples.html#getTypeId,HeapTupleHeader"><span class="Identifier">getTypeId</span></a>, <a href="heaptuples.html#getTypeMod,HeapTupleHeader"><span class="Identifier">getTypeMod</span></a>, <a href="heaptuples.html#getTypeOutputInfo,Oid,Oid,bool"><span class="Identifier">getTypeOutputInfo</span></a>, <a href="heaptuples.html#heap_form_tuple,pointer,ptr.Datum,ptr.bool"><span class="Identifier">heap_form_tuple</span></a>, <a href="heaptuples.html#heap_freetuple,HeapTuple"><span class="Identifier">heap_freetuple</span></a>, <a href="heaptuples.html#htupPackSeq,seq[E]"><span class="Identifier">htupPackSeq</span></a>, <a href="heaptuples.html#lookup_rowtype_tupdesc,Oid,cint"><span class="Identifier">lookup_rowtype_tupdesc</span></a>, <a href="heaptuples.html#lookup_rowtype_tupdesc_noerror,Oid,int32,bool"><span class="Identifier">lookup_rowtype_tupdesc_noerror</span></a>, <a href="heaptuples.html#nextValidTableColumn,TupleDesc,cint"><span class="Identifier">nextValidTableColumn</span></a>, <a href="heaptuples.html#objectToDatum,T,TupleDesc"><span class="Identifier">objectToDatum</span></a>, <a href="heaptuples.html#objectToDatum,T"><span class="Identifier">objectToDatum</span></a>, <a href="heaptuples.html#objectToDatum,T_2"><span class="Identifier">objectToDatum</span></a>, <a href="heaptuples.html#objectToHeapTuple,T,TupleDesc"><span class="Identifier">objectToHeapTuple</span></a>, <a href="codec.html#oidToEnum,Oid_2"><span class="Identifier">oidToEnum</span></a>, <a href="heaptuples.html#packObjectSeq,seq[T]"><span class="Identifier">packObjectSeq</span></a>, <a href="heaptuples.html#packScalarDatum,FieldT,bool"><span class="Identifier">packScalarDatum</span></a>, <a href="pg_abi.html#pgxDirectCall0,pointer,ptr.bool"><span class="Identifier">pgxDirectCall0</span></a>, <a href="pg_abi.html#pgxDirectCallN,pointer,cint,ptr.Datum,ptr.bool,ptr.bool"><span class="Identifier">pgxDirectCallN</span></a>, <a href="codec.html#sqlTypeNameFor_2"><span class="Identifier">sqlTypeNameFor</span></a>, <a href="heaptuples.html#tupleHeaderToObject,HeapTupleHeader"><span class="Identifier">tupleHeaderToObject</span></a>, <a href="pg_abi.html#ArrayType"><span class="Identifier">ArrayType</span></a>, <a href="pg_abi.html#DatumGetArrayTypeP,Datum"><span class="Identifier">DatumGetArrayTypeP</span></a>, <a href="pg_abi.html#ARR_DIMS,ptr.ArrayType"><span class="Identifier">ARR_DIMS</span></a>, <a href="pg_abi.html#ARR_DATA_PTR,ptr.ArrayType"><span class="Identifier">ARR_DATA_PTR</span></a>, <a href="pg_abi.html#ARR_HASNULL,ptr.ArrayType"><span class="Identifier">ARR_HASNULL</span></a>, <a href="pg_abi.html#deconstruct_array,ptr.ArrayType,Oid,cint,bool,cchar,ptr.ptr.Datum,ptr.ptr.bool,ptr.cint"><span class="Identifier">deconstruct_array</span></a>, <a href="pg_abi.html#construct_array,ptr.Datum,cint,Oid,cint,bool,cchar"><span class="Identifier">construct_array</span></a>, <a href="pg_abi.html#construct_md_array,ptr.Datum,ptr.bool,cint,ptr.cint,ptr.cint,Oid,cint,bool,cchar"><span class="Identifier">construct_md_array</span></a>, <a href="pg_abi.html#buildPgArray,ptr.Datum,ptr.bool,bool,cint,Oid,cint,bool,cchar"><span class="Identifier">buildPgArray</span></a>, <a href="datum.html#BOOLOID"><span class="Identifier">BOOLOID</span></a>, <a href="datum.html#BYTEAOID"><span class="Identifier">BYTEAOID</span></a>, <a href="datum.html#INT8OID"><span class="Identifier">INT8OID</span></a>, <a href="datum.html#INT2OID"><span class="Identifier">INT2OID</span></a>, <a href="datum.html#INT4OID"><span class="Identifier">INT4OID</span></a>, <a href="datum.html#TEXTOID"><span class="Identifier">TEXTOID</span></a>, <a href="datum.html#FLOAT4OID"><span class="Identifier">FLOAT4OID</span></a>, <a href="datum.html#FLOAT8OID"><span class="Identifier">FLOAT8OID</span></a>, <a href="datum.html#DATEOID"><span class="Identifier">DATEOID</span></a>, <a href="datum.html#TIMESTAMPOID"><span class="Identifier">TIMESTAMPOID</span></a>, <a href="datum.html#TIMESTAMPTZOID"><span class="Identifier">TIMESTAMPTZOID</span></a>, <a href="datum.html#INTERVALOID"><span class="Identifier">INTERVALOID</span></a>, <a href="datum.html#NUMERICOID"><span class="Identifier">NUMERICOID</span></a>, <a href="datum.html#UUIDOID"><span class="Identifier">UUIDOID</span></a>, <a href="datum.html#JSONBOID"><span class="Identifier">JSONBOID</span></a>, <a href="datum.html#RECORDOID"><span class="Identifier">RECORDOID</span></a>
+    <a href="codec.html#PgArrayElem"><span class="Identifier">PgArrayElem</span></a>, <a href="codec.html#PgCodec"><span class="Identifier">PgCodec</span></a>, <a href="codec.html#PgDecodable"><span class="Identifier">PgDecodable</span></a>, <a href="datum.html#PgElemMeta"><span class="Identifier">PgElemMeta</span></a>, <a href="codec.html#PgEncodable"><span class="Identifier">PgEncodable</span></a>, <a href="codec.html#cloneInCtx,T,pointer"><span class="Identifier">cloneInCtx</span></a>, <a href="codec.html#enumToDatum,E"><span class="Identifier">enumToDatum</span></a>, <a href="codec.html#fromDatum,typedesc[T],Datum"><span class="Identifier">fromDatum</span></a>, <a href="codec.html#fromDatum,Datum"><span class="Identifier">fromDatum</span></a>, <a href="datum.html#initPgElemMeta,Oid,cint,bool,cchar"><span class="Identifier">initPgElemMeta</span></a>, <a href="codec.html#oidToEnum,Oid"><span class="Identifier">oidToEnum</span></a>, <a href="codec.html#pgArrayOid,typedesc[T]"><span class="Identifier">pgArrayOid</span></a>, <a href="codec.html#pgArrayOid"><span class="Identifier">pgArrayOid</span></a>, <a href="codec.html#pgDatumNeedsFree,typedesc[T]"><span class="Identifier">pgDatumNeedsFree</span></a>, <a href="codec.html#pgDatumNeedsFree"><span class="Identifier">pgDatumNeedsFree</span></a>, <a href="codec.html#pgElemMeta,typedesc[T]"><span class="Identifier">pgElemMeta</span></a>, <a href="codec.html#pgElemMeta_2"><span class="Identifier">pgElemMeta</span></a>, <a href="codec.html#pgOid,typedesc[T]"><span class="Identifier">pgOid</span></a>, <a href="codec.html#pgOid"><span class="Identifier">pgOid</span></a>, <a href="codec.html#pgSqlType,typedesc[T]"><span class="Identifier">pgSqlType</span></a>, <a href="codec.html#pgSqlType"><span class="Identifier">pgSqlType</span></a>, <a href="codec.html#sqlTypeNameFor"><span class="Identifier">sqlTypeNameFor</span></a>, <a href="codec.html#toDatum,T"><span class="Identifier">toDatum</span></a>, <a href="codec.html#toDatumTracked,T,bool"><span class="Identifier">toDatumTracked</span></a>, <a href="vector.html#$,PgVector[T]"><span class="Identifier">$</span></a>, <a href="vector.html#%,PgVector[T]"><span class="Identifier">%</span></a>, <a href="vector.html#==,PgVector[T],PgVector[T]"><span class="Identifier">==</span></a>, <a href="vector.html#@.t,PgVector[T]"><span class="Identifier">@</span></a>, <a href="vector.html#PgVector"><span class="Identifier">PgVector</span></a>, <a href="vector.html#PgVectorKind"><span class="Identifier">PgVectorKind</span></a>, <a href="vector.html#[],PgVector[T],int"><span class="Identifier">[]</span></a>, <a href="vector.html#[],PgVector[T],HSlice[int,int]"><span class="Identifier">[]</span></a>, <a href="vector.html#clonePgVectorInCtx,PgVector[T]"><span class="Identifier">clonePgVectorInCtx</span></a>, <a href="vector.html#get,PgVector[T],int"><span class="Identifier">get</span></a>, <a href="vector.html#getPgVectorBool,Datum"><span class="Identifier">getPgVectorBool</span></a>, <a href="vector.html#getPgVectorFloat32,Datum"><span class="Identifier">getPgVectorFloat32</span></a>, <a href="vector.html#getPgVectorFloat64,Datum"><span class="Identifier">getPgVectorFloat64</span></a>, <a href="vector.html#getPgVectorInt16,Datum"><span class="Identifier">getPgVectorInt16</span></a>, <a href="vector.html#getPgVectorInt32,Datum"><span class="Identifier">getPgVectorInt32</span></a>, <a href="vector.html#getPgVectorInt64,Datum"><span class="Identifier">getPgVectorInt64</span></a>, <a href="vector.html#hasNulls,PgVector[T]"><span class="Identifier">hasNulls</span></a>, <a href="vector.html#high.t,PgVector[T]"><span class="Identifier">high</span></a>, <a href="vector.html#initPgVector"><span class="Identifier">initPgVector</span></a>, <a href="vector.html#initPgVectorBorrowedRaw,ptr.ArrayType,ptr.UncheckedArray[T],int"><span class="Identifier">initPgVectorBorrowedRaw</span></a>, <a href="vector.html#initPgVectorView,ptr.UncheckedArray[T],int"><span class="Identifier">initPgVectorView</span></a>, <a href="vector.html#initPgVectorWithNulls,seq[T],seq[bool]"><span class="Identifier">initPgVectorWithNulls</span></a>, <a href="vector.html#isBorrowed,PgVector[T]"><span class="Identifier">isBorrowed</span></a>, <a href="vector.html#isEmpty,PgVector[T]"><span class="Identifier">isEmpty</span></a>, <a href="vector.html#isNull,PgVector[T],int"><span class="Identifier">isNull</span></a>, <a href="vector.html#isOwned,PgVector[T]"><span class="Identifier">isOwned</span></a>, <a href="vector.html#items.i,PgVector[T]"><span class="Identifier">items</span></a>, <a href="vector.html#len,PgVector[T]"><span class="Identifier">len</span></a>, <a href="vector.html#low.t,PgVector[T]"><span class="Identifier">low</span></a>, <a href="vector.html#pairs.i,PgVector[T]"><span class="Identifier">pairs</span></a>, <a href="vector.html#pgxVectorReadBuf,PgVector[T]"><span class="Identifier">pgxVectorReadBuf</span></a>, <a href="vector.html#returnPgVectorBool,PgVector[bool]"><span class="Identifier">returnPgVectorBool</span></a>, <a href="vector.html#returnPgVectorFloat32,PgVector[float32]"><span class="Identifier">returnPgVectorFloat32</span></a>, <a href="vector.html#returnPgVectorFloat64,PgVector[float64]"><span class="Identifier">returnPgVectorFloat64</span></a>, <a href="vector.html#returnPgVectorInt16,PgVector[int16]"><span class="Identifier">returnPgVectorInt16</span></a>, <a href="vector.html#returnPgVectorInt32,PgVector[int32]"><span class="Identifier">returnPgVectorInt32</span></a>, <a href="vector.html#returnPgVectorInt64,PgVector[int64]"><span class="Identifier">returnPgVectorInt64</span></a>, <a href="vector.html#toOpenArray.t,PgVector[T]"><span class="Identifier">toOpenArray</span></a>, <a href="vector.html#toOpenArray.t,PgVector[T],int,int"><span class="Identifier">toOpenArray</span></a>, <a href="vector.html#toOwned,PgVector[T]"><span class="Identifier">toOwned</span></a>, <a href="vector.html#toPgVector,openArray[T]"><span class="Identifier">toPgVector</span></a>, <a href="vector.html#toSeqImpl,PgVector[T]"><span class="Identifier">toSeqImpl</span></a>, <a href="heaptuples.html#BlessTupleDesc,TupleDesc"><span class="Identifier">BlessTupleDesc</span></a>, <a href="heaptuples.html#CreateTemplateTupleDesc,cint"><span class="Identifier">CreateTemplateTupleDesc</span></a>, <a href="heaptuples.html#DatumGetHeapTupleHeader,Datum"><span class="Identifier">DatumGetHeapTupleHeader</span></a>, <a href="heaptuples.html#DecrTupleDescRefCount,TupleDesc"><span class="Identifier">DecrTupleDescRefCount</span></a>, <a href="heaptuples.html#FormData_pg_attribute"><span class="Identifier">FormData_pg_attribute</span></a>, <a href="heaptuples.html#Form_pg_attribute"><span class="Identifier">Form_pg_attribute</span></a>, <a href="heaptuples.html#GetAttributeByNum,HeapTupleHeader,cint,bool"><span class="Identifier">GetAttributeByNum</span></a>, <a href="heaptuples.html#HeapTuple"><span class="Identifier">HeapTuple</span></a>, <a href="heaptuples.html#HeapTupleData"><span class="Identifier">HeapTupleData</span></a>, <a href="heaptuples.html#HeapTupleGetDatum,HeapTuple"><span class="Identifier">HeapTupleGetDatum</span></a>, <a href="heaptuples.html#HeapTupleHeader"><span class="Identifier">HeapTupleHeader</span></a>, <a href="heaptuples.html#HeapTupleHeaderData"><span class="Identifier">HeapTupleHeaderData</span></a>, <a href="heaptuples.html#TupleDesc"><span class="Identifier">TupleDesc</span></a>, <a href="heaptuples.html#TupleDescAttr,TupleDesc,cint"><span class="Identifier">TupleDescAttr</span></a>, <a href="heaptuples.html#TupleDescData"><span class="Identifier">TupleDescData</span></a>, <a href="heaptuples.html#TupleDescInitEntry,TupleDesc,int16,cstring,Oid,int32,cint"><span class="Identifier">TupleDescInitEntry</span></a>, <a href="heaptuples.html#TupleDescStruct"><span class="Identifier">TupleDescStruct</span></a>, <a href="heaptuples.html#buildTupleDescFor"><span class="Identifier">buildTupleDescFor</span></a>, <a href="codec.html#enumToDatum,E_2"><span class="Identifier">enumToDatum</span></a>, <a href="heaptuples.html#extractField,HeapTupleHeader,TupleDesc,cint,Datum"><span class="Identifier">extractField</span></a>, <a href="heaptuples.html#getCachedTupleDescFor"><span class="Identifier">getCachedTupleDescFor</span></a>, <a href="heaptuples.html#getHeapTupleHeader,cuint"><span class="Identifier">getHeapTupleHeader</span></a>, <a href="heaptuples.html#get_tuple_attr,HeapTupleHeader,TupleDesc,cint"><span class="Identifier">get_tuple_attr</span></a>, <a href="heaptuples.html#getTupleDesc,HeapTupleHeader"><span class="Identifier">getTupleDesc</span></a>, <a href="heaptuples.html#getTupleStringAttr,HeapTupleHeader,TupleDesc,cint"><span class="Identifier">getTupleStringAttr</span></a>, <a href="heaptuples.html#getTypeId,HeapTupleHeader"><span class="Identifier">getTypeId</span></a>, <a href="heaptuples.html#getTypeMod,HeapTupleHeader"><span class="Identifier">getTypeMod</span></a>, <a href="heaptuples.html#getTypeOutputInfo,Oid,Oid,bool"><span class="Identifier">getTypeOutputInfo</span></a>, <a href="heaptuples.html#heap_form_tuple,pointer,ptr.Datum,ptr.bool"><span class="Identifier">heap_form_tuple</span></a>, <a href="heaptuples.html#heap_freetuple,HeapTuple"><span class="Identifier">heap_freetuple</span></a>, <a href="heaptuples.html#htupPackSeq,seq[E]"><span class="Identifier">htupPackSeq</span></a>, <a href="heaptuples.html#lookup_rowtype_tupdesc,Oid,cint"><span class="Identifier">lookup_rowtype_tupdesc</span></a>, <a href="heaptuples.html#lookup_rowtype_tupdesc_noerror,Oid,int32,bool"><span class="Identifier">lookup_rowtype_tupdesc_noerror</span></a>, <a href="heaptuples.html#nextValidTableColumn,TupleDesc,cint"><span class="Identifier">nextValidTableColumn</span></a>, <a href="heaptuples.html#objectToDatum,T,TupleDesc"><span class="Identifier">objectToDatum</span></a>, <a href="heaptuples.html#objectToDatum,T"><span class="Identifier">objectToDatum</span></a>, <a href="heaptuples.html#objectToDatum,T_2"><span class="Identifier">objectToDatum</span></a>, <a href="heaptuples.html#objectToHeapTuple,T,TupleDesc"><span class="Identifier">objectToHeapTuple</span></a>, <a href="codec.html#oidToEnum,Oid_2"><span class="Identifier">oidToEnum</span></a>, <a href="heaptuples.html#packObjectSeq,seq[T]"><span class="Identifier">packObjectSeq</span></a>, <a href="heaptuples.html#packScalarDatum,FieldT,bool"><span class="Identifier">packScalarDatum</span></a>, <a href="codec.html#sqlTypeNameFor_2"><span class="Identifier">sqlTypeNameFor</span></a>, <a href="heaptuples.html#tupleHeaderToObject,HeapTupleHeader"><span class="Identifier">tupleHeaderToObject</span></a>, <a href="datum.html#BOOLOID"><span class="Identifier">BOOLOID</span></a>, <a href="datum.html#BYTEAOID"><span class="Identifier">BYTEAOID</span></a>, <a href="datum.html#INT8OID"><span class="Identifier">INT8OID</span></a>, <a href="datum.html#INT2OID"><span class="Identifier">INT2OID</span></a>, <a href="datum.html#INT4OID"><span class="Identifier">INT4OID</span></a>, <a href="datum.html#TEXTOID"><span class="Identifier">TEXTOID</span></a>, <a href="datum.html#FLOAT4OID"><span class="Identifier">FLOAT4OID</span></a>, <a href="datum.html#FLOAT8OID"><span class="Identifier">FLOAT8OID</span></a>, <a href="datum.html#DATEOID"><span class="Identifier">DATEOID</span></a>, <a href="datum.html#TIMESTAMPOID"><span class="Identifier">TIMESTAMPOID</span></a>, <a href="datum.html#TIMESTAMPTZOID"><span class="Identifier">TIMESTAMPTZOID</span></a>, <a href="datum.html#INTERVALOID"><span class="Identifier">INTERVALOID</span></a>, <a href="datum.html#NUMERICOID"><span class="Identifier">NUMERICOID</span></a>, <a href="datum.html#UUIDOID"><span class="Identifier">UUIDOID</span></a>, <a href="datum.html#JSONBOID"><span class="Identifier">JSONBOID</span></a>, <a href="datum.html#RECORDOID"><span class="Identifier">RECORDOID</span></a>
   </dl>
 </div>
 
@@ -831,7 +903,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 00:28:49 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 02:57:10 UTC</small>
       </div>
     </div>
   </div>

@@ -1,18 +1,16 @@
-## =============================================================================
-## Pgxcrown Composable Hooks Registry (PG 14-18)
-## =============================================================================
-## Allows any pgxcrown extension (alongside UDFs, Shmem, BgWorkers, GUCs) to
-## register multiple composable callbacks in {.pgxInit.} across:
-##   - ExecutorStart, ExecutorRun, ExecutorFinish, ExecutorEnd
-##   - ProcessUtility
-##   - emit_log
-##   - post_parse_analyze
+## Pgxcrown Composable Hooks Registry (PG 14-18).
 ##
-## Callbacks are stored in process-lifetime C-safe storage via real_calloc /
-## real_realloc / real_free (immune to PostgreSQL MemoryContext resets), and
-## single-definition C trampolines execute in pure C so prev_* / standard_*
-## siglongjmp errors never unwind past live Nim ARC objects or try/finally frames.
-## =============================================================================
+## Allows any pgxcrown extension (alongside UDFs, Shmem, BgWorkers, GUCs) to
+## register multiple composable callbacks in `{.pgxInit.}` across:
+## - `ExecutorStart`, `ExecutorRun`, `ExecutorFinish`, `ExecutorEnd`
+## - `ProcessUtility`
+## - `emit_log`
+## - `post_parse_analyze`
+##
+## Callbacks are stored in process-lifetime C-safe storage via `real_calloc` /
+## `real_realloc` / `real_free` (immune to PostgreSQL `MemoryContext` resets), and
+## single-definition C trampolines execute in pure C so `prev_*` / `standard_*`
+## `siglongjmp` errors never unwind past live Nim ARC objects or `try/finally` frames.
 
 import std/os
 import ../runtime/allocator

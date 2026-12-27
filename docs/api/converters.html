@@ -675,7 +675,7 @@
 <div id="JsonbViewToDatum-converters-all">
   <div id="JsonbViewToDatum.c,JsonbView">
   <dt><pre><span class="Keyword">converter</span> <a href="#JsonbViewToDatum.c%2CJsonbView"><span class="Identifier">JsonbViewToDatum</span></a><span class="Other">(</span><span class="Identifier">j</span><span class="Other">:</span> <a href="jsonb.html#JsonbView"><span class="Identifier">JsonbView</span></a><span class="Other">)</span><span class="Other">:</span> <a href="datum.html#Datum"><span class="Identifier">Datum</span></a> {.<span class="Identifier">noSideEffect</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     Implicitly returns the backing <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt> of <tt class="docutils literal"><span class="pre"><span class="Identifier">j</span></span></tt> or encodes it as <tt class="docutils literal"><span class="pre"><span class="Identifier">jsonb</span></span></tt>.
@@ -689,7 +689,7 @@
 <div id="JsonNodeToDatum-converters-all">
   <div id="JsonNodeToDatum.c,JsonNode">
   <dt><pre><span class="Keyword">converter</span> <a href="#JsonNodeToDatum.c%2CJsonNode"><span class="Identifier">JsonNodeToDatum</span></a><span class="Other">(</span><span class="Identifier">j</span><span class="Other">:</span> <span class="Identifier">JsonNode</span><span class="Other">)</span><span class="Other">:</span> <a href="datum.html#Datum"><span class="Identifier">Datum</span></a> {.<span class="Identifier">noSideEffect</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span>
-    <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     Implicitly encodes a <tt class="docutils literal"><span class="pre"><span class="Identifier">JsonNode</span></span></tt> into a newly allocated <tt class="docutils literal"><span class="pre"><span class="Identifier">jsonb</span></span></tt> <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt>.
@@ -859,7 +859,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 00:28:43 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 02:57:03 UTC</small>
       </div>
     </div>
   </div>
