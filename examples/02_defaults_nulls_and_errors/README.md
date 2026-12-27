@@ -78,7 +78,7 @@ pgxtool test examples/02_defaults_nulls_and_errors --all
 ## Installing and Testing Manually in `psql`
 
 ```bash
-sudo examples/02_defaults_nulls_and_errors/src/install.sh
+sudo ./examples/02_defaults_nulls_and_errors/src/install.sh
 ```
 
 In `psql` (double-quoting the extension name because it begins with digits):

@@ -54,6 +54,10 @@ jobs:
           TAGS="${REPO}:${PG_VER}"
           if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
             TAG_VER="${GITHUB_REF_NAME#v}"
+            if [ -z "${PKG_VER}" ] || [ "${TAG_VER}" != "${PKG_VER}" ]; then
+              echo "❌ Tag version (${TAG_VER}) does not match pgxcrown.nimble (${PKG_VER})"
+              exit 1
+            fi
             TAGS="${TAGS},${REPO}:${PG_VER}-${TAG_VER}"
           elif [ -n "${PKG_VER}" ]; then
             TAGS="${TAGS},${REPO}:${PG_VER}-${PKG_VER}"
@@ -65,6 +69,7 @@ jobs:
 
           echo "repo=${REPO}" >> "${GITHUB_OUTPUT}"
           echo "tags=${TAGS}" >> "${GITHUB_OUTPUT}"
+          echo "pkg_ver=${PKG_VER}" >> "${GITHUB_OUTPUT}"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -88,5 +93,6 @@ jobs:
             PG_TAG=${{ matrix.pg_version }}
             NIM_VERSION=2.4.0
             PGXCROWN_SOURCE=${{ inputs.pgxcrown_source || 'local' }}
+            PGXCROWN_VERSION=${{ steps.meta.outputs.pkg_ver }}
           cache-from: type=gha,scope=pgxcrown-pg-${{ matrix.pg_version }}
           cache-to: type=gha,mode=max,scope=pgxcrown-pg-${{ matrix.pg_version }}

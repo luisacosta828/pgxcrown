@@ -2,7 +2,7 @@
 
 > [← Prev: 10 — Shared Memory & BgWorker](../10_shared_memory_and_bgworker/README.md) · [Examples Index](../README.md) · [Next: 12 — Plugins & Custom Templates →](../12_plugins_and_custom_templates/README.md)
 
-This example brings together `pgxcrown`'s complete **`v0.32 + v0.33` security and introspection stack**: RBAC-enforced GUC parameters, composable engine hooks coexisting with UDFs in a single `.so`, 3-layer Security v2 binary auditing, and live cryptographic catalog/ELF attestation.
+This example brings together `pgxcrown`'s complete **security and introspection stack**: RBAC-enforced GUC parameters, composable engine hooks coexisting with UDFs in a single `.so`, 3-layer Security v2 binary auditing, and live cryptographic catalog/ELF attestation.
 
 ## What This Example Demonstrates
 

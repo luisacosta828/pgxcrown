@@ -78,7 +78,7 @@ pgxtool test examples/05_custom_base_type --all
 ## Installing and Testing Manually in `psql`
 
 ```bash
-sudo examples/05_custom_base_type/src/install.sh
+sudo ./examples/05_custom_base_type/src/install.sh
 ```
 
 Connect as a superuser in `psql` (required because `"trusted": false`):

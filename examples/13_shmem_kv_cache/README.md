@@ -108,7 +108,7 @@ Registered with `reserveGucPrefix("pg_kv")`:
 ## Build, Security Audit & Test Instructions
 
 ### Prerequisites
-- `pgxtool` (`v0.33.0+`) and Nim (`2.0+`)
+- `pgxtool` (`v0.34.0+`) and Nim (`2.0+`)
 - PostgreSQL server development headers (`pg_config`) for local builds
 - Docker (with `pgxcrown:14`–`18` images or GHCR access) for isolated regression tests
 

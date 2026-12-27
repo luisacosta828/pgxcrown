@@ -11,7 +11,7 @@ IMAGE_NAME="${IMAGE_NAME:-pgxcrown}"
 
 usage() {
   cat <<EOF
-Usage: $(basename "$0") [14|15|16|17|18|all]
+Usage: $(basename "$0") [14|15|16|17|18|latest|all]
 
 Environment variables:
   IMAGE_NAME       Docker image repository name (default: pgxcrown)
@@ -40,6 +40,8 @@ if [ "$#" -eq 0 ] || [ "$1" = "all" ]; then
   for ver in "${SUPPORTED_VERSIONS[@]}"; do
     build_version "${ver}"
   done
+elif [ "$1" = "latest" ]; then
+  build_version "18"
 elif [[ " ${SUPPORTED_VERSIONS[*]} " == *" $1 "* ]]; then
   build_version "$1"
 elif [ "$1" = "-h" ] || [ "$1" = "--help" ]; then

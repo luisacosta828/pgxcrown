@@ -7,6 +7,7 @@ FROM nimlang/nim:${NIM_VERSION} AS nim-toolchain
 FROM postgres:${PG_TAG}
 
 ARG PGXCROWN_SOURCE=local
+ARG PGXCROWN_VERSION=
 
 LABEL org.opencontainers.image.title="pgxcrown" \
       org.opencontainers.image.description="PostgreSQL ${PG_MAJOR} image with Nim toolchain and pgxcrown preinstalled" \
@@ -52,9 +53,17 @@ COPY pgxcrown.nimble LICENSE README.md /tmp/pgxcrown-src/
 COPY src /tmp/pgxcrown-src/src/
 RUN set -eux; \
     if [ "${PGXCROWN_SOURCE}" = "nimble" ]; then \
-      nimble install -y pgxcrown; \
+      if [ -n "${PGXCROWN_VERSION}" ]; then \
+        nimble install -y "pgxcrown@==${PGXCROWN_VERSION}"; \
+      else \
+        nimble install -y pgxcrown; \
+      fi; \
     else \
       cd /tmp/pgxcrown-src && nimble install -y; \
+    fi; \
+    if [ -n "${PGXCROWN_VERSION}" ]; then \
+      ACTUAL_VER="$(pgxtool --version)"; \
+      test "${ACTUAL_VER}" = "pgxtool v${PGXCROWN_VERSION}"; \
     fi; \
     rm -rf /tmp/pgxcrown-src; \
     chmod -R a+rX /opt/nim /opt/nimble; \

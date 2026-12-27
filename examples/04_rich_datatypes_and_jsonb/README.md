@@ -76,7 +76,7 @@ pgxtool test examples/04_rich_datatypes_and_jsonb --all
 ## Installing and Testing Manually in `psql`
 
 ```bash
-sudo examples/04_rich_datatypes_and_jsonb/src/install.sh
+sudo ./examples/04_rich_datatypes_and_jsonb/src/install.sh
 ```
 
 In `psql`:

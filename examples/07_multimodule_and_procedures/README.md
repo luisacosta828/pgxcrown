@@ -76,17 +76,17 @@ SELECT ex07_ledger_total();
 `pgxcrown` includes an automatic **structured snapshot** and migration generation engine for `ALTER EXTENSION ... UPDATE`:
 
 1. **Capturing version `0.1.0`**:
-   When running `pgxtool build-extension` with `version = "0.1.0"`, `pgx.nim` records the following under `.pgx_build/`:
+   When running `pgxtool build-extension` with `version = "0.1.0"`, `pgxtool` records the following under `.pgx_build/`:
    - `.pgx_build/schema_0.1.0.json`: structured JSON snapshot (base types, enums, composite types, function/procedure signatures, and `pgxSql` blocks).
    - `.pgx_build/sql_snapshots/07_multimodule_and_procedures--0.1.0.sql`: exact baseline SQL script for `0.1.0`.
    - `.pgx_build/last_version.txt`: stores `"0.1.0"`.
 
 2. **Upgrading to `0.2.0`**:
    When you bump `version = "0.2.0"` (in `pgxExtension:` / `pgxext.json`), add a new function or enum value, and run `pgxtool build-extension` again:
-   - `pgx.nim` detects the `0.1.0 -> 0.2.0` transition, diffs `schema_0.1.0.json` against the new AST, and automatically emits under `migrations/`:
+   - `pgxtool` detects the `0.1.0 -> 0.2.0` transition, diffs `schema_0.1.0.json` against the new AST, and automatically emits under `migrations/`:
      - `migrations/07_multimodule_and_procedures--0.1.0.sql` (preserving the installable `0.1.0` baseline)
      - `migrations/07_multimodule_and_procedures--0.1.0--0.2.0.sql` (containing `ALTER TYPE ... ADD VALUE IF NOT EXISTS`, `ALTER TYPE ... ADD ATTRIBUTE`, `CREATE OR REPLACE FUNCTION/PROCEDURE`, etc.)
-   - If `migrations/<ext>--0.1.0--0.2.0.sql` already exists and was customized manually, `pgx.nim` **never overwrites it**.
+   - If `migrations/<ext>--0.1.0--0.2.0.sql` already exists and was customized manually, `pgxtool` **never overwrites it**.
 
 3. **Installing and upgrading in PostgreSQL**:
    Both `install.sh` and `pgxtool test` copy `migrations/<ext>--*.sql` into PostgreSQL's `extension/` directory so you can test the real upgrade path in SQL:

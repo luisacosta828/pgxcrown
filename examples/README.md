@@ -19,7 +19,7 @@ A step-by-step learning path for building, auditing, and testing **PostgreSQL 14
 | **09** | [`09_xact_callbacks_and_savepoints/`](09_xact_callbacks_and_savepoints/) | Advanced | Transaction callbacks (`onPreCommit`, `onCommit`, `onAbort`), subtransaction callbacks (`registerSubXactCallback` for `SAVEPOINT`), `pgxWithLibcAlloc` lifetime isolation, and **Anti-PANIC Shield** | No |
 | **10** | [`10_shared_memory_and_bgworker/`](10_shared_memory_and_bgworker/) | Production / Architecture | Shared memory (`{.pgxShared.}`, `initShmemStruct` + `{.pgxShmem.}`), atomics & `LWLock` tranches (`getNamedTranche` + `withLock`), and dynamic `BgWorker` lifecycle (`bgWorker`, `runWorkerLoop`, start/status/stop) | **Yes (`tests/preload`)** |
 | **11** | [`11_secure_gucs_and_composable_hooks/`](11_secure_gucs_and_composable_hooks/) | Production / Architecture | RBAC-hardened GUCs (`gcUserset`, `gcSuset`, `superuserOnly`, `reserveGucPrefix`, `SET LOCAL`), composable hooks (`ExecutorEnd` + `ProcessUtility`), 3-layer Security v2 audit (`--require-signature`), and live catalog/ELF SHA-256 attestation (`verifyCatalogIntegrity`, `loadedSoSha256`) | **Yes (`tests/preload`)** |
-| **12** | [`12_plugins_and_custom_templates/`](12_plugins_and_custom_templates/) | Production / Architecture | Dual v0.33 extensibility: reusable Nim plugin (`plugin_api`: `pgxSql` `pre`/`post`, `mixin` traits, `registerPgxPluginInit` + Binary SPI v2) and external project scaffolding template (`custom_template/` for `pgxtool new --template`) | No |
+| **12** | [`12_plugins_and_custom_templates/`](12_plugins_and_custom_templates/) | Production / Architecture | Dual extensibility: reusable Nim plugin (`plugin_api`: `pgxSql` `pre`/`post`, `mixin` traits, `registerPgxPluginInit` + Binary SPI v2) and external project scaffolding template (`custom_template/` for `pgxtool new --template`) | No |
 | **13** | [`13_shmem_kv_cache/`](13_shmem_kv_cache/) | **Capstone** | Combines Lessons 01–12 into a multi-module in-memory key-value cache: 16-shard `LWLock` tranche, POD `{.pgxShmem.}` storage, TTL/LRU eviction, rate limiters, lease locks, hashes/lists/sets/sorted sets, bounded streams, `Async_Notify` Pub/Sub, `pg_kv.*` GUCs, and a background TTL sweeper | **Yes (`tests/preload`)** |
 
 ---
@@ -69,7 +69,7 @@ pgxtool test . --pg 18
 pgxtool test . --all
 ```
 
-> **Note on `shared_preload_libraries`:** Examples **10** and **11** require preloading into PostgreSQL shared memory at server startup. Their `tests/preload` file instructs `pgxtool test` to configure `shared_preload_libraries` and restart PostgreSQL inside the container automatically before running SQL tests.
+> **Note on `shared_preload_libraries`:** Examples **10**, **11**, and **13** require preloading into PostgreSQL shared memory at server startup. Their `tests/preload` file instructs `pgxtool test` to configure `shared_preload_libraries` and restart PostgreSQL inside the container automatically before running SQL tests.
 
 ### 4. Install and Test Manually in `psql`
 
@@ -111,7 +111,7 @@ Run directly inside a prebuilt GHCR container:
 ```bash
 docker run -d --name pgxcrown-bench -e POSTGRES_PASSWORD=postgres \
   -v "$PWD/examples":/workspace/examples -w /workspace \
-  ghcr.io/luisacosta828/pgxcrown:17
+  ghcr.io/luisacosta828/pgxcrown:18
 
 docker exec -i pgxcrown-bench psql -U postgres -f /workspace/examples/benchmarks/payment_benchmark.sql
 ```

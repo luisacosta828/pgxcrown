@@ -2,7 +2,7 @@
 
 > [← Prev: 11 — Secure GUCs & Hooks](../11_secure_gucs_and_composable_hooks/README.md) · [Examples Index](../README.md) · [Next: 13 — Shared-Memory KV Cache (Capstone) →](../13_shmem_kv_cache/README.md)
 
-This example clearly distinguishes and demonstrates **both complementary extensibility mechanisms in `pgxcrown` v0.33**:
+This example clearly distinguishes and demonstrates **both complementary extensibility mechanisms in `pgxcrown`**:
 
 1. **Nim Plugins (`pgxcrown/plugin_api`)**: *code-level* extensibility (reusable Nim modules contributing SQL types, `pre`/`post` DDL, `mixin` traits, and `_PG_init` initialization hooks).
 2. **Scaffolding Templates (`pgxtool new --template`)**: *project-level* extensibility (declarative `template.json` templates that scaffold complete extensions ready to build and test).
@@ -27,7 +27,7 @@ This example clearly distinguishes and demonstrates **both complementary extensi
 |    registerPgxPluginInit(...).        |  WHEN IT RUNS:                         |
 |                                       |  • At code-generation / scaffolding    |
 |  WHEN IT RUNS:                        |    time (before Nim compilation).      |
-|  • At compile time (pgx.nim) and      |                                        |
+|  • At compile time (pgxtool) and      |                                        |
 |    .so load time in PostgreSQL        |                                        |
 |    (_PG_init).                        |                                        |
 +---------------------------------------+----------------------------------------+

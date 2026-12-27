@@ -36,20 +36,20 @@ jobs:
           echo "Expected: pgxtool v${EXPECTED_VER} | Actual: ${ACTUAL_VER}"
           [ "${ACTUAL_VER}" = "pgxtool v${EXPECTED_VER}" ]
 
-      - name: Validate docs JS, test_matrix.sh, and GitHub workflow YAML
+      - name: Validate docs JS, shell scripts, and YAML manifests
         run: |
           node --check docs/script.js
-          bash -n scripts/test_matrix.sh
+          bash -n scripts/test_matrix.sh scripts/gen_docs.sh docker/build.sh
           if python3 -c "import yaml" 2>/dev/null; then
             python3 - <<'PY'
           import glob, yaml
-          for path in sorted(glob.glob(".github/workflows/*.yml")):
+          for path in sorted(glob.glob(".github/workflows/*.yml") + ["docker/compose.yaml"]):
               with open(path, "r", encoding="utf-8") as fh:
                   yaml.safe_load(fh)
               print("YAML_OK:", path)
           PY
           else
-            ruby -ryaml -e 'Dir[".github/workflows/*.yml"].sort.each { |f| YAML.load_file(f); puts "YAML_OK: #{f}" }'
+            ruby -ryaml -e '(Dir[".github/workflows/*.yml"] + ["docker/compose.yaml"]).sort.each { |f| YAML.load_file(f); puts "YAML_OK: #{f}" }'
           fi
 
   pg-matrix:
@@ -195,6 +195,11 @@ jobs:
           pgxtool init
           pgxtool available-hooks
           pgxtool list-templates
+          pgxtool pull --help >/dev/null
+          if pgxtool pull --pg 13 >/dev/null 2>&1; then
+            echo "❌ Expected pgxtool pull --pg 13 to fail!"
+            exit 1
+          fi
           pgxtool verify --help >/dev/null
           if pgxtool verify nonexistent_smoke_ext >/dev/null 2>&1; then
             echo "❌ Expected pgxtool verify on nonexistent project to fail!"
@@ -226,4 +231,20 @@ jobs:
             [ -f "$TMP_HOME/$tpl_prj/nim.cfg" ]
             pgxtool sync-lsp "$tpl_prj" --pg "${{ matrix.pg_version }}"
             pgxtool test "$tpl_prj" --pg "${{ matrix.pg_version }}"
+          done
+
+      - name: Run Progressive Examples 01–13 (PG 18)
+        if: matrix.pg_version == '18'
+        run: |
+          shopt -s nullglob
+          mapfile -t example_dirs < <(printf "%s\n" examples/[0-9][0-9]_* | LC_ALL=C sort)
+          if [ "${#example_dirs[@]}" -eq 0 ]; then
+            echo "❌ No progressive example directories found matching examples/[0-9][0-9]_*"
+            exit 1
+          fi
+          for ex in "${example_dirs[@]}"; do
+            if [ -d "${ex}/tests/sql" ]; then
+              echo "==> Running progressive example: ${ex} (PG ${{ matrix.pg_version }})"
+              pgxtool test "${ex}" --pg "${{ matrix.pg_version }}"
+            fi
           done

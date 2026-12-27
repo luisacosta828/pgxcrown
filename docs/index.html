@@ -58,7 +58,7 @@
 
         <div class="hero-cta">
           <a href="#quickstart" class="btn btn-primary">
-            <span>⚡ Start Building (`nimble install pgxcrown`)</span>
+            <span>⚡ Start Building (<code>nimble install pgxcrown</code>)</span>
           </a>
           <a href="#capabilities" class="btn btn-glass">
             <span>🔍 Explore Capabilities</span>
@@ -262,7 +262,7 @@
               <h3 class="bento-title">Multi-Module, Streaming SRFs &amp; Migrations</h3>
             </div>
             <p class="bento-text">
-              Separate SQL modules in <code>src/</code> from pure-Nim <code>private/</code> libs, ship versioned <code>.control</code> &amp; <code>migrations/</code> upgrades automatically, overload SQL functions/iterators cleanly, stream millions of rows in $O(1)$ memory via <code>iterator</code> SRFs, and guard recursion with <code>SQLSTATE 54001</code> plus <code>{.securityDefiner.}</code> / <code>{.searchPath.}</code>.
+              Separate SQL modules in <code>src/</code> from pure-Nim <code>private/</code> libs, ship versioned <code>.control</code> &amp; <code>migrations/</code> upgrades automatically, overload SQL functions/iterators cleanly, stream millions of rows in O(1) memory via <code>iterator</code> SRFs, and guard recursion with <code>SQLSTATE 54001</code> plus <code>{.securityDefiner.}</code> / <code>{.searchPath.}</code>.
             </p>
           </div>
           <div class="bento-footer">
@@ -328,7 +328,7 @@
     <div class="container">
       <div class="section-header">
         <span class="badge">Interactive Terminal</span>
-        <h2 class="section-title">Experience the <span class="gradient-cyan">`pgxtool`</span> CLI</h2>
+        <h2 class="section-title">Experience the <span class="gradient-cyan"><code>pgxtool</code></span> CLI</h2>
         <p class="section-desc">Click any command below to test live simulated execution output.</p>
       </div>
 
@@ -344,11 +344,13 @@
 
         <div class="cli-presets">
           <button class="cli-btn active" data-cmd="pgxtool build-extension analytics">pgxtool build-extension</button>
+          <button class="cli-btn" data-cmd="pgxtool pull --pg 18">pgxtool pull --pg 18</button>
+          <button class="cli-btn" data-cmd="pgxtool verify analytics --require-signature">pgxtool verify</button>
           <button class="cli-btn" data-cmd="pgxtool clean analytics">pgxtool clean</button>
           <button class="cli-btn" data-cmd="pgxtool test analytics">pgxtool test</button>
           <button class="cli-btn" data-cmd="pgxtool test analytics --all">pgxtool test --all</button>
-          <button class="cli-btn" data-cmd="PGXCROWN_IMAGE=ghcr.io/luisacosta828/pgxcrown pgxtool test analytics --pg 17">ghcr.io sandbox (--pg 17)</button>
-          <button class="cli-btn" data-cmd='docker exec -it pgxcrown-17 pgxtool test analytics --local'>docker exec --local</button>
+          <button class="cli-btn" data-cmd="PGXCROWN_IMAGE=ghcr.io/luisacosta828/pgxcrown pgxtool test analytics --pg 18">ghcr.io sandbox (--pg 18)</button>
+          <button class="cli-btn" data-cmd='docker exec -it pgxcrown-18 pgxtool test analytics --local'>docker exec --local</button>
           <button class="cli-btn" data-cmd="pgxtool create-worker order_archiver">pgxtool create-worker</button>
           <button class="cli-btn" data-cmd="pgxtool create-type nickname --base-type string">pgxtool create-type</button>
           <button class="cli-btn" data-cmd="pgxtool create-project analytics">pgxtool create-project</button>
@@ -385,9 +387,10 @@ nimble install -y pgxcrown</code></pre>
           <div class="qs-step">
             <div class="step-num">2</div>
             <div class="step-content">
-              <h4>Scaffold &amp; Test Across PostgreSQL 14–18</h4>
-              <pre><code>pgxtool init &amp;&amp; pgxtool create-project analytics
-pgxtool test analytics --all --bless   # auto-pulls GHCR images if needed</code></pre>
+              <h4>Pull GHCR Images, Scaffold &amp; Test Across PostgreSQL 14–18</h4>
+              <pre><code>pgxtool pull --pg 18                           # or --all for PG 14–18
+pgxtool init &amp;&amp; pgxtool create-project analytics
+pgxtool test analytics --all --bless           # or try progressive examples 01 → 13</code></pre>
             </div>
           </div>
 
@@ -395,9 +398,9 @@ pgxtool test analytics --all --bless   # auto-pulls GHCR images if needed</code>
             <div class="step-num">3</div>
             <div class="step-content">
               <h4>Or Develop Inside a Running GHCR Container (Zero Host PG Headers)</h4>
-              <pre><code>docker run -d --name pgxcrown-17 -e POSTGRES_PASSWORD=postgres \
-  -v "$PWD":/workspace -w /workspace ghcr.io/luisacosta828/pgxcrown:17
-docker exec -it pgxcrown-17 pgxtool test analytics --local</code></pre>
+              <pre><code>docker run -d --name pgxcrown-18 -e POSTGRES_PASSWORD=postgres \
+  -v "$PWD":/workspace -w /workspace ghcr.io/luisacosta828/pgxcrown:18
+docker exec -it pgxcrown-18 pgxtool test analytics --local</code></pre>
             </div>
           </div>
 
@@ -428,6 +431,7 @@ psql -U postgres -c "CREATE EXTENSION analytics;"</code></pre>
         <a href="https://github.com/luisacosta828/pgxcrown/pkgs/container/pgxcrown" target="_blank" rel="noopener">GHCR Images</a>
         <a href="api/pgxcrown.html">API Reference</a>
         <a href="api/theindex.html">Symbol Index</a>
+        <a href="https://github.com/luisacosta828/pgxcrown/blob/master/examples/README.md" target="_blank" rel="noopener">Examples (01 → 13)</a>
         <a href="https://github.com/luisacosta828/pgxcrown/blob/master/README.md" target="_blank" rel="noopener">Documentation</a>
       </div>
     </div>

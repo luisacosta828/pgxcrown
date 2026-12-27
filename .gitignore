@@ -5,7 +5,7 @@ emit_log/
 test/
 src/bin/
 src/pgxcrown.out
-src/pgxcrown/pgxtool
+src/pgxcrown/tool/pgxtool
 v013_demo/
 tmp_*
 .agent/

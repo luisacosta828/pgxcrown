@@ -113,22 +113,23 @@ sudo ./analytics/src/install.sh      # install into host PostgreSQL
 ## 🏗️ Architecture
 
 ```text
-src/pgxcrown/
-├── pgxcrown.nim        # Default public facade (safe, high-level API)
-├── lowlevel.nim        # Opt-in raw Datum / FmgrInfo / return* / legacy converters
-├── pragmas.nim         # Documented SQL, volatility, type, and lifecycle pragmas
-├── plugin_api.nim      # Third-party Nim plugin contract (DDL phases, init hooks)
-├── pgxmacros.nim       # Thin public macro facade (pgx, pgxWithSym, pgxOverloadSym)
-├── datatypes/          # Encapsulated SQL types, datum/OIDs, PgCodec, centralized converters
-├── runtime/            # PostgreSQL backend modules (SPI, QueryBuilder, workers, shmem, GUCs, xact)
-├── hooks/              # Composable PostgreSQL engine hook registry
-├── catalog/            # Live catalog helpers and integrity verification
-├── reports/            # Build and audit reporting
-├── tool/               # Host CLI toolchain (pgxtool, scaffolding, templates, security, test_engine)
-├── c_headers/          # C ABI shims and PG_TRY guards (pgx_types.h, etc.)
-└── private/
-    ├── pg_abi.nim      # Internal PostgreSQL C-ABI bindings (PG 14–18)
-    └── macros/         # Acyclic compiler layers: cache, checks, ast, abi, returns
+src/
+├── pgxcrown.nim            # Default public facade (safe, high-level API)
+└── pgxcrown/
+    ├── lowlevel.nim        # Opt-in raw Datum / FmgrInfo / return* / legacy converters
+    ├── pragmas.nim         # Documented SQL, volatility, type, and lifecycle pragmas
+    ├── plugin_api.nim      # Third-party Nim plugin contract (DDL phases, init hooks)
+    ├── pgxmacros.nim       # Thin public macro facade (pgx, pgxWithSym, pgxOverloadSym)
+    ├── datatypes/          # Encapsulated SQL types, datum/OIDs, PgCodec, centralized converters
+    ├── runtime/            # PostgreSQL backend modules (SPI, QueryBuilder, workers, shmem, GUCs, xact)
+    ├── hooks/              # Composable PostgreSQL engine hook registry
+    ├── catalog/            # Live catalog helpers and integrity verification
+    ├── reports/            # Build and audit reporting
+    ├── tool/               # Host CLI toolchain (pgxtool, scaffolding, templates, security, test_engine)
+    ├── c_headers/          # C ABI shims and PG_TRY guards (pgx_types.h, etc.)
+    └── private/
+        ├── pg_abi.nim      # Internal PostgreSQL C-ABI bindings (PG 14–18)
+        └── macros/         # Acyclic compiler layers: cache, checks, ast, abi, returns
 ```
 
 > **Public surface contract:** Standard extensions only need `import pgxcrown`. Raw PostgreSQL `Datum` helpers, `return*` / `SRF_RETURN_*` templates, and legacy implicit converters live behind an explicit `import pgxcrown/lowlevel`. See [CHANGELOG.md](CHANGELOG.md) for migration notes from `v0.33.1`.

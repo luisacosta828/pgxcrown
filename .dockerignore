@@ -13,6 +13,6 @@ banner.jpg
 benchmarks
 docs
 src/bin
-src/pgxcrown/pgxtool
+src/pgxcrown/tool/pgxtool
 tests/test_*
 tmp_*

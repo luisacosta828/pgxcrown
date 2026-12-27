@@ -1,11 +1,11 @@
 -- =============================================================================
--- Example 09: Hybrid Cache + PostgreSQL WAL Persistence (RDB Snapshot & Write-Through)
+-- Example 09: Hybrid Cache + PostgreSQL WAL Persistence (SQL Snapshot & Write-Through)
 -- =============================================================================
 -- Demonstrates how to combine shared-memory speed with PostgreSQL durability:
 --   1. Write-through durability: `kv_set_durable` writes both to a WAL-logged
 --      PostgreSQL table and to shared memory. On transaction ROLLBACK, the durable
 --      table stays clean while successful COMMITs persist across server restarts.
---   2. RDB-style Snapshot & Restore: `kv_snapshot_save()` captures live keys
+--   2. Point-in-time SQL Snapshot & Restore: `kv_snapshot_save()` captures live keys
 --      (preserving remaining TTL via `kv_pttl`) and leaderboards (`lb:persist`),
 --      and `kv_snapshot_restore()` warms shared memory cleanly after restart,
 --      skipping keys whose expiration timestamp has already elapsed.
@@ -140,7 +140,7 @@ SELECT public.kv_set_durable('cfg:tier', 'pro', 0) AS set_durable_tier;
 SELECT kv_zadd('lb:persist', 1500.0, 'alice')  AS zadd_alice;
 SELECT kv_zadd('lb:persist', 2100.0, 'bob')    AS zadd_bob;
 
--- 2. Save full RDB-style snapshot into WAL-logged PostgreSQL tables
+-- 2. Save full point-in-time snapshot into WAL-logged PostgreSQL tables
 SELECT public.kv_snapshot_save() AS snapshot_saved_items;
 
 -- 3. Sleep past short TTL (120 ms), then wipe shared memory (simulating PG restart)

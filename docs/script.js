@@ -29,7 +29,7 @@ const heroCodeSnippets = {
 
 <span class="syn-kw">proc</span> <span class="syn-fn">vector_dot_product</span>*(a, b: <span class="syn-type">PgVector[float64]</span>): <span class="syn-type">float64</span> <span class="syn-pragma">{.immutable, parallelSafe.}</span> =
   <span class="syn-kw">if</span> a.len != b.len:
-    <span class="syn-fn">raisePgError</span>(<span class="syn-str">"ERRCODE_CARDINALITY_VIOLATION"</span>, <span class="syn-str">"Vector dimensions must match"</span>)
+    <span class="syn-fn">raisePgError</span>(<span class="syn-str">"21000"</span>, <span class="syn-str">"Vector dimensions must match"</span>)
   <span class="syn-kw">var</span> sum = 0.0
   <span class="syn-kw">for</span> i <span class="syn-kw">in</span> 0 ..< a.len:
     sum += a[i] * b[i]
@@ -140,7 +140,7 @@ function initHeroCodeTabs() {
 }
 
 /* --------------------------------------------------------------------------
-   2. Interactive Capabilities Studio (5 Architectural Pillars)
+   2. Interactive Capabilities Studio (6 Architectural Pillars)
    -------------------------------------------------------------------------- */
 const pillarData = {
   zerocopy: {
@@ -240,7 +240,7 @@ const pillarData = {
 
 <span class="syn-cmt"># 1. Fluent DML with RETURNING:</span>
 <span class="syn-kw">let</span> newId = <span class="syn-fn">InsertInto</span>(<span class="syn-str">"users"</span>, <span class="syn-str">"name"</span>)
-  .<span class="syn-fn">Values</span>(<span class="syn-str">"'ada'"</span>)
+  .<span class="syn-fn">Values</span>(<span class="syn-str">"ada"</span>)
   .<span class="syn-fn">Returning</span>(<span class="syn-str">"id"</span>)
   .<span class="syn-fn">scalar</span>(<span class="syn-type">int32</span>)
 
@@ -278,22 +278,24 @@ const pillarData = {
   tooling: {
     badge: '🚀 Developer Experience (v0.34.0)',
     title: 'Smart Toolchain with Sub-15ms Incremental Builds',
-    desc: 'pgxtool manages extension scaffolding, incremental compilation caching, automated gitignore management, and multi-version Docker sandbox testing.',
+    desc: 'pgxtool manages extension scaffolding, incremental compilation caching, Security v2 ELF/HMAC verification, GHCR image pulls, and multi-version Docker sandbox testing across progressive examples 01 → 13 (including 13_shmem_kv_cache).',
     checklist: [
       '<strong>Sub-15ms Incremental Rebuilds</strong>: Deterministic SHA-256 source hashing with .pgx_build manifest.',
-      '<strong>Prebuilt GHCR Images (PG 14–18)</strong>: <code>ghcr.io/luisacosta828/pgxcrown:{14,15,16,17,18,latest}</code> bundles PG headers, gcc, Nim 2.4.0, and pgxtool.',
-      '<strong>Ephemeral Docker &amp; In-Container Tests</strong>: Run <code>pgxtool test --all --bless</code> on host or <code>pgxtool test --local</code> inside containers.',
-      '<strong>Instant Clean Command</strong>: <code>pgxtool clean &lt;name&gt;</code> removes build cache and artifacts instantly.'
+      '<strong>Prebuilt GHCR Images (PG 14–18)</strong>: Refresh via <code>pgxtool pull --pg 18</code> or <code>pgxtool pull --all</code> for <code>ghcr.io/luisacosta828/pgxcrown:{14..18,latest}</code>.',
+      '<strong>Security v2 Attestation</strong>: Run <code>pgxtool verify &lt;name&gt; --require-signature</code> to audit ELF deps and SHA-256/HMAC manifests.',
+      '<strong>Progressive Examples (01 → 13)</strong>: Test lessons through the <code>13_shmem_kv_cache</code> capstone with <code>pgxtool test --all</code> or <code>--local</code>.'
     ],
-    tags: ['< 15ms Cache', 'GHCR PG 14-18', 'pgxtool test --local', 'Golden Snapshots', 'pgxtool clean'],
+    tags: ['< 15ms Cache', 'pgxtool pull', 'pgxtool verify', 'GHCR PG 14-18', 'Examples 01–13'],
     codeHeader: 'Terminal Commands',
-    code: `<span class="syn-cmt"># Multi-version sandbox testing (auto-pulls GHCR when installed via Nimble):</span>
-$ pgxtool test analytics --all --bless
+    code: `<span class="syn-cmt"># Pull prebuilt GHCR images and test across PostgreSQL 14–18:</span>
+$ pgxtool pull --pg 18
+$ pgxtool test examples/13_shmem_kv_cache --all
+$ pgxtool verify analytics --require-signature
 
-<span class="syn-cmt"># Zero-setup container workflow with prebuilt GHCR PostgreSQL 17:</span>
-$ docker run -d --name pgxcrown-17 -e POSTGRES_PASSWORD=postgres \\
-  -v "$PWD":/workspace -w /workspace ghcr.io/luisacosta828/pgxcrown:17
-$ docker exec -it pgxcrown-17 pgxtool test analytics --local`
+<span class="syn-cmt"># Zero-setup container workflow with prebuilt GHCR PostgreSQL 18:</span>
+$ docker run -d --name pgxcrown-18 -e POSTGRES_PASSWORD=postgres \\
+  -v "$PWD":/workspace -w /workspace ghcr.io/luisacosta828/pgxcrown:18
+$ docker exec -it pgxcrown-18 pgxtool test analytics --local`
   }
 };
 
@@ -389,10 +391,22 @@ const cliLogs = {
   ],
   'pgxtool create-type nickname --base-type string': [
     { text: '[pgxtool] Generating custom distinct scalar base type "nickname"...', type: 'info' },
-    { text: '  • Selected Base Type: string (mapped to returnPgText / text)', type: 'info' },
+    { text: '  • Selected Base Type: string (mapped to PostgreSQL text)', type: 'info' },
     { text: '  • Generated parse_nickname & format_nickname routines', type: 'success' },
     { text: '  • Initialized regression test: tests/sql/01_basic.sql', type: 'success' },
     { text: '✓ Custom type "nickname" generated cleanly!', type: 'success' }
+  ],
+  'pgxtool pull --pg 18': [
+    { text: '📥 [DOCKER PULL] Pulling container image \'ghcr.io/luisacosta828/pgxcrown:18\'...', type: 'info' },
+    { text: '18: Pulling from luisacosta828/pgxcrown', type: 'info' },
+    { text: 'Status: Downloaded newer image for ghcr.io/luisacosta828/pgxcrown:18', type: 'success' },
+    { text: '✓ Tagged ghcr.io/luisacosta828/pgxcrown:latest -> PostgreSQL 18 (Nim 2.4.0 + pgxcrown v0.34.0)', type: 'success' }
+  ],
+  'pgxtool verify analytics --require-signature': [
+    { text: '🔍 [LAYER 1] Auditing ELF dynamic symbols (no prohibited OS/syscall imports)...', type: 'info' },
+    { text: '🔍 [LAYER 2] Auditing ELF RPATH/RUNPATH & DT_NEEDED dependencies...', type: 'info' },
+    { text: '🔍 [LAYER 3] Verifying SHA-256 & HMAC-SHA256 integrity manifest (.so, .control, .sql)...', type: 'info' },
+    { text: '🛡️  [SECURITY AUDIT PASSED] Signature & all 3 layers verified for "analytics"!', type: 'success' }
   ],
   'pgxtool build-extension analytics': [
     { text: '⚡ Incremental check: sources and configuration unchanged.', type: 'success' },
@@ -407,33 +421,33 @@ const cliLogs = {
   ],
   'pgxtool test analytics': [
     { text: '🔍 Container Engine: Docker (/usr/bin/docker)', type: 'info' },
-    { text: '📦 Image: pgxcrown:16 (fallback: ghcr.io/luisacosta828/pgxcrown:16)', type: 'info' },
-    { text: '🐘 Pgxcrown Test Runner [PostgreSQL 16 via Docker]', type: 'info' },
-    { text: '🚀 [1/4] Starting PostgreSQL 16 sandbox container...', type: 'info' },
+    { text: '📦 Image: pgxcrown:18 (fallback: ghcr.io/luisacosta828/pgxcrown:18)', type: 'info' },
+    { text: '🐘 Pgxcrown Test Runner [PostgreSQL 18 via Docker]', type: 'info' },
+    { text: '🚀 [1/4] Starting PostgreSQL 18 sandbox container...', type: 'info' },
     { text: '📦 [2/4] Building & installing extension "analytics" inside container...', type: 'info' },
     { text: '🗄️  [3/4] Creating clean database "pgxtool_test_analytics" and loading extension...', type: 'info' },
     { text: '🧪 [4/4] Executing SQL regression tests...', type: 'info' },
     { text: '   • tests/sql/01_basic.sql ...... ✅ PASSED (14ms)', type: 'success' },
-    { text: '🎉 PG 16 ALL TESTS PASSED (1/1)', type: 'success' }
+    { text: '🎉 PG 18 ALL TESTS PASSED (1/1)', type: 'success' }
   ],
-  'PGXCROWN_IMAGE=ghcr.io/luisacosta828/pgxcrown pgxtool test analytics --pg 17': [
+  'PGXCROWN_IMAGE=ghcr.io/luisacosta828/pgxcrown pgxtool test analytics --pg 18': [
     { text: '🔍 Container Engine: Docker (/usr/bin/docker)', type: 'info' },
-    { text: '🌐 Pulling ghcr.io/luisacosta828/pgxcrown:17...', type: 'info' },
-    { text: '🐘 Pgxcrown Test Runner [PostgreSQL 17 via GHCR]', type: 'info' },
-    { text: '🚀 [1/4] Starting ghcr.io/luisacosta828/pgxcrown:17 container...', type: 'info' },
-    { text: '📦 [2/4] Compiling against PG 17 headers & installing "analytics"...', type: 'info' },
+    { text: '🌐 Pulling ghcr.io/luisacosta828/pgxcrown:18...', type: 'info' },
+    { text: '🐘 Pgxcrown Test Runner [PostgreSQL 18 via GHCR]', type: 'info' },
+    { text: '🚀 [1/4] Starting ghcr.io/luisacosta828/pgxcrown:18 container...', type: 'info' },
+    { text: '📦 [2/4] Compiling against PG 18 headers & installing "analytics"...', type: 'info' },
     { text: '🗄️  [3/4] Running SQL regression suite on pgxtool_test_analytics...', type: 'info' },
     { text: '   • tests/sql/01_basic.sql ...... ✅ PASSED (11ms)', type: 'success' },
-    { text: '🎉 PG 17 ALL TESTS PASSED (1/1)', type: 'success' }
+    { text: '🎉 PG 18 ALL TESTS PASSED (1/1)', type: 'success' }
   ],
-  'docker exec -it pgxcrown-17 pgxtool test analytics --local': [
-    { text: '🐘 Pgxcrown Test Runner [PostgreSQL 17 — local engine]', type: 'info' },
-    { text: '📦 [1/3] Compiling extension natively for local PostgreSQL 17...', type: 'info' },
+  'docker exec -it pgxcrown-18 pgxtool test analytics --local': [
+    { text: '🐘 Pgxcrown Test Runner [PostgreSQL 18 — local engine]', type: 'info' },
+    { text: '📦 [1/3] Compiling extension natively for local PostgreSQL 18...', type: 'info' },
     { text: '🛡️  [SECURITY AUDIT PASSED] No blacklisted OS system calls detected', type: 'success' },
     { text: '🗄️  [2/3] Creating clean database "pgxtool_test_analytics" and loading extension...', type: 'info' },
     { text: '🧪 [3/3] Executing SQL regression tests...', type: 'info' },
     { text: '   • tests/sql/01_basic.sql ...... ✅ PASSED (26ms)', type: 'success' },
-    { text: '🎉 PG 17 ALL TESTS PASSED (1/1)', type: 'success' }
+    { text: '🎉 PG 18 ALL TESTS PASSED (1/1)', type: 'success' }
   ],
   'pgxtool test analytics --all': [
     { text: '🔍 Container Engine: Docker (/usr/bin/docker)', type: 'info' },

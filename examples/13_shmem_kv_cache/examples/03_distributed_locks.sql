@@ -1,7 +1,7 @@
 -- =============================================================================
 -- Example 03: Distributed Lease Locks (Owner Verification + Renew + Auto Expiry)
 -- =============================================================================
--- Demonstrates Redlock-style single-instance shared-memory leasing:
+-- Demonstrates a lease-lock pattern for single-instance shared-memory leasing:
 --   - Acquire lock with owner token and TTL (kv_lock)
 --   - Contention blocks competing workers
 --   - Wrong owner cannot renew or unlock

@@ -76,7 +76,7 @@ pgxtool test examples/06_streaming_srf_iterators --all
 ## Installing and Testing Manually in `psql`
 
 ```bash
-sudo examples/06_streaming_srf_iterators/src/install.sh
+sudo ./examples/06_streaming_srf_iterators/src/install.sh
 ```
 
 In `psql`:

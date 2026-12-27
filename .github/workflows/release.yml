@@ -56,11 +56,11 @@ jobs:
           if [ "${{ matrix.static_musl }}" = "true" ]; then
             nim c -d:release --mm:arc --hints:off \
               --gcc.exe:musl-gcc --gcc.linkerexe:musl-gcc --passL:-static \
-              --path:src -o:"dist/${{ matrix.asset }}" src/pgxcrown/pgxtool.nim
+              --path:src -o:"dist/${{ matrix.asset }}" src/pgxcrown/tool/pgxtool.nim
             strip -s "dist/${{ matrix.asset }}"
           else
             nim c -d:release --mm:arc --hints:off \
-              --path:src -o:"dist/${{ matrix.asset }}" src/pgxcrown/pgxtool.nim
+              --path:src -o:"dist/${{ matrix.asset }}" src/pgxcrown/tool/pgxtool.nim
             strip "dist/${{ matrix.asset }}" || true
           fi
           file "dist/${{ matrix.asset }}"
@@ -78,6 +78,9 @@ jobs:
 
           export PGXTOOL_HOME="$TMP_HOME"
           "$BIN" init
+          "$BIN" pull --help >/dev/null
+          "$BIN" list-templates >/dev/null
+          "$BIN" verify --help >/dev/null
           "$BIN" create-project demo_ext
           "$BIN" create-type nickname --base-type string
           "$BIN" create-worker demo_worker
@@ -118,17 +121,18 @@ jobs:
         run: |
           set -euo pipefail
           TAG_NAME="${{ inputs.tag || github.ref_name }}"
-          TAG_VER="${TAG_NAME#v}"
           PKG_VER="$(sed -n -E 's/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' pgxcrown.nimble | head -n1)"
-          if [[ "${TAG_NAME}" == v* ]] && [ "${TAG_VER}" != "${PKG_VER}" ]; then
-            echo "❌ Tag version (${TAG_VER}) does not match pgxcrown.nimble (${PKG_VER})"
+          if [ -z "${PKG_VER}" ] || [ "${TAG_NAME}" != "v${PKG_VER}" ]; then
+            echo "❌ Release tag (${TAG_NAME}) must match v${PKG_VER} from pgxcrown.nimble"
             exit 1
           fi
+          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
           chmod +x release-assets/pgxtool-*
           (cd release-assets && sha256sum pgxtool-* > SHA256SUMS.txt)
           cat release-assets/SHA256SUMS.txt
           echo "tag_name=${TAG_NAME}" >> "${GITHUB_OUTPUT}"
           echo "pkg_ver=${PKG_VER}" >> "${GITHUB_OUTPUT}"
+          echo "owner_lower=${OWNER_LOWER}" >> "${GITHUB_OUTPUT}"
 
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2
@@ -157,11 +161,11 @@ jobs:
             ```
 
             ### Prebuilt GHCR Container Images (`linux/amd64`, PostgreSQL 14–18)
-            - `ghcr.io/luisacosta828/pgxcrown:18` / `:latest` (`:18-${{ steps.meta.outputs.pkg_ver }}`)
-            - `ghcr.io/luisacosta828/pgxcrown:17` (`:17-${{ steps.meta.outputs.pkg_ver }}`)
-            - `ghcr.io/luisacosta828/pgxcrown:16` (`:16-${{ steps.meta.outputs.pkg_ver }}`)
-            - `ghcr.io/luisacosta828/pgxcrown:15` (`:15-${{ steps.meta.outputs.pkg_ver }}`)
-            - `ghcr.io/luisacosta828/pgxcrown:14` (`:14-${{ steps.meta.outputs.pkg_ver }}`)
+            - `ghcr.io/${{ steps.meta.outputs.owner_lower }}/pgxcrown:18` / `:latest` (`:18-${{ steps.meta.outputs.pkg_ver }}`)
+            - `ghcr.io/${{ steps.meta.outputs.owner_lower }}/pgxcrown:17` (`:17-${{ steps.meta.outputs.pkg_ver }}`)
+            - `ghcr.io/${{ steps.meta.outputs.owner_lower }}/pgxcrown:16` (`:16-${{ steps.meta.outputs.pkg_ver }}`)
+            - `ghcr.io/${{ steps.meta.outputs.owner_lower }}/pgxcrown:15` (`:15-${{ steps.meta.outputs.pkg_ver }}`)
+            - `ghcr.io/${{ steps.meta.outputs.owner_lower }}/pgxcrown:14` (`:14-${{ steps.meta.outputs.pkg_ver }}`)
           files: |
             release-assets/pgxtool-linux-amd64
             release-assets/pgxtool-darwin-arm64

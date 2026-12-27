@@ -76,7 +76,7 @@ pgxtool test examples/03_enums_composites_and_arrays --all
 ## Installing and Testing Manually in `psql`
 
 ```bash
-sudo examples/03_enums_composites_and_arrays/src/install.sh
+sudo ./examples/03_enums_composites_and_arrays/src/install.sh
 ```
 
 In `psql`:

@@ -82,7 +82,7 @@ pgxtool test examples/01_hello_scalar_udf --all
 ## Installing and Testing Manually in `psql`
 
 ```bash
-sudo examples/01_hello_scalar_udf/src/install.sh
+sudo ./examples/01_hello_scalar_udf/src/install.sh
 ```
 
 Then open `psql` and **double-quote the extension name** because it starts with digits:

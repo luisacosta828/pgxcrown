@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Guarded C FFI calls for `PgNumeric` and `PgJsonb` with `PG_TRY`/`PG_CATCH` boundaries in `c_headers/pgx_types.h`.
 - Fixed binary `BoundParam` (`toParam`) marshaling for `Pg*` types in `pgxcrown.nim` and plugin `distinct` dispatch in `runtime/query_builder.nim`.
 - Prevented Nim 2.4.0 premature compile-time constant-folding of `CacheTable`/`CacheCounter` lookups in `private/macros/cache.nim`.
+- Updated `.github/workflows/release.yml` to compile `src/pgxcrown/tool/pgxtool.nim`, hardened release/GHCR tag-version validation and pinned `PGXCROWN_SOURCE=nimble` installs, added CI coverage for progressive examples `01`–`13` and `pgxtool pull`, and polished `docs/` and `examples/` snippets.
 
 ### Migration Notes (from `v0.33.1`)
 1. **64-bit integer & float mappings**: `int`/`uint` now map to `BIGINT` (`int8`) and `float` to `DOUBLE PRECISION` (`float8`). Change signatures to `int32`, `uint32`/`Oid`, or `float32` where SQL `int4`, `oid`, or `float4` is required.

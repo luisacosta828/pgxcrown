@@ -1,5 +1,5 @@
-import pgxcrown/tool/pgx
-import std/os
+import pgxcrown
+import std/[os, strutils]
 
 ## =============================================================================
 ## 💥 Memory Chaos Test Extension for Pgxcrown

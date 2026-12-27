@@ -241,6 +241,11 @@ run_smoke_phase() {
     "${PGXTOOL_BIN}" init
     "${PGXTOOL_BIN}" available-hooks
     "${PGXTOOL_BIN}" list-templates
+    "${PGXTOOL_BIN}" pull --help >/dev/null
+    if "${PGXTOOL_BIN}" pull --pg 13 >/dev/null 2>&1; then
+      echo "❌ Expected pgxtool pull --pg 13 to fail!"
+      exit 1
+    fi
     "${PGXTOOL_BIN}" verify --help >/dev/null
     if "${PGXTOOL_BIN}" verify nonexistent_smoke_ext >/dev/null 2>&1; then
       echo "❌ Expected pgxtool verify on nonexistent project to fail!"
