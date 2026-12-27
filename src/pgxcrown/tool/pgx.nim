@@ -41,6 +41,41 @@ type
     targetType: string
     isOverloaded: bool
 
+  AggStepOverload = object
+    fnNode: NimNode
+    argSqlTypes: seq[string]
+    normArgSqlTypes: seq[string]
+    argTypeNames: seq[string]
+    sfuncSym: string
+    finalSym: string
+    combineSym: string
+    serialSym: string
+    deserialSym: string
+
+  AggregateInfo = object
+    typeName: string
+    aggSqlName: string
+    isDistinctScalar: bool
+    baseNimType: string
+    baseSqlType: string
+    stypeSql: string
+    parallelSafe: bool
+    parallelRestricted: bool
+    initcond: string
+    sspace: int32
+    finalfuncModify: string
+    declModIdx: int
+    declNode: NimNode
+    steps: seq[AggStepOverload]
+    hasFinalize: bool
+    finalizeNode: NimNode
+    finalRetSqlType: string
+    hasCombine: bool
+    hasSerialize: bool
+    hasDeserialize: bool
+    hasInit: bool
+    hasOnEmpty: bool
+
 proc NimToSQLType(dt: string): string =
   let cleanDt = dt.strip(chars = {'*'}).strip()
   case cleanDt
@@ -56,6 +91,7 @@ proc NimToSQLType(dt: string): string =
   of "float32": "float4"
   of "string", "PgText": "Text"
   of "cstring": "cstring"
+  of "internal", "Internal": "internal"
   of "char": "\"char\""
   of "bool", "boolean": "boolean"
   of "PgBytea": "bytea"
@@ -165,6 +201,292 @@ proc hasProcPragma(pragmas: NimNode, targetName: string): bool =
       if pName == wanted:
         return true
   return false
+
+proc pascalToSnake(name: string): string =
+  result = ""
+  for i, ch in name:
+    if ch in {'A'..'Z'}:
+      if i > 0:
+        let prev = name[i - 1]
+        let nextIsLower = (i + 1 < name.len and name[i + 1] in {'a'..'z'})
+        if prev in {'a'..'z', '0'..'9'} or (prev in {'A'..'Z'} and nextIsLower):
+          if result.len > 0 and result[^1] != '_':
+            result.add('_')
+      result.add(ch.toLowerAscii())
+    else:
+      result.add(ch)
+
+proc parseAggBoolLit(n: NimNode, fieldName: string): bool =
+  let s = n.repr.strip()
+  if s == "true": return true
+  if s == "false": return false
+  error("❌ pgxAggregate '" & fieldName & "' must be a bool literal (true/false)", n)
+
+proc parseAggStrLit(n: NimNode, fieldName: string): string =
+  if n.kind notin {nnkStrLit, nnkTripleStrLit, nnkRStrLit}:
+    error("❌ pgxAggregate '" & fieldName & "' must be a string literal", n)
+  n.strVal
+
+proc parseAggInt32Lit(n: NimNode, fieldName: string): int32 =
+  if n.kind in {nnkIntLit, nnkInt32Lit, nnkInt64Lit}:
+    let v = n.intVal
+    if v < 0 or v > int64(high(int32)):
+      error("❌ pgxAggregate '" & fieldName & "' must be between 0 and " & $high(int32), n)
+    return int32(v)
+  if n.kind == nnkPrefix and n.len >= 2 and n[0].repr.strip() == "-":
+    error("❌ pgxAggregate '" & fieldName & "' must be >= 0", n)
+  error("❌ pgxAggregate '" & fieldName & "' must be an integer literal", n)
+
+proc extractAggregateType(typedefNode: NimNode, declModIdx: int): Option[AggregateInfo] =
+  if typedefNode.kind != nnkTypeDef or typedefNode.len < 3:
+    return none(AggregateInfo)
+  let nameNode = typedefNode[0]
+  if nameNode.kind != nnkPragmaExpr or nameNode.len < 2 or nameNode[1].kind != nnkPragma:
+    return none(AggregateInfo)
+
+  var found = false
+  var aggName = ""
+  var parallelSafe = false
+  var parallelRestricted = false
+  var initcond = ""
+  var sspace: int32 = 0
+  var finalfuncModify = ""
+
+  for p in nameNode[1]:
+    var headNode: NimNode
+    case p.kind
+    of nnkIdent, nnkSym:
+      headNode = p
+    of nnkExprColonExpr, nnkCall, nnkCommand:
+      if p.len >= 1: headNode = p[0]
+      else: continue
+    else:
+      continue
+
+    let pHead = headNode.repr.strip().toLowerAscii().replace("_", "")
+    if pHead != "pgxaggregate":
+      continue
+    if found:
+      error("❌ Duplicate pgxAggregate pragma on type '" & extractTypeName(nameNode) & "'", p)
+    found = true
+
+    case p.kind
+    of nnkIdent, nnkSym:
+      discard
+    of nnkExprColonExpr:
+      if p.len >= 2:
+        aggName = parseAggStrLit(p[1], "name")
+    of nnkCall, nnkCommand:
+      var posIdx = 0
+      var seenArgs = initHashSet[string]()
+      for i in 1 ..< p.len:
+        let arg = p[i]
+        var key = ""
+        var valNode: NimNode
+        if arg.kind in {nnkExprEqExpr, nnkExprColonExpr} and arg.len >= 2:
+          key = arg[0].repr.strip().toLowerAscii().replace("_", "")
+          valNode = arg[1]
+        else:
+          case posIdx
+          of 0: key = "name"
+          of 1: key = "parallelsafe"
+          of 2: key = "parallelrestricted"
+          of 3: key = "initcond"
+          of 4: key = "sspace"
+          of 5: key = "finalfuncmodify"
+          else:
+            error("❌ Too many positional arguments in pgxAggregate", arg)
+          valNode = arg
+          inc posIdx
+        if key in seenArgs:
+          error("❌ Duplicate argument '" & key & "' in pgxAggregate", arg)
+        seenArgs.incl(key)
+        case key
+        of "name":
+          aggName = parseAggStrLit(valNode, "name")
+        of "parallelsafe":
+          parallelSafe = parseAggBoolLit(valNode, "parallelSafe")
+        of "parallelrestricted":
+          parallelRestricted = parseAggBoolLit(valNode, "parallelRestricted")
+        of "initcond":
+          initcond = parseAggStrLit(valNode, "initcond")
+        of "sspace":
+          sspace = parseAggInt32Lit(valNode, "sspace")
+        of "finalfuncmodify":
+          finalfuncModify = parseAggStrLit(valNode, "finalfuncModify").strip().toLowerAscii()
+        else:
+          error("❌ Unknown pgxAggregate option '" & arg[0].repr & "'", arg)
+    else:
+      discard
+
+  if not found:
+    return none(AggregateInfo)
+
+  let typeName = extractTypeName(nameNode)
+  let bodyNode = typedefNode[2]
+  if bodyNode.kind notin {nnkObjectTy, nnkDistinctTy}:
+    error("❌ pgxAggregate is only supported on object or distinct scalar types (got " & $bodyNode.kind & " on '" & typeName & "')", typedefNode)
+
+  if parallelSafe and parallelRestricted:
+    error("❌ pgxAggregate '" & typeName & "' cannot set both parallelSafe and parallelRestricted", typedefNode)
+
+  if finalfuncModify.len > 0 and finalfuncModify notin ["read_only", "shareable", "read_write"]:
+    error("❌ Invalid finalfuncModify '" & finalfuncModify & "' on pgxAggregate '" & typeName & "' (expected read_only, shareable, or read_write)", typedefNode)
+
+  let finalAggSqlName =
+    if aggName.strip().len > 0: aggName.strip()
+    else: pascalToSnake(typeName)
+  let (_, nameErr) = validateSafeIdentList(finalAggSqlName, "pgxAggregate name")
+  if nameErr.len > 0:
+    error("❌ " & nameErr, typedefNode)
+
+  let isDistinct = (bodyNode.kind == nnkDistinctTy)
+  let baseNim =
+    if isDistinct: bodyNode[0].repr.strip(chars = {'*'}).strip()
+    else: ""
+
+  some(AggregateInfo(
+    typeName: typeName,
+    aggSqlName: finalAggSqlName,
+    isDistinctScalar: isDistinct,
+    baseNimType: baseNim,
+    baseSqlType: "",
+    stypeSql: (if isDistinct: "" else: "internal"),
+    parallelSafe: parallelSafe,
+    parallelRestricted: parallelRestricted,
+    initcond: initcond,
+    sspace: sspace,
+    finalfuncModify: finalfuncModify,
+    declModIdx: declModIdx,
+    declNode: typedefNode,
+    steps: @[],
+    hasFinalize: false,
+    finalizeNode: newEmptyNode(),
+    finalRetSqlType: "",
+    hasCombine: false,
+    hasSerialize: false,
+    hasDeserialize: false,
+    hasInit: false,
+    hasOnEmpty: false
+  ))
+
+proc flattenProcParams(fn: NimNode): seq[tuple[name: string, typeNode: NimNode, defaultNode: NimNode]] =
+  result = @[]
+  for i in 1 ..< fn.params.len:
+    let identDef = fn.params[i]
+    if identDef.kind != nnkIdentDefs or identDef.len < 3:
+      continue
+    let typeNode = identDef[^2]
+    let defaultNode = identDef[^1]
+    for j in 0 ..< identDef.len - 2:
+      result.add((name: identDef[j].repr.strip(chars = {'*'}).strip(), typeNode: typeNode, defaultNode: defaultNode))
+
+proc unwrapAggParamType(n: NimNode): string =
+  var cur = n
+  if cur.kind == nnkVarTy and cur.len >= 1:
+    cur = cur[0]
+  elif cur.kind == nnkCommand and cur.len >= 2 and cur[0].repr.strip() == "var":
+    cur = cur[1]
+  var s = cur.repr.strip(chars = {'*'}).strip()
+  if s.startsWith("var "):
+    s = s[4 .. ^1].strip(chars = {'*'}).strip()
+  s
+
+proc unwrapTypedescTarget(n: NimNode): string =
+  if n.kind == nnkBracketExpr and n.len >= 2:
+    let head = n[0].repr.strip().toLowerAscii()
+    if head == "typedesc":
+      return n[1].repr.strip(chars = {'*'}).strip()
+  ""
+
+proc buildAggSupportSymbol(aggSqlName, typeName: string, argSqlTypes: seq[string], role: string): string =
+  let sigRaw = aggSqlName & "|" & typeName & "(" & argSqlTypes.join(",") & ")|" & role
+  let h8 = toHex(abs(hash(sigRaw)), 8).toLowerAscii()
+  var shortName = ""
+  for ch in aggSqlName:
+    if ch in {'a'..'z', 'A'..'Z', '0'..'9'}:
+      shortName.add(ch.toLowerAscii())
+    elif ch == '_' and (shortName.len == 0 or shortName[^1] != '_'):
+      shortName.add('_')
+  shortName = shortName.strip(chars = {'_'})
+  if shortName.len == 0:
+    shortName = "agg"
+  let maxShort = 63 - (10 + 1 + 8 + 1 + role.len)
+  if shortName.len > maxShort:
+    shortName = shortName[0 ..< maxShort].strip(chars = {'_'})
+    if shortName.len == 0:
+      shortName = "a"
+  result = "__pgx_agg_" & shortName & "_" & h8 & "_" & role
+
+proc extractAggFinalReturnSqlType(fn: NimNode): string =
+  if fn.params.len == 0 or fn.params[0].kind == nnkEmpty:
+    error("❌ Aggregate finalize proc must have a non-void return type", fn)
+  let retNode = fn.params[0]
+  let rawRet = retNode.repr.strip(chars = {'*'}).strip()
+  if rawRet.len == 0 or rawRet.toLowerAscii() == "void":
+    error("❌ Aggregate finalize proc must have a non-void return type", fn)
+  if retNode.kind == nnkBracketExpr and retNode.len >= 2 and retNode[0].repr.strip() == "Option":
+    return NimToSQLType(retNode[1].repr)
+  NimToSQLType(rawRet)
+
+proc buildAggSupportFunctionSQL(
+  sym: string,
+  paramSqlTypes: seq[string],
+  returnSqlType: string,
+  parallelClause: string,
+  strictClause: string,
+  prjName: string,
+  routineSnapOut: var RoutineSchema,
+  attestOut: var FunctionAttestation
+): string =
+  let probinVal = "$libdir/" & prjName
+  var normParams: seq[string] = @[]
+  for pt in paramSqlTypes:
+    normParams.add(normalizeSqlTypeKey(pt))
+  let sigKeyVal = sym & "(" & normParams.join(",") & ")"
+  let ddl = "\nCREATE OR REPLACE FUNCTION " & sym & "(" & paramSqlTypes.join(", ") & ") RETURNS " & returnSqlType & " AS\n" &
+            "'" & probinVal & "', '" & sym & "'\n" &
+            "LANGUAGE C IMMUTABLE" & parallelClause & " " & strictClause & ";\n"
+  routineSnapOut = RoutineSchema(sigKey: sigKeyVal, ddl: ddl.strip())
+  attestOut = FunctionAttestation(
+    sqlName: sym,
+    sigKey: sigKeyVal,
+    cSymbol: sym,
+    probin: probinVal,
+    lang: "c",
+    securityDefiner: false,
+    volatility: 'i',
+    searchPath: ""
+  )
+  ddl
+
+proc buildAggregateDDL(agg: AggregateInfo, ov: AggStepOverload): (string, string) =
+  let argSig = if ov.argSqlTypes.len == 0: "*" else: ov.argSqlTypes.join(", ")
+  let sigKey = agg.aggSqlName & "(" & argSig & ")"
+  var opts: seq[string] = @[
+    "SFUNC = " & ov.sfuncSym,
+    "STYPE = " & agg.stypeSql
+  ]
+  if ov.finalSym.len > 0:
+    opts.add("FINALFUNC = " & ov.finalSym)
+  if agg.finalfuncModify.len > 0 and ov.finalSym.len > 0:
+    opts.add("FINALFUNC_MODIFY = " & agg.finalfuncModify.toUpperAscii())
+  if ov.combineSym.len > 0:
+    opts.add("COMBINEFUNC = " & ov.combineSym)
+  if ov.serialSym.len > 0:
+    opts.add("SERIALFUNC = " & ov.serialSym)
+  if ov.deserialSym.len > 0:
+    opts.add("DESERIALFUNC = " & ov.deserialSym)
+  if agg.initcond.len > 0:
+    opts.add("INITCOND = '" & agg.initcond.replace("'", "''") & "'")
+  if agg.sspace > 0:
+    opts.add("SSPACE = " & $agg.sspace)
+  if agg.parallelSafe:
+    opts.add("PARALLEL = SAFE")
+  elif agg.parallelRestricted:
+    opts.add("PARALLEL = RESTRICTED")
+  let ddl = "\nCREATE AGGREGATE " & sigKey & " (\n  " & opts.join(",\n  ") & "\n);\n"
+  (sigKey, ddl)
 
 proc extractBaseType(typedefNode: NimNode): Option[BaseTypeInfo] =
   if typedefNode.kind == nnkTypeDef:
@@ -1113,6 +1435,8 @@ macro decorateMainFunctions*() =
   discard applyPgxExtJson(projectDir, meta)
 
   var baseTypes = initTable[string, BaseTypeInfo]()
+  var aggTypes = initTable[string, AggregateInfo]()
+  var aggOrder: seq[string] = @[]
   var custom_datatypes = initTable[string, string]()
   var sql_pre_custom = ""
   var sql_shell_types = ""
@@ -1121,12 +1445,14 @@ macro decorateMainFunctions*() =
   var sql_base_type_fns = ""
   var sql_base_type_ddls = ""
   var sql_functions = ""
+  var sql_aggregates = ""
   var sql_post_custom = ""
 
   var enumSnaps: seq[EnumSchema] = @[]
   var compSnaps: seq[CompositeSchema] = @[]
   var baseSnaps: seq[BaseTypeSchema] = @[]
   var routineSnaps: seq[RoutineSchema] = @[]
+  var aggSnaps: seq[AggregateSchema] = @[]
   var functionAttestations: seq[FunctionAttestation] = @[]
   var customSqlSnaps: seq[CustomSqlSchema] = @[]
   var seenCustomSqlIds = initHashSet[string]()
@@ -1147,7 +1473,14 @@ macro decorateMainFunctions*() =
           if e.kind != nnkTypeDef:
             continue
           let baseOpt = extractBaseType(e)
-          if baseOpt.isSome:
+          let aggOpt = extractAggregateType(e, modIdx)
+          if aggOpt.isSome:
+            let aggInfo = aggOpt.get
+            if aggInfo.typeName in aggTypes:
+              error("❌ Duplicate pgxAggregate type '" & aggInfo.typeName & "'", e)
+            aggTypes[aggInfo.typeName] = aggInfo
+            aggOrder.add(aggInfo.typeName)
+          elif baseOpt.isSome:
             let info = baseOpt.get
             baseTypes[info.name] = info
             if e[2].kind == nnkDistinctTy:
@@ -1186,11 +1519,110 @@ macro decorateMainFunctions*() =
   if metaErr.len > 0:
     error("❌ " & metaErr)
 
+  # Pass 1b: Resolve distinct aggregate base SQL types now that all types are known
+  for aggTypeName in aggOrder:
+    if aggTypes[aggTypeName].isDistinctScalar:
+      let resolved = NimToSQLType(aggTypes[aggTypeName].baseNimType)
+      aggTypes[aggTypeName].baseSqlType = resolved
+      aggTypes[aggTypeName].stypeSql = resolved
+
+  # Pass 1c: Scan exported top-level procs across all modules for aggregate hooks
+  var consumedAggProcs = initHashSet[tuple[modIdx, stmtIdx: int]]()
+  for modIdx in 0 ..< orderedModules.len:
+    for stmtIdx in 0 ..< orderedModules[modIdx].ast.len:
+      let el = orderedModules[modIdx].ast[stmtIdx]
+      if el.kind notin {nnkProcDef, nnkFuncDef}:
+        continue
+      if isInitProc(el) or isWorkerProc(el) or isImportc(el) or isGenericRoutine(el) or isNoSqlRoutine(el) or isPluginHookRoutine(el):
+        continue
+      if not isExportedProc(el):
+        continue
+      let (role, _) = getFnRole(el)
+      if role.len > 0:
+        continue
+      let hookNorm = el.name.repr.strip(chars = {'*'}).strip().toLowerAscii().replace("_", "")
+      if hookNorm notin ["step", "finalize", "combine", "serialize", "deserialize", "init", "onempty"]:
+        continue
+      let flat = flattenProcParams(el)
+      var targetType = ""
+      case hookNorm
+      of "step", "finalize", "combine", "serialize":
+        if flat.len >= 1:
+          let cand = unwrapAggParamType(flat[0].typeNode)
+          if cand in aggTypes:
+            targetType = cand
+      of "deserialize":
+        if flat.len >= 2:
+          let cand = unwrapAggParamType(flat[1].typeNode)
+          if cand in aggTypes:
+            targetType = cand
+      of "init", "onempty":
+        if flat.len >= 1:
+          let cand = unwrapTypedescTarget(flat[0].typeNode)
+          if cand in aggTypes:
+            targetType = cand
+      else:
+        discard
+      if targetType.len == 0:
+        continue
+
+      consumedAggProcs.incl((modIdx: modIdx, stmtIdx: stmtIdx))
+      case hookNorm
+      of "step":
+        var argSqlTypes: seq[string] = @[]
+        var normArgSqlTypes: seq[string] = @[]
+        var argTypeNames: seq[string] = @[]
+        for pIdx in 1 ..< flat.len:
+          let pTypeNode = flat[pIdx].typeNode
+          let isOptionParam = pTypeNode.kind == nnkBracketExpr and pTypeNode.len >= 2 and pTypeNode[0].repr.strip() == "Option"
+          let baseSql =
+            if isOptionParam: NimToSQLType(pTypeNode[1].repr)
+            else: NimToSQLType(pTypeNode.repr)
+          argSqlTypes.add(baseSql)
+          normArgSqlTypes.add(normalizeSqlTypeKey(baseSql))
+          argTypeNames.add(pTypeNode.repr.strip(chars = {'*'}).strip())
+        aggTypes[targetType].steps.add(AggStepOverload(
+          fnNode: el,
+          argSqlTypes: argSqlTypes,
+          normArgSqlTypes: normArgSqlTypes,
+          argTypeNames: argTypeNames
+        ))
+      of "finalize":
+        if aggTypes[targetType].hasFinalize:
+          error("❌ Duplicate finalize proc for aggregate '" & targetType & "'", el)
+        aggTypes[targetType].hasFinalize = true
+        aggTypes[targetType].finalizeNode = el
+      of "combine":
+        if aggTypes[targetType].hasCombine:
+          error("❌ Duplicate combine proc for aggregate '" & targetType & "'", el)
+        aggTypes[targetType].hasCombine = true
+      of "serialize":
+        if aggTypes[targetType].hasSerialize:
+          error("❌ Duplicate serialize proc for aggregate '" & targetType & "'", el)
+        aggTypes[targetType].hasSerialize = true
+      of "deserialize":
+        if aggTypes[targetType].hasDeserialize:
+          error("❌ Duplicate deserialize proc for aggregate '" & targetType & "'", el)
+        aggTypes[targetType].hasDeserialize = true
+      of "init":
+        if aggTypes[targetType].hasInit:
+          error("❌ Duplicate init proc for aggregate '" & targetType & "'", el)
+        aggTypes[targetType].hasInit = true
+      of "onempty":
+        if aggTypes[targetType].hasOnEmpty:
+          error("❌ Duplicate onEmpty proc for aggregate '" & targetType & "'", el)
+        aggTypes[targetType].hasOnEmpty = true
+      else:
+        discard
+
   # Pre-pass 2a: Collect exported SQL routine counts & validate duplicate SQL overload signatures
   var sqlNameCounts = initTable[string, int]()
   var seenSqlSignatures = initTable[string, string]()
   for modIdx in 0 ..< orderedModules.len:
-    for el in orderedModules[modIdx].ast:
+    for stmtIdx in 0 ..< orderedModules[modIdx].ast.len:
+      if (modIdx, stmtIdx) in consumedAggProcs:
+        continue
+      let el = orderedModules[modIdx].ast[stmtIdx]
       if el.kind in {nnkProcDef, nnkFuncDef, nnkIteratorDef}:
         if isInitProc(el) or isWorkerProc(el) or isImportc(el) or isGenericRoutine(el) or isNoSqlRoutine(el) or isPluginHookRoutine(el):
           continue
@@ -1219,6 +1651,8 @@ macro decorateMainFunctions*() =
     let modInfo = orderedModules[modIdx]
     var initSeq = 0
     for stmtIdx in 0 ..< modInfo.ast.len:
+      if (modIdx, stmtIdx) in consumedAggProcs:
+        continue
       let el = modInfo.ast[stmtIdx]
       if el.kind in {nnkProcDef, nnkFuncDef, nnkIteratorDef}:
         if el.kind in {nnkProcDef, nnkFuncDef} and isInitProc(el):
@@ -1302,6 +1736,123 @@ macro decorateMainFunctions*() =
             else:
               el.pragma.add(newColonExpr(newIdentNode("pgxWithSym"), newLit(cSym)))
 
+  # Pass 2c: Validate custom aggregates, emit support functions + CREATE AGGREGATE DDLs
+  var seenAggSignatures = initTable[string, string]()
+  var aggBindNodes = newSeq[seq[NimNode]](orderedModules.len)
+  for aggTypeName in aggOrder:
+    var agg = aggTypes[aggTypeName]
+    if agg.steps.len == 0:
+      error("❌ Aggregate '" & agg.typeName & "' must define a step proc", agg.declNode)
+    if not agg.isDistinctScalar:
+      if not agg.hasFinalize:
+        error("❌ Object aggregate '" & agg.typeName & "' (STYPE = internal) must define a finalize proc", agg.declNode)
+      if agg.initcond.len > 0:
+        error("❌ Object aggregate '" & agg.typeName & "' (STYPE = internal) cannot specify initcond; PostgreSQL rejects INITCOND on STYPE = internal", agg.declNode)
+    if agg.parallelSafe and not agg.hasCombine:
+      error("❌ Parallel-safe aggregate '" & agg.typeName & "' must define a combine proc", agg.declNode)
+
+    let emitFinal = (not agg.isDistinctScalar) or agg.hasFinalize
+    if agg.finalfuncModify.len > 0 and not emitFinal:
+      error("❌ Aggregate '" & agg.typeName & "' specifies finalfuncModify without a finalize proc", agg.declNode)
+    if emitFinal:
+      agg.finalRetSqlType = extractAggFinalReturnSqlType(agg.finalizeNode)
+
+    let parallelClause =
+      if agg.parallelSafe: " PARALLEL SAFE"
+      elif agg.parallelRestricted: " PARALLEL RESTRICTED"
+      else: ""
+    let emitCombine = agg.hasCombine
+    let emitSerialDeserial = (not agg.isDistinctScalar) and agg.parallelSafe
+
+    for ovIdx in 0 ..< agg.steps.len:
+      var ov = agg.steps[ovIdx]
+      let normSigKey = agg.aggSqlName & "(" & ov.normArgSqlTypes.join(",") & ")"
+      let displaySig = agg.aggSqlName & "(" & (if ov.argSqlTypes.len == 0: "*" else: ov.argSqlTypes.join(", ")) & ")"
+      if normSigKey in seenAggSignatures:
+        error("❌ Aggregate overload signature collision for '" & displaySig & "': collides with '" & seenAggSignatures[normSigKey] & "'", ov.fnNode)
+      if normSigKey in seenSqlSignatures:
+        error("❌ Aggregate signature '" & displaySig & "' collides with SQL function '" & normSigKey & "' in pg_proc namespace", ov.fnNode)
+      seenAggSignatures[normSigKey] = displaySig
+
+      ov.sfuncSym = buildAggSupportSymbol(agg.aggSqlName, agg.typeName, ov.argSqlTypes, "sfunc")
+      var sfuncParams: seq[string] = @[agg.stypeSql]
+      for at in ov.argSqlTypes:
+        sfuncParams.add(at)
+      var snap: RoutineSchema
+      var att: FunctionAttestation
+      sql_functions.add buildAggSupportFunctionSQL(
+        ov.sfuncSym, sfuncParams, agg.stypeSql, parallelClause, "CALLED ON NULL INPUT", prjName, snap, att
+      )
+      routineSnaps.add(snap)
+      functionAttestations.add(att)
+      orderedModules[agg.declModIdx].v1Fns.add newIdentNode(ov.sfuncSym)
+
+      if emitFinal:
+        ov.finalSym = buildAggSupportSymbol(agg.aggSqlName, agg.typeName, ov.argSqlTypes, "final")
+        let finalStrict = if agg.hasOnEmpty: "CALLED ON NULL INPUT" else: "STRICT"
+        var fSnap: RoutineSchema
+        var fAtt: FunctionAttestation
+        sql_functions.add buildAggSupportFunctionSQL(
+          ov.finalSym, @[agg.stypeSql], agg.finalRetSqlType, parallelClause, finalStrict, prjName, fSnap, fAtt
+        )
+        routineSnaps.add(fSnap)
+        functionAttestations.add(fAtt)
+        orderedModules[agg.declModIdx].v1Fns.add newIdentNode(ov.finalSym)
+
+      if emitCombine:
+        ov.combineSym = buildAggSupportSymbol(agg.aggSqlName, agg.typeName, ov.argSqlTypes, "combine")
+        var cSnap: RoutineSchema
+        var cAtt: FunctionAttestation
+        sql_functions.add buildAggSupportFunctionSQL(
+          ov.combineSym, @[agg.stypeSql, agg.stypeSql], agg.stypeSql, parallelClause, "CALLED ON NULL INPUT", prjName, cSnap, cAtt
+        )
+        routineSnaps.add(cSnap)
+        functionAttestations.add(cAtt)
+        orderedModules[agg.declModIdx].v1Fns.add newIdentNode(ov.combineSym)
+
+      if emitSerialDeserial:
+        ov.serialSym = buildAggSupportSymbol(agg.aggSqlName, agg.typeName, ov.argSqlTypes, "serial")
+        var srSnap: RoutineSchema
+        var srAtt: FunctionAttestation
+        sql_functions.add buildAggSupportFunctionSQL(
+          ov.serialSym, @["internal"], "bytea", " PARALLEL SAFE", "STRICT", prjName, srSnap, srAtt
+        )
+        routineSnaps.add(srSnap)
+        functionAttestations.add(srAtt)
+        orderedModules[agg.declModIdx].v1Fns.add newIdentNode(ov.serialSym)
+
+        ov.deserialSym = buildAggSupportSymbol(agg.aggSqlName, agg.typeName, ov.argSqlTypes, "deserial")
+        var dsSnap: RoutineSchema
+        var dsAtt: FunctionAttestation
+        sql_functions.add buildAggSupportFunctionSQL(
+          ov.deserialSym, @["bytea", "internal"], "internal", " PARALLEL SAFE", "STRICT", prjName, dsSnap, dsAtt
+        )
+        routineSnaps.add(dsSnap)
+        functionAttestations.add(dsAtt)
+        orderedModules[agg.declModIdx].v1Fns.add newIdentNode(ov.deserialSym)
+
+      let (aggSigKey, aggDdl) = buildAggregateDDL(agg, ov)
+      sql_aggregates.add aggDdl
+      aggSnaps.add AggregateSchema(sigKey: aggSigKey, ddl: aggDdl.strip())
+
+      var argTypeBracket = newNimNode(nnkBracket)
+      for atn in ov.argTypeNames:
+        argTypeBracket.add newLit(atn)
+      let argTypeSeq = newTree(nnkPrefix, newIdentNode("@"), argTypeBracket)
+      aggBindNodes[agg.declModIdx].add newCall(
+        newIdentNode("pgxBindAggregate"),
+        newIdentNode(agg.typeName),
+        newLit(ov.sfuncSym),
+        newLit(ov.finalSym),
+        newLit(ov.combineSym),
+        newLit(ov.serialSym),
+        newLit(ov.deserialSym),
+        newLit(agg.isDistinctScalar),
+        newLit(agg.hasOnEmpty),
+        newLit(agg.finalfuncModify),
+        argTypeSeq
+      )
+
   # Pass 3: Finalize Base Type DDLs
   for typeName, info in baseTypes:
     if info.inputFn.len > 0 and info.outputFn.len > 0:
@@ -1329,6 +1880,7 @@ macro decorateMainFunctions*() =
   sql_scripts.add sql_enums
   sql_scripts.add sql_objects
   sql_scripts.add sql_functions
+  sql_scripts.add sql_aggregates
   sql_scripts.add sql_post_custom
 
   let sortedAttestations = sortAttestations(functionAttestations)
@@ -1347,6 +1899,7 @@ macro decorateMainFunctions*() =
     composites: compSnaps,
     baseTypes: baseSnaps,
     routines: routineSnaps,
+    aggregates: aggSnaps,
     customSql: customSqlSnaps
   )
   let buildDir = projectDir / ".pgx_build"
@@ -1451,6 +2004,9 @@ macro decorateMainFunctions*() =
         let anchorSym = newIdentNode(anch.anchorIdent)
         res.add quote do:
           discard `anchorSym`
+
+    for bindCall in aggBindNodes[modIdx]:
+      res.add bindCall
 
     for el in m.v1Fns:
       res.add quote do:

@@ -37,6 +37,10 @@ type
     sigKey*: string
     ddl*: string
 
+  AggregateSchema* = object
+    sigKey*: string
+    ddl*: string
+
   CustomSqlSchema* = object
     id*: string
     phase*: string
@@ -48,6 +52,7 @@ type
     composites*: seq[CompositeSchema]
     baseTypes*: seq[BaseTypeSchema]
     routines*: seq[RoutineSchema]
+    aggregates*: seq[AggregateSchema]
     customSql*: seq[CustomSqlSchema]
 
 proc sanitizeSlugToken(raw: string): string =
@@ -285,6 +290,9 @@ proc snapshotToJson*(s: SchemaSnapshot): JsonNode =
   var fnArr = newJArray()
   for r in s.routines:
     fnArr.add(%*{"sigKey": r.sigKey, "ddl": r.ddl})
+  var aggArr = newJArray()
+  for a in s.aggregates:
+    aggArr.add(%*{"sigKey": a.sigKey, "ddl": a.ddl})
   var customArr = newJArray()
   for cs in s.customSql:
     let ph = if cs.phase.len > 0: cs.phase else: "post"
@@ -295,6 +303,7 @@ proc snapshotToJson*(s: SchemaSnapshot): JsonNode =
     "composites": compArr,
     "baseTypes": baseArr,
     "routines": fnArr,
+    "aggregates": aggArr,
     "customSql": customArr
   }
 
@@ -316,6 +325,14 @@ proc jsonToSnapshot*(n: JsonNode): SchemaSnapshot =
     result.baseTypes.add(BaseTypeSchema(name: b.getOrDefault("name").getStr(), ddl: b.getOrDefault("ddl").getStr()))
   for r in n.getOrDefault("routines").getElems(@[]):
     result.routines.add(RoutineSchema(sigKey: r.getOrDefault("sigKey").getStr(), ddl: r.getOrDefault("ddl").getStr()))
+  let aggNode = n.getOrDefault("aggregates")
+  if aggNode != nil and aggNode.kind == JArray:
+    for a in aggNode:
+      if a.kind == JObject:
+        result.aggregates.add(AggregateSchema(
+          sigKey: a.getOrDefault("sigKey").getStr(""),
+          ddl: a.getOrDefault("ddl").getStr("")
+        ))
   let csNode = n.getOrDefault("customSql")
   if csNode != nil and csNode.kind == JArray:
     for cs in csNode:
@@ -428,6 +445,24 @@ proc diffSnapshotsAndBuildMigration*(prev, cur: SchemaSnapshot): string =
   for r in prev.routines:
     if r.sigKey notin curRoutineKeys:
       stmts.add("-- NOTE: Previous routine signature removed or renamed: " & r.sigKey)
+
+  var prevAggs = initTable[string, string]()
+  for a in prev.aggregates:
+    prevAggs[a.sigKey] = a.ddl.strip()
+  var curAggKeys = initTable[string, bool]()
+  for a in cur.aggregates:
+    curAggKeys[a.sigKey] = true
+    let curDdl = a.ddl.strip()
+    if a.sigKey notin prevAggs:
+      if curDdl.len > 0:
+        stmts.add(curDdl)
+    elif prevAggs[a.sigKey] != curDdl:
+      stmts.add("DROP AGGREGATE IF EXISTS " & a.sigKey & ";")
+      if curDdl.len > 0:
+        stmts.add(curDdl)
+  for a in prev.aggregates:
+    if a.sigKey notin curAggKeys:
+      stmts.add("DROP AGGREGATE IF EXISTS " & a.sigKey & ";")
 
   diffCustomSqlPhase(cur.customSql, prevCustom, "post", stmts)
   for cs in prev.customSql:
