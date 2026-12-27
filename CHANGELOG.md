@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-12-26
+
 ### Added
 - **`pgxcrown/pragmas`**: Dedicated, documented pragma module (`immutable`, `stable`, `volatile`, `parallelSafe`, `calledOnNullInput`, `securityDefiner`, `leakproof`, `searchPath`, `pgxType`, `pgxInput`, `pgxOutput`, `pgxShared`, `pgxShmem`, `pgxInit`, `noSql`, and related annotations).
 - **`pgxcrown/datatypes/datum` & `pgxcrown/datatypes/codec`**: Core `Datum`/`Oid` definitions and OID constants alongside a Nim 2.4+ `PgCodec` concept with `mixin` hooks and `distinct` scalar dispatch.
@@ -61,7 +63,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Binary SPI v2 with parameterized `QueryBuilder`, kept prepared plans (`spiPrepare(..., keep = true)`), and streaming binary cursors.
 - Transaction and subtransaction callbacks (`onPreCommit`, `onCommit`, `onAbort`, `registerSubXactCallback`) with `pgxWithLibcAlloc` isolation and Anti-PANIC Shield.
 
-[Unreleased]: https://github.com/luisacosta828/pgxcrown/compare/v0.33.1...HEAD
+[Unreleased]: https://github.com/luisacosta828/pgxcrown/compare/v0.34.0...HEAD
+[0.34.0]: https://github.com/luisacosta828/pgxcrown/compare/v0.33.1...v0.34.0
 [0.33.1]: https://github.com/luisacosta828/pgxcrown/compare/v0.33.0...v0.33.1
 [0.33.0]: https://github.com/luisacosta828/pgxcrown/compare/v0.32.0...v0.33.0
 [0.32.0]: https://github.com/luisacosta828/pgxcrown/compare/v0.31.0...v0.32.0
