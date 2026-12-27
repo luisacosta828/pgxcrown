@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`pgxcrown/lowlevel`**: Opt-in escape hatch for raw PostgreSQL `Datum`/`FmgrInfo`/`return*`/`SRF_RETURN_*` C-ABI helpers and legacy convenience converters.
 - **API Reference Portal (`docs/api/`)**: Generated 21-module `nim doc` HTML documentation via `scripts/gen_docs.sh`, linked from `docs/index.html`.
 - **Test Suites**: Added `tests/test_codec.nim` and `tests/test_pgxmacros_layers.nim` covering the codec layer, narrowed default exports, and `pgxmacros` internal layer boundaries.
+- **`pgxtool pull`**: New CLI command to refresh prebuilt GHCR PostgreSQL 14–18 container images (`--pg`, `--all`, `--release`/`--tag`, `--image`, or local `--build`), with shared version-list parsing in `oci_driver.nim` and unit tests in `tests/test_oci_driver.nim`.
 
 ### Changed
 - **64-bit numeric unification**: `int` / `int64` / `uint` / `uint64` now map uniformly to PostgreSQL `BIGINT` (`int8`), and `float` / `float64` map to `DOUBLE PRECISION` (`float8`). Use `int32` for `INTEGER` (`int4`), `uint32`/`Oid` for `OID`, and `float32` for `REAL` (`float4`).

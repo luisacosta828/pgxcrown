@@ -343,22 +343,10 @@ proc serveTestEnv*(
   echo "🔍 Container Engine: " & ColBold & "Docker" & ColReset & " (" & docker.binaryPath & ", image repo: " & repoSummary & ")"
 
   var targetVersions: seq[int] = @[]
-  if allVersions:
-    for v in SupportedPgVersions:
-      targetVersions.add v
-  elif pgVersionStr.len > 0:
-    for part in pgVersionStr.split(','):
-      let cleanPart = part.strip()
-      if cleanPart.len == 0: continue
-      let v = parsePgVersion(cleanPart)
-      if v == -1:
-        quit("❌ Unsupported PostgreSQL version: '" & cleanPart & "'. Supported versions: " & $SupportedPgVersions)
-      if v notin targetVersions:
-        targetVersions.add v
-    if targetVersions.len == 0:
-      quit("❌ Empty '--pg' version argument.")
-  else:
-    targetVersions.add detectHostPgVersion()
+  try:
+    targetVersions = parsePgVersionList(pgVersionStr, allVersions, detectHostPgVersion())
+  except ValueError:
+    quit("❌ " & getCurrentExceptionMsg())
 
   var allPassed = true
   var versionResults: seq[(int, bool)] = @[]

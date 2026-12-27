@@ -24,6 +24,45 @@ proc parsePgVersion*(verStr: string): int =
   except ValueError:
     return -1
 
+proc parsePgVersionList*(pgVersionStr: string, allVersions: bool, defaultVersion: int = LatestPgVersion): seq[int] =
+  ## Parses `--pg` / `--all` selectors into a deduplicated ordered list of PostgreSQL major versions.
+  if allVersions:
+    return @SupportedPgVersions
+  let cleaned = pgVersionStr.strip()
+  if cleaned.len == 0:
+    return @[defaultVersion]
+  result = @[]
+  for part in cleaned.split(','):
+    let item = part.strip().toLowerAscii()
+    if item.len == 0: continue
+    if item == "all":
+      for v in SupportedPgVersions:
+        if v notin result:
+          result.add v
+    else:
+      let v = parsePgVersion(item)
+      if v == -1:
+        raise newException(ValueError, "Unsupported PostgreSQL version: '" & part.strip() & "'. Supported versions: " & $SupportedPgVersions)
+      if v notin result:
+        result.add v
+  if result.len == 0:
+    raise newException(ValueError, "Empty '--pg' version argument.")
+
+proc resolvePullImageRepo*(customImageEnv: string = ""): string =
+  ## Resolves the container registry repository used by `pgxtool pull`.
+  let custom = customImageEnv.strip()
+  if custom.len > 0: custom else: DefaultRegistryImageRepo
+
+proc formatPullImageTag*(repo: string, pgVersion: int, releaseTag: string = ""): string =
+  ## Builds either `<repo>:<pgVersion>` (rolling) or `<repo>:<pgVersion>-<release>` (pinned).
+  var cleanTag = releaseTag.strip()
+  if cleanTag.len > 0 and (cleanTag[0] == 'v' or cleanTag[0] == 'V'):
+    cleanTag = cleanTag[1..^1]
+  if cleanTag.len == 0:
+    repo & ":" & $pgVersion
+  else:
+    repo & ":" & $pgVersion & "-" & cleanTag
+
 proc detectHostPgVersion*(): int =
   let p = findExe("pg_config")
   if p.len > 0:
@@ -150,6 +189,73 @@ proc pullImage*(docker: DockerDriver, imageTag: string): bool =
     echo "❌ Failed to pull Docker image '", imageTag, "': ", output
     return false
   return true
+
+proc pullImageLive*(docker: DockerDriver, imageTag: string): bool =
+  ## Pulls a container image streaming Docker layer progress directly to the terminal.
+  echo "📥 [DOCKER PULL] Pulling container image '", imageTag, "'..."
+  if docker.execCmdLive("pull " & quoteShell(imageTag)) != 0:
+    echo "❌ Failed to pull Docker image '", imageTag, "'"
+    return false
+  return true
+
+proc pullPgxcrownImages*(
+  docker: DockerDriver,
+  targetVersions: seq[int],
+  releaseTag: string = "",
+  buildLocal: bool = false,
+  repoOverride: string = ""
+): bool =
+  ## Refreshes pgxcrown PostgreSQL sandbox images from GHCR (or rebuilds locally with `--build`).
+  if targetVersions.len == 0:
+    echo "❌ No PostgreSQL versions selected."
+    return false
+
+  var results: seq[(int, bool)] = @[]
+  var allOk = true
+
+  if buildLocal:
+    let dockerDir = findPgxcrownDockerDir()
+    if dockerDir.len == 0:
+      echo "❌ Cannot locate docker/Dockerfile; omit --build to pull prebuilt GHCR images."
+      return false
+    for ver in targetVersions:
+      let ok = docker.buildPgxcrownImage(ver, dockerDir)
+      results.add((ver, ok))
+      if not ok:
+        allOk = false
+  else:
+    let customEnv = getEnv("PGXCROWN_IMAGE", "").strip()
+    let customOverride = repoOverride.strip()
+    let repo = if customOverride.len > 0: customOverride else: resolvePullImageRepo(customEnv)
+    let cleanRelease = releaseTag.strip()
+    for ver in targetVersions:
+      let pullTag = formatPullImageTag(repo, ver, cleanRelease)
+      let ok = docker.pullImageLive(pullTag)
+      if ok:
+        let rollingTag = repo & ":" & $ver
+        if cleanRelease.len > 0:
+          discard docker.execCmdRaw("tag " & quoteShell(pullTag) & " " & quoteShell(rollingTag))
+        if ver == LatestPgVersion:
+          discard docker.execCmdRaw("tag " & quoteShell(rollingTag) & " " & quoteShell(repo & ":latest"))
+        if customEnv.len == 0 and customOverride.len == 0 and repo == DefaultRegistryImageRepo and
+            docker.isImagePresent(DefaultLocalImageRepo & ":" & $ver):
+          echo "⚠️  Note: local image '", DefaultLocalImageRepo, ":", ver,
+               "' exists and takes precedence over GHCR in 'pgxtool test'. " &
+               "Remove it ('docker rmi ", DefaultLocalImageRepo, ":", ver,
+               "'), set PGXCROWN_IMAGE=", DefaultRegistryImageRepo,
+               ", or run 'pgxtool pull --build' inside the repo."
+      results.add((ver, ok))
+      if not ok:
+        allOk = false
+
+  if targetVersions.len > 1:
+    let actionLabel = if buildLocal: "BUILT" else: "PULLED"
+    echo "\n================== IMAGE REFRESH SUMMARY =================="
+    for (ver, ok) in results:
+      let status = if ok: "✅ " & actionLabel else: "❌ FAILED"
+      echo "  • PostgreSQL ", ver, ": ", status
+    echo "==========================================================="
+  return allOk
 
 proc resolveImageRepo*(docker: DockerDriver, pgVersion: int): string =
   let custom = getEnv("PGXCROWN_IMAGE", "").strip()

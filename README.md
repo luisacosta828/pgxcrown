@@ -177,6 +177,7 @@ src/pgxcrown/
 | `pgxtool create-hook <name>` | Scaffold a PostgreSQL kernel hook (`emit_log`, `executor`, `process_utility`, ...). |
 | `pgxtool build-extension <name> [--clean\|-f\|-v\|-d]` | Compile `.so`, generate DDL/manifests, and run security audit. |
 | `pgxtool test [dir] [--pg <v>\|--all\|--local\|--preload\|--bless]` | Run SQL regression tests in Docker (PG 14–18) or locally. |
+| `pgxtool pull [--pg <v>\|--all\|--release <ver>\|--build]` | Pull prebuilt GHCR PG 14–18 images (or rebuild locally with `--build`). |
 | `pgxtool verify <name> [--installed] [--require-signature]` | Run 3-layer Security v2 ELF audit and SHA-256 / HMAC verification. |
 | `pgxtool sync-lsp [dir] [--pg <v>]` | Refresh `nim.cfg` with PostgreSQL server include paths for LSP/`nim check`. |
 | `pgxtool install <name>` | Install `.so`, `.control`, and `.sql` into PostgreSQL directories. |
@@ -189,8 +190,11 @@ src/pgxcrown/
 Prebuilt images on GHCR bundle `postgres:<ver>`, `postgresql-server-dev-<ver>`, `gcc`, **Nim 2.4.0**, and **`pgxtool`** for PostgreSQL **14, 15, 16, 17, and 18**:
 
 ```bash
+# Refresh prebuilt GHCR images (single version or full PG 14–18 matrix)
+pgxtool pull --pg 18
+pgxtool pull --all
+
 # Pull or build directly in a container without host PG/Nim setup
-docker pull ghcr.io/luisacosta828/pgxcrown:18
 docker run --rm -v "$PWD":/workspace -w /workspace \
   ghcr.io/luisacosta828/pgxcrown:18 pgxtool build-extension analytics
 

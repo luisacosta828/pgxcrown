@@ -15,10 +15,14 @@ Published images live on GitHub Container Registry (`linux/amd64`, matching upst
 | **PostgreSQL 14** | `ghcr.io/luisacosta828/pgxcrown:14` | `ghcr.io/luisacosta828/pgxcrown:14-0.34.0` |
 
 ```bash
-# Pull the PostgreSQL 17 image directly
-docker pull ghcr.io/luisacosta828/pgxcrown:17
+# Refresh via pgxtool (recommended)
+pgxtool pull --pg 18
+pgxtool pull --all
+pgxtool pull --pg 16 --release 0.34.0
+pgxtool pull --all --build   # rebuild local pgxcrown:<ver> from docker/Dockerfile
 
-# Or pin explicitly to pgxcrown 0.34.0 on PostgreSQL 16
+# Or pull directly with Docker
+docker pull ghcr.io/luisacosta828/pgxcrown:17
 docker pull ghcr.io/luisacosta828/pgxcrown:16-0.34.0
 ```
 

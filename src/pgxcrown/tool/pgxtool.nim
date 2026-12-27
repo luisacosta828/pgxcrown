@@ -1,6 +1,7 @@
 import std/[os, strutils, json, osproc, hashes, times, algorithm, tables]
 import pathfinders
 import test_suite
+import test_engine/oci_driver
 import ext_meta
 import security_audit
 import lsp_config
@@ -304,6 +305,14 @@ Commands:
      * pgxtool test <name> --preload
      * pgxtool test --help
 
+  pull: Pull (or locally rebuild) PostgreSQL 14-18 sandbox container images
+     * pgxtool pull
+     * pgxtool pull --pg 18
+     * pgxtool pull --all
+     * pgxtool pull --pg 18 --release 0.34.0
+     * pgxtool pull --all --build
+     * pgxtool pull --help
+
   version: Show installed pgxcrown / pgxtool version
      * pgxtool --version
 """
@@ -359,6 +368,34 @@ Examples:
   * pgxtool test --pg 14          (from inside project directory)
   * pgxtool test my_ext --all
   * pgxtool test my_ext --keep -v
+"""
+
+proc pull_cli_helper() =
+  echo """
+Usage: pgxtool pull [version|all] [options]
+
+Pull prebuilt pgxcrown container images from GHCR (ghcr.io/luisacosta828/pgxcrown),
+or rebuild local pgxcrown:<version> images from docker/Dockerfile with --build.
+
+Arguments:
+  [version|all]           Optional shorthand: 14, 15, 16, 17, 18, '14,18', 'latest', or 'all'
+                          Defaults to host PostgreSQL version (if detected) or 18
+
+Options:
+  --pg <version>          Target PostgreSQL version (14, 15, 16, 17, 18, 'latest', or comma list '14,18')
+  --all, --all-versions   Refresh all supported PostgreSQL versions (14 to 18)
+  --release, --tag <ver>  Pull a pinned pgxcrown release tag (e.g. 0.34.0 or v0.34.0)
+  --image <repo>          Override container image repository (defaults to PGXCROWN_IMAGE or GHCR)
+  --build                 Rebuild local pgxcrown:<version> images from repo docker/Dockerfile
+  --help, -h              Display this help message
+
+Examples:
+  * pgxtool pull
+  * pgxtool pull --pg 18
+  * pgxtool pull 14,18
+  * pgxtool pull --all
+  * pgxtool pull --pg 18 --release 0.34.0
+  * pgxtool pull --all --build
 """
 
 proc sync_lsp_cli_helper() =
@@ -1221,7 +1258,7 @@ proc check_command(pc: int) =
     arg = paramStr(1)
     req: string
 
-  if arg in ["available-hooks", "path-finders", "init", "list-templates", "--help", "-h", "help", "--version", "version"]:
+  if arg in ["available-hooks", "path-finders", "init", "list-templates", "pull", "--help", "-h", "help", "--version", "version"]:
     req = ""
 
   case arg
@@ -1521,6 +1558,80 @@ Clean build artifacts (.so, .sql, .control, install.sh) and the build cache (.pg
     )
     if exitCode != 0:
       quit(exitCode)
+
+  of "pull":
+    var pgVersionStr = ""
+    var allVersions = false
+    var releaseTag = ""
+    var repoOverride = ""
+    var buildLocal = false
+
+    var idx = 2
+    while idx <= pc:
+      let flag = paramStr(idx)
+      if flag in ["--help", "-h", "help"]:
+        pull_cli_helper()
+        return
+      elif flag == "--pg":
+        if idx + 1 > pc:
+          quit("❌ Missing PostgreSQL version after '--pg'. Example: pgxtool pull --pg 18")
+        pgVersionStr = paramStr(idx + 1)
+        idx += 2
+      elif flag.startsWith("--pg="):
+        pgVersionStr = flag[5..^1]
+        idx += 1
+      elif flag == "--all" or flag == "--all-versions":
+        allVersions = true
+        idx += 1
+      elif flag == "--release" or flag == "--tag":
+        if idx + 1 > pc:
+          quit("❌ Missing release version after '" & flag & "'. Example: pgxtool pull --pg 18 --release 0.34.0")
+        releaseTag = paramStr(idx + 1)
+        idx += 2
+      elif flag.startsWith("--release="):
+        releaseTag = flag[10..^1]
+        idx += 1
+      elif flag.startsWith("--tag="):
+        releaseTag = flag[6..^1]
+        idx += 1
+      elif flag == "--image":
+        if idx + 1 > pc:
+          quit("❌ Missing repository name after '--image'.")
+        repoOverride = paramStr(idx + 1)
+        idx += 2
+      elif flag.startsWith("--image="):
+        repoOverride = flag[8..^1]
+        idx += 1
+      elif flag == "--build":
+        buildLocal = true
+        idx += 1
+      elif flag.startsWith("-"):
+        echo "⚠️  Unknown option: ", flag
+        idx += 1
+      elif flag.toLowerAscii() == "all":
+        allVersions = true
+        idx += 1
+      elif pgVersionStr.len == 0:
+        pgVersionStr = flag
+        idx += 1
+      else:
+        echo "⚠️  Unexpected argument: ", flag
+        idx += 1
+
+    var targetVersions: seq[int] = @[]
+    try:
+      targetVersions = parsePgVersionList(pgVersionStr, allVersions, detectHostPgVersion())
+    except ValueError:
+      quit("❌ " & getCurrentExceptionMsg())
+
+    let docker = detectDockerEngine()
+    if not docker.pullPgxcrownImages(
+      targetVersions = targetVersions,
+      releaseTag = releaseTag,
+      buildLocal = buildLocal,
+      repoOverride = repoOverride
+    ):
+      quit(1)
 
   else: cli_helper()
 
