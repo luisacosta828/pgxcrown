@@ -459,16 +459,16 @@ proc datumToNim*[T](d: Datum, typid: Oid, isnull: bool): T {.tags: [].} =
     if isnull:
       return none(ElemT)
     return some(datumToNim[ElemT](d, typid, false))
-  elif compiles(pgxFromDatum(d, default(T).typeof)):
-    if isnull:
-      return default(T)
-    {.cast(tags: []).}:
-      return pgxFromDatum(d, default(T).typeof)
   elif compiles(pgxFromDatum(default(T).typeof, d)):
     if isnull:
       return default(T)
     {.cast(tags: []).}:
       return pgxFromDatum(default(T).typeof, d)
+  elif compiles(pgxFromDatum(d, default(T).typeof)):
+    if isnull:
+      return default(T)
+    {.cast(tags: []).}:
+      return pgxFromDatum(d, default(T).typeof)
   elif T is distinct:
     return T(datumToNim[distinctBase(T)](d, typid, isnull))
   else:

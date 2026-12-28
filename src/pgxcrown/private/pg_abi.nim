@@ -149,3 +149,37 @@ proc buildPgArray*(
   var dims = len
   var lbs = 1'i32
   return construct_md_array(elems, nulls, 1'i32, addr dims, addr lbs, elmtype, elmlen, elmbyval, elmalign)
+
+type
+  PgxFuncHandleObj {.importc: "struct PgxFuncHandle", header: "pgx_func.h", incompleteStruct.} = object
+  PgxFuncHandle* = ptr PgxFuncHandleObj
+
+{.push header: "pgx_func.h".}
+proc pgx_func_open_safe*(
+  fnOid: Oid,
+  expectedNargs: cint,
+  expectedArgTypes: ptr Oid,
+  expectedRetType: Oid,
+  maxVolatility: cchar,
+  outErrcode: ptr cint,
+  errbuf: cstring,
+  errbufLen: csize_t
+): PgxFuncHandle {.importc.}
+
+proc pgx_func_call_safe*(
+  h: PgxFuncHandle,
+  nargs: cint,
+  args: ptr Datum,
+  outIsNull: ptr bool,
+  outErrcode: ptr cint,
+  errbuf: cstring,
+  errbufLen: csize_t
+): Datum {.importc.}
+
+proc pgx_func_close*(h: PgxFuncHandle) {.importc.}
+proc pgx_func_oid*(h: PgxFuncHandle): Oid {.importc.}
+proc pgx_func_name*(h: PgxFuncHandle): cstring {.importc.}
+proc pgx_func_volatility*(h: PgxFuncHandle): cchar {.importc.}
+proc pgx_func_is_strict*(h: PgxFuncHandle): bool {.importc.}
+proc pgx_func_is_valid*(h: PgxFuncHandle): bool {.importc.}
+{.pop.}

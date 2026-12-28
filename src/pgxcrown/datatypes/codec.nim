@@ -122,7 +122,12 @@ proc pgSqlType*[T](): string {.inline, noSideEffect, tags: [].} =
 
 proc pgArrayOid*[T](_: typedesc[T]): Oid {.noSideEffect, tags: [].} =
   ## Returns the PostgreSQL array type `Oid` for arrays whose element type is `T`.
-  when T is bool: BOOLARRAYOID
+  mixin pgxArrayOid
+  when compiles(pgxArrayOid(T)):
+    {.cast(noSideEffect).}:
+      {.cast(tags: []).}:
+        pgxArrayOid(T)
+  elif T is bool: BOOLARRAYOID
   elif T is int16 or T is cshort or T is uint16: INT2ARRAYOID
   elif T is int32 or T is cint: INT4ARRAYOID
   elif T is int64 or T is clonglong or T is int or T is uint64 or T is uint: INT8ARRAYOID
@@ -154,8 +159,12 @@ proc pgArrayOid*[T](): Oid {.inline, noSideEffect, tags: [].} =
 
 proc pgOid*[T](_: typedesc[T]): Oid {.noSideEffect, tags: [].} =
   ## Returns the canonical PostgreSQL scalar (or array/composite) `Oid` for `T`.
-  mixin pgxSqlType
-  when T is bool: BOOLOID
+  mixin pgxSqlType, pgxOid
+  when compiles(pgxOid(T)):
+    {.cast(noSideEffect).}:
+      {.cast(tags: []).}:
+        pgxOid(T)
+  elif T is bool: BOOLOID
   elif T is int8 or T is uint8 or T is char or T is cchar: CHAROID
   elif T is int16 or T is cshort or T is uint16: INT2OID
   elif T is int32 or T is cint: INT4OID
@@ -210,7 +219,12 @@ proc pgOid*[T](): Oid {.inline, noSideEffect, tags: [].} =
 proc pgElemMeta*[T](_: typedesc[T]): PgElemMeta {.noSideEffect, tags: [].} =
   ## Returns the canonical PostgreSQL array element layout descriptor
   ## `(oid, len, byVal, align)` for `construct_array` / `deconstruct_array`.
-  when T is bool: initPgElemMeta(BOOLOID, 1'i32, true, 'c'.cchar)
+  mixin pgxElemMeta
+  when compiles(pgxElemMeta(T)):
+    {.cast(noSideEffect).}:
+      {.cast(tags: []).}:
+        pgxElemMeta(T)
+  elif T is bool: initPgElemMeta(BOOLOID, 1'i32, true, 'c'.cchar)
   elif T is int8 or T is uint8 or T is char or T is cchar: initPgElemMeta(CHAROID, 1'i32, true, 'c'.cchar)
   elif T is int16 or T is cshort or T is uint16: initPgElemMeta(INT2OID, 2'i32, true, 's'.cchar)
   elif T is int32 or T is cint: initPgElemMeta(INT4OID, 4'i32, true, 'i'.cchar)

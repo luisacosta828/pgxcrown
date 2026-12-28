@@ -29,6 +29,7 @@ import pgxcrown/runtime/integrity
 import pgxcrown/runtime/integrity_runtime
 import pgxcrown/runtime/guc
 import pgxcrown/runtime/aggregates
+import pgxcrown/runtime/pgfunc
 import pgxcrown/hooks/registry
 import pgxcrown/plugin_api
 
@@ -145,6 +146,9 @@ export integrity
 export integrity_runtime
 export guc
 export aggregates
+export PgVolatility, PgRegClass, PgFunc0, PgFunc1, PgFunc2, PgFunc3,
+  call, callOpt, oid, name, volatility, isStrict, isValid, `$`, `==`,
+  pgxSqlType, pgxOid, pgxArrayOid, pgxElemMeta, pgxFromDatum, pgxToDatum
 export registry
 export plugin_api
 
