@@ -26,6 +26,7 @@ import ./checks
 import ../pg_abi
 import ../../datatypes/[datum, basic, codec, arrays, heaptuples, strings, bytea, uuid, temporal, numeric, jsonb, vector]
 import ../../runtime/spi
+import ../../runtime/pgfunc
 
 proc bindBasicSym*(name: string): NimNode {.compileTime.} =
   ## Resolves internal `basic` / `pg_abi` / datatype symbols hygienically via `bindSym`
@@ -192,17 +193,13 @@ proc isPgFuncOrRegClassSeq*(dt: string): bool {.compileTime.} =
 
 proc callerVolNode*(flags: RoutinePragmaFlags): NimNode {.compileTime.} =
   ## Maps caller routine volatility pragmas to the matching `PgVolatility` enum symbol.
-  ## TODO(integrator): after importing `../../runtime/pgfunc`, replace `ident(...)`
-  ## with `bindSym(...)` for strict macro hygiene.
-  if flags.isImmutable: ident("pvImmutable")
-  elif flags.isStable: ident("pvStable")
-  else: ident("pvVolatile")
+  if flags.isImmutable: bindSym("pvImmutable")
+  elif flags.isStable: bindSym("pvStable")
+  else: bindSym("pvVolatile")
 
 proc buildOpenPgFuncExpr*(typeNode: NimNode, oidExpr: NimNode, flags: RoutinePragmaFlags): NimNode {.compileTime.} =
   ## Builds `pgxOpenFunc(TypeNode, oidExpr, callerVol)` for unpacking `PgFunc0..3` parameters.
-  ## TODO(integrator): after importing `../../runtime/pgfunc`, replace `ident("pgxOpenFunc")`
-  ## with `bindSym("pgxOpenFunc")` for strict macro hygiene.
-  newCall(ident("pgxOpenFunc"), typeNode.copyNimTree(), oidExpr, callerVolNode(flags))
+  newCall(bindSym("pgxOpenFunc"), typeNode.copyNimTree(), oidExpr, callerVolNode(flags))
 
 proc pgxParamGetter(dt: string): string {.compileTime.} =
   if isPgRegClassType(dt) or isPgFuncType(dt):

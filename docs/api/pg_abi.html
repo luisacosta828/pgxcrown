@@ -76,6 +76,7 @@
   arg*: pointer
   next*: ptr MemoryContextCallback">MemoryContextCallback</a></li>
 <li><a class="reference" href="#MemoryContextCallbackFunction" title="MemoryContextCallbackFunction = proc (arg: pointer) {.cdecl, gcsafe.}">MemoryContextCallbackFunction</a></li>
+<li><a class="reference" href="#PgxFuncHandle" title="PgxFuncHandle = ptr PgxFuncHandleObj">PgxFuncHandle</a></li>
 
     </ul>
   </details>
@@ -184,6 +185,46 @@
   <li><a class="reference" href="#pgx_float8_to_numeric_safe%2Cfloat64%2Cptr.bool%2Ccstring%2Ccsize_t" title="pgx_float8_to_numeric_safe(v: float64; hadErr: ptr bool; errbuf: cstring;
                            errlen: csize_t): pointer">pgx_float8_to_numeric_safe(v: float64; hadErr: ptr bool; errbuf: cstring;
                            errlen: csize_t): pointer</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">pgx_func_call_safe
+  <li><a class="reference" href="#pgx_func_call_safe%2CPgxFuncHandle%2Ccint%2Cptr.Datum%2Cptr.bool%2Cptr.cint%2Ccstring%2Ccsize_t" title="pgx_func_call_safe(h: PgxFuncHandle; nargs: cint; args: ptr Datum;
+                   outIsNull: ptr bool; outErrcode: ptr cint; errbuf: cstring;
+                   errbufLen: csize_t): Datum">pgx_func_call_safe(h: PgxFuncHandle; nargs: cint; args: ptr Datum;
+                   outIsNull: ptr bool; outErrcode: ptr cint; errbuf: cstring;
+                   errbufLen: csize_t): Datum</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">pgx_func_close
+  <li><a class="reference" href="#pgx_func_close%2CPgxFuncHandle" title="pgx_func_close(h: PgxFuncHandle)">pgx_func_close(h: PgxFuncHandle)</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">pgx_func_is_strict
+  <li><a class="reference" href="#pgx_func_is_strict%2CPgxFuncHandle" title="pgx_func_is_strict(h: PgxFuncHandle): bool">pgx_func_is_strict(h: PgxFuncHandle): bool</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">pgx_func_is_valid
+  <li><a class="reference" href="#pgx_func_is_valid%2CPgxFuncHandle" title="pgx_func_is_valid(h: PgxFuncHandle): bool">pgx_func_is_valid(h: PgxFuncHandle): bool</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">pgx_func_name
+  <li><a class="reference" href="#pgx_func_name%2CPgxFuncHandle" title="pgx_func_name(h: PgxFuncHandle): cstring">pgx_func_name(h: PgxFuncHandle): cstring</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">pgx_func_oid
+  <li><a class="reference" href="#pgx_func_oid%2CPgxFuncHandle" title="pgx_func_oid(h: PgxFuncHandle): Oid">pgx_func_oid(h: PgxFuncHandle): Oid</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">pgx_func_open_safe
+  <li><a class="reference" href="#pgx_func_open_safe%2COid%2Ccint%2Cptr.Oid%2COid%2Ccchar%2Cptr.cint%2Ccstring%2Ccsize_t" title="pgx_func_open_safe(fnOid: Oid; expectedNargs: cint; expectedArgTypes: ptr Oid;
+                   expectedRetType: Oid; maxVolatility: cchar;
+                   outErrcode: ptr cint; errbuf: cstring; errbufLen: csize_t): PgxFuncHandle">pgx_func_open_safe(fnOid: Oid; expectedNargs: cint; expectedArgTypes: ptr Oid;
+                   expectedRetType: Oid; maxVolatility: cchar;
+                   outErrcode: ptr cint; errbuf: cstring; errbufLen: csize_t): PgxFuncHandle</a></li>
+
+</ul>
+<ul class="simple nested-toc-section">pgx_func_volatility
+  <li><a class="reference" href="#pgx_func_volatility%2CPgxFuncHandle" title="pgx_func_volatility(h: PgxFuncHandle): cchar">pgx_func_volatility(h: PgxFuncHandle): cchar</a></li>
 
 </ul>
 <ul class="simple nested-toc-section">pgx_get_array_type_oid
@@ -352,6 +393,16 @@
     
     <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/pg_abi.nim#L49" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
 <a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/pg_abi.nim#L49" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+<div id="PgxFuncHandle">
+  <dt><pre><a href="#PgxFuncHandle"><span class="Identifier">PgxFuncHandle</span></a> <span class="Other">=</span> <span class="Keyword">ptr</span> <span class="Identifier">PgxFuncHandleObj</span></pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/pg_abi.nim#L155" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/pg_abi.nim#L155" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -668,6 +719,123 @@
 </div>
 
 </div>
+<div id="pgx_func_call_safe-procs-all">
+  <div id="pgx_func_call_safe,PgxFuncHandle,cint,ptr.Datum,ptr.bool,ptr.cint,cstring,csize_t">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pgx_func_call_safe%2CPgxFuncHandle%2Ccint%2Cptr.Datum%2Cptr.bool%2Cptr.cint%2Ccstring%2Ccsize_t"><span class="Identifier">pgx_func_call_safe</span></a><span class="Other">(</span><span class="Identifier">h</span><span class="Other">:</span> <a href="#PgxFuncHandle"><span class="Identifier">PgxFuncHandle</span></a><span class="Other">;</span> <span class="Identifier">nargs</span><span class="Other">:</span> <span class="Identifier">cint</span><span class="Other">;</span> <span class="Identifier">args</span><span class="Other">:</span> <span class="Keyword">ptr</span> <a href="datum.html#Datum"><span class="Identifier">Datum</span></a><span class="Other">;</span>
+                        <span class="Identifier">outIsNull</span><span class="Other">:</span> <span class="Keyword">ptr</span> <span class="Identifier">bool</span><span class="Other">;</span> <span class="Identifier">outErrcode</span><span class="Other">:</span> <span class="Keyword">ptr</span> <span class="Identifier">cint</span><span class="Other">;</span>
+                        <span class="Identifier">errbuf</span><span class="Other">:</span> <span class="Identifier">cstring</span><span class="Other">;</span> <span class="Identifier">errbufLen</span><span class="Other">:</span> <span class="Identifier">csize_t</span><span class="Other">)</span><span class="Other">:</span> <a href="datum.html#Datum"><span class="Identifier">Datum</span></a> {.<span class="Identifier">importc</span><span class="Other">,</span>
+    <span class="Identifier">header</span><span class="Other">:</span> <span class="StringLit">&quot;pgx_func.h&quot;</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/pg_abi.nim#L169" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/pg_abi.nim#L169" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="pgx_func_close-procs-all">
+  <div id="pgx_func_close,PgxFuncHandle">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pgx_func_close%2CPgxFuncHandle"><span class="Identifier">pgx_func_close</span></a><span class="Other">(</span><span class="Identifier">h</span><span class="Other">:</span> <a href="#PgxFuncHandle"><span class="Identifier">PgxFuncHandle</span></a><span class="Other">)</span> {.<span class="Identifier">importc</span><span class="Other">,</span> <span class="Identifier">header</span><span class="Other">:</span> <span class="StringLit">&quot;pgx_func.h&quot;</span><span class="Other">,</span>
+                                        <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/pg_abi.nim#L179" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/pg_abi.nim#L179" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="pgx_func_is_strict-procs-all">
+  <div id="pgx_func_is_strict,PgxFuncHandle">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pgx_func_is_strict%2CPgxFuncHandle"><span class="Identifier">pgx_func_is_strict</span></a><span class="Other">(</span><span class="Identifier">h</span><span class="Other">:</span> <a href="#PgxFuncHandle"><span class="Identifier">PgxFuncHandle</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">bool</span> {.<span class="Identifier">importc</span><span class="Other">,</span> <span class="Identifier">header</span><span class="Other">:</span> <span class="StringLit">&quot;pgx_func.h&quot;</span><span class="Other">,</span>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/pg_abi.nim#L183" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/pg_abi.nim#L183" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="pgx_func_is_valid-procs-all">
+  <div id="pgx_func_is_valid,PgxFuncHandle">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pgx_func_is_valid%2CPgxFuncHandle"><span class="Identifier">pgx_func_is_valid</span></a><span class="Other">(</span><span class="Identifier">h</span><span class="Other">:</span> <a href="#PgxFuncHandle"><span class="Identifier">PgxFuncHandle</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">bool</span> {.<span class="Identifier">importc</span><span class="Other">,</span> <span class="Identifier">header</span><span class="Other">:</span> <span class="StringLit">&quot;pgx_func.h&quot;</span><span class="Other">,</span>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/pg_abi.nim#L184" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/pg_abi.nim#L184" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="pgx_func_name-procs-all">
+  <div id="pgx_func_name,PgxFuncHandle">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pgx_func_name%2CPgxFuncHandle"><span class="Identifier">pgx_func_name</span></a><span class="Other">(</span><span class="Identifier">h</span><span class="Other">:</span> <a href="#PgxFuncHandle"><span class="Identifier">PgxFuncHandle</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">cstring</span> {.<span class="Identifier">importc</span><span class="Other">,</span> <span class="Identifier">header</span><span class="Other">:</span> <span class="StringLit">&quot;pgx_func.h&quot;</span><span class="Other">,</span>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/pg_abi.nim#L181" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/pg_abi.nim#L181" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="pgx_func_oid-procs-all">
+  <div id="pgx_func_oid,PgxFuncHandle">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pgx_func_oid%2CPgxFuncHandle"><span class="Identifier">pgx_func_oid</span></a><span class="Other">(</span><span class="Identifier">h</span><span class="Other">:</span> <a href="#PgxFuncHandle"><span class="Identifier">PgxFuncHandle</span></a><span class="Other">)</span><span class="Other">:</span> <a href="datum.html#Oid"><span class="Identifier">Oid</span></a> {.<span class="Identifier">importc</span><span class="Other">,</span> <span class="Identifier">header</span><span class="Other">:</span> <span class="StringLit">&quot;pgx_func.h&quot;</span><span class="Other">,</span>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/pg_abi.nim#L180" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/pg_abi.nim#L180" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="pgx_func_open_safe-procs-all">
+  <div id="pgx_func_open_safe,Oid,cint,ptr.Oid,Oid,cchar,ptr.cint,cstring,csize_t">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pgx_func_open_safe%2COid%2Ccint%2Cptr.Oid%2COid%2Ccchar%2Cptr.cint%2Ccstring%2Ccsize_t"><span class="Identifier">pgx_func_open_safe</span></a><span class="Other">(</span><span class="Identifier">fnOid</span><span class="Other">:</span> <a href="datum.html#Oid"><span class="Identifier">Oid</span></a><span class="Other">;</span> <span class="Identifier">expectedNargs</span><span class="Other">:</span> <span class="Identifier">cint</span><span class="Other">;</span>
+                        <span class="Identifier">expectedArgTypes</span><span class="Other">:</span> <span class="Keyword">ptr</span> <a href="datum.html#Oid"><span class="Identifier">Oid</span></a><span class="Other">;</span> <span class="Identifier">expectedRetType</span><span class="Other">:</span> <a href="datum.html#Oid"><span class="Identifier">Oid</span></a><span class="Other">;</span>
+                        <span class="Identifier">maxVolatility</span><span class="Other">:</span> <span class="Identifier">cchar</span><span class="Other">;</span> <span class="Identifier">outErrcode</span><span class="Other">:</span> <span class="Keyword">ptr</span> <span class="Identifier">cint</span><span class="Other">;</span>
+                        <span class="Identifier">errbuf</span><span class="Other">:</span> <span class="Identifier">cstring</span><span class="Other">;</span> <span class="Identifier">errbufLen</span><span class="Other">:</span> <span class="Identifier">csize_t</span><span class="Other">)</span><span class="Other">:</span> <a href="#PgxFuncHandle"><span class="Identifier">PgxFuncHandle</span></a> {.
+    <span class="Identifier">importc</span><span class="Other">,</span> <span class="Identifier">header</span><span class="Other">:</span> <span class="StringLit">&quot;pgx_func.h&quot;</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/pg_abi.nim#L158" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/pg_abi.nim#L158" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
+<div id="pgx_func_volatility-procs-all">
+  <div id="pgx_func_volatility,PgxFuncHandle">
+  <dt><pre><span class="Keyword">proc</span> <a href="#pgx_func_volatility%2CPgxFuncHandle"><span class="Identifier">pgx_func_volatility</span></a><span class="Other">(</span><span class="Identifier">h</span><span class="Other">:</span> <a href="#PgxFuncHandle"><span class="Identifier">PgxFuncHandle</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">cchar</span> {.<span class="Identifier">importc</span><span class="Other">,</span>
+    <span class="Identifier">header</span><span class="Other">:</span> <span class="StringLit">&quot;pgx_func.h&quot;</span><span class="Other">,</span> <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/private/pg_abi.nim#L182" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/private/pg_abi.nim#L182" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+
+</div>
 <div id="pgx_get_array_type_oid-procs-all">
   <div id="pgx_get_array_type_oid,Oid">
   <dt><pre><span class="Keyword">proc</span> <a href="#pgx_get_array_type_oid%2COid"><span class="Identifier">pgx_get_array_type_oid</span></a><span class="Other">(</span><span class="Identifier">elemOid</span><span class="Other">:</span> <a href="datum.html#Oid"><span class="Identifier">Oid</span></a><span class="Other">)</span><span class="Other">:</span> <a href="datum.html#Oid"><span class="Identifier">Oid</span></a> {.<span class="Identifier">importc</span><span class="Other">,</span> <span class="Identifier">header</span><span class="Other">:</span> <span class="StringLit">&quot;pgx_types.h&quot;</span><span class="Other">,</span>
@@ -972,7 +1140,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 22:44:06 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-28 01:21:17 UTC</small>
       </div>
     </div>
   </div>

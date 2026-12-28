@@ -114,6 +114,11 @@
 <li><a class="reference" href="#OIDOID" title="OIDOID: Oid = 26'u">OIDOID</a></li>
 <li><a class="reference" href="#RECORDARRAYOID" title="RECORDARRAYOID: Oid = 2287'u">RECORDARRAYOID</a></li>
 <li><a class="reference" href="#RECORDOID" title="RECORDOID: Oid = 2249'u">RECORDOID</a></li>
+<li><a class="reference" href="#REGCLASSARRAYOID" title="REGCLASSARRAYOID: Oid = 2210'u">REGCLASSARRAYOID</a></li>
+<li><a class="reference" href="#REGCLASSOID" title="REGCLASSOID: Oid = 2205'u">REGCLASSOID</a></li>
+<li><a class="reference" href="#REGPROCEDUREARRAYOID" title="REGPROCEDUREARRAYOID: Oid = 2208'u">REGPROCEDUREARRAYOID</a></li>
+<li><a class="reference" href="#REGPROCEDUREOID" title="REGPROCEDUREOID: Oid = 2202'u">REGPROCEDUREOID</a></li>
+<li><a class="reference" href="#REGPROCOID" title="REGPROCOID: Oid = 24'u">REGPROCOID</a></li>
 <li><a class="reference" href="#TEXTARRAYOID" title="TEXTARRAYOID: Oid = 1009'u">TEXTARRAYOID</a></li>
 <li><a class="reference" href="#TEXTOID" title="TEXTOID: Oid = 25'u">TEXTOID</a></li>
 <li><a class="reference" href="#TIMESTAMPARRAYOID" title="TIMESTAMPARRAYOID: Oid = 1115'u">TIMESTAMPARRAYOID</a></li>
@@ -207,8 +212,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     Binary storage layout metadata describing a PostgreSQL array element type (mirrors the <tt class="docutils literal"><span class="pre"><span class="Identifier">elmtype</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">elmlen</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">elmbyval</span></span></tt>, <tt class="docutils literal"><span class="pre"><span class="Identifier">elmalign</span></span></tt> parameters of <tt class="docutils literal"><span class="pre"><span class="Identifier">construct_array</span></span></tt> and <tt class="docutils literal"><span class="pre"><span class="Identifier">deconstruct_array</span></span></tt>).
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L99" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L99" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L104" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L104" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -223,8 +228,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L74" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L74" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L77" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L77" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -243,8 +248,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L79" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L79" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L82" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L82" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -253,8 +258,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L55" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L55" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L56" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L56" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -263,8 +268,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L75" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L75" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L78" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L78" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -293,8 +298,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L63" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L63" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L66" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L66" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -303,8 +308,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L86" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L86" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L89" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L89" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -313,8 +318,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L57" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L57" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L58" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L58" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -323,8 +328,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L82" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L82" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L85" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L85" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -333,8 +338,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L52" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L52" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L53" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L53" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -343,8 +348,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L83" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L83" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L86" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L86" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -353,8 +358,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L53" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L53" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L54" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L54" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -363,8 +368,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L76" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L76" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L79" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L79" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -383,8 +388,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L77" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L77" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L80" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L80" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -403,8 +408,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L81" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L81" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L84" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L84" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -423,8 +428,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L64" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L64" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L67" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L67" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -433,8 +438,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L88" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L88" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L91" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L91" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -443,8 +448,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L60" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L60" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L61" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L61" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -453,8 +458,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L73" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L73" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L76" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L76" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -463,8 +468,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L92" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L92" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L97" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L97" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -473,8 +478,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L66" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L66" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L69" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L69" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -483,8 +488,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L51" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L51" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L52" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L52" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -513,8 +518,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L89" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L89" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L92" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L92" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -523,8 +528,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L61" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L61" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L62" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L62" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -533,8 +538,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L84" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L84" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L87" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L87" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -543,8 +548,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L50" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L50" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L51" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L51" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -553,8 +558,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L90" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L90" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L95" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L95" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -563,23 +568,53 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L62" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L62" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L65" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L65" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
-<div id="TEXTARRAYOID">
-  <dt><pre><a href="#TEXTARRAYOID"><span class="Identifier">TEXTARRAYOID</span></a><span class="Other">:</span> <a href="#Oid"><span class="Identifier">Oid</span></a> <span class="Other">=</span> <span class="DecNumber">1009'u</span></pre></dt>
+<div id="REGCLASSARRAYOID">
+  <dt><pre><a href="#REGCLASSARRAYOID"><span class="Identifier">REGCLASSARRAYOID</span></a><span class="Other">:</span> <a href="#Oid"><span class="Identifier">Oid</span></a> <span class="Other">=</span> <span class="DecNumber">2210'u</span></pre></dt>
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L78" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L78" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L94" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L94" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
-<div id="TEXTOID">
-  <dt><pre><a href="#TEXTOID"><span class="Identifier">TEXTOID</span></a><span class="Other">:</span> <a href="#Oid"><span class="Identifier">Oid</span></a> <span class="Other">=</span> <span class="DecNumber">25'u</span></pre></dt>
+<div id="REGCLASSOID">
+  <dt><pre><a href="#REGCLASSOID"><span class="Identifier">REGCLASSOID</span></a><span class="Other">:</span> <a href="#Oid"><span class="Identifier">Oid</span></a> <span class="Other">=</span> <span class="DecNumber">2205'u</span></pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L64" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L64" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+<div id="REGPROCEDUREARRAYOID">
+  <dt><pre><a href="#REGPROCEDUREARRAYOID"><span class="Identifier">REGPROCEDUREARRAYOID</span></a><span class="Other">:</span> <a href="#Oid"><span class="Identifier">Oid</span></a> <span class="Other">=</span> <span class="DecNumber">2208'u</span></pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L93" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L93" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+<div id="REGPROCEDUREOID">
+  <dt><pre><a href="#REGPROCEDUREOID"><span class="Identifier">REGPROCEDUREOID</span></a><span class="Other">:</span> <a href="#Oid"><span class="Identifier">Oid</span></a> <span class="Other">=</span> <span class="DecNumber">2202'u</span></pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L63" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L63" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+<div id="REGPROCOID">
+  <dt><pre><a href="#REGPROCOID"><span class="Identifier">REGPROCOID</span></a><span class="Other">:</span> <a href="#Oid"><span class="Identifier">Oid</span></a> <span class="Other">=</span> <span class="DecNumber">24'u</span></pre></dt>
   <dd>
     
     
@@ -588,13 +623,33 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
 
   </dd>
 </div>
+<div id="TEXTARRAYOID">
+  <dt><pre><a href="#TEXTARRAYOID"><span class="Identifier">TEXTARRAYOID</span></a><span class="Other">:</span> <a href="#Oid"><span class="Identifier">Oid</span></a> <span class="Other">=</span> <span class="DecNumber">1009'u</span></pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L81" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L81" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
+<div id="TEXTOID">
+  <dt><pre><a href="#TEXTOID"><span class="Identifier">TEXTOID</span></a><span class="Other">:</span> <a href="#Oid"><span class="Identifier">Oid</span></a> <span class="Other">=</span> <span class="DecNumber">25'u</span></pre></dt>
+  <dd>
+    
+    
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L50" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L50" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+
+  </dd>
+</div>
 <div id="TIMESTAMPARRAYOID">
   <dt><pre><a href="#TIMESTAMPARRAYOID"><span class="Identifier">TIMESTAMPARRAYOID</span></a><span class="Other">:</span> <a href="#Oid"><span class="Identifier">Oid</span></a> <span class="Other">=</span> <span class="DecNumber">1115'u</span></pre></dt>
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L85" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L85" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L88" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L88" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -603,8 +658,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L58" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L58" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L59" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L59" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -613,8 +668,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L87" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L87" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L90" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L90" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -623,8 +678,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L59" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L59" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L60" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L60" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -633,8 +688,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L54" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L54" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L55" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L55" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -643,8 +698,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L91" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L91" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L96" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L96" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -653,8 +708,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L65" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L65" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L68" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L68" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -663,8 +718,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L80" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L80" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L83" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L83" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -673,8 +728,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L56" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L56" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L57" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L57" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -718,8 +773,8 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
   <dd>
     
     Constructs a <tt class="docutils literal"><span class="pre"><span class="Identifier">PgElemMeta</span></span></tt> descriptor.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L108" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L108" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/datum.nim#L113" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/datum.nim#L113" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -749,7 +804,7 @@ Example:<pre class="listing"><span class="Keyword">import</span> <span class="Id
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 22:43:54 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-28 01:21:07 UTC</small>
       </div>
     </div>
   </div>

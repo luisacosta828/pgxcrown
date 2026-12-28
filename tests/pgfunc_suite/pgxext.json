@@ -1,0 +1,6 @@
+{
+  "version": "0.1.0",
+  "comment": "PgFunc0..3 and PgRegClass E2E verification suite",
+  "relocatable": true,
+  "trusted": true
+}

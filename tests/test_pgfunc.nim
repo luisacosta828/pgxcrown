@@ -267,8 +267,16 @@ void FreeErrorData(ErrorData *edata) {
   }
 }
 void ReThrowError(ErrorData *edata) { (void)edata; abort(); }
+void pg_re_throw(void) { abort(); }
 void ProcessInterrupts(void) {}
 void check_stack_depth(void) {}
+
+ResourceOwner CurrentResourceOwner = NULL;
+bool IsTransactionState(void) { return true; }
+bool IsInParallelMode(void) { return false; }
+void BeginInternalSubTransaction(const char *name) { (void)name; }
+void ReleaseCurrentSubTransaction(void) {}
+void RollbackAndReleaseCurrentSubTransaction(void) {}
 
 /* ---- Mock text / varlena / datumCopy ---- */
 text *cstring_to_text(const char *s) {
@@ -544,10 +552,17 @@ char *format_type_be(Oid type_oid) {
 
 Oid GetUserId(void) { return (Oid)10; }
 
+#if PG_VERSION_NUM >= 160000
+AclResult object_aclcheck(Oid classid, Oid objectid, Oid roleid, AclMode mode) {
+  (void)classid; (void)objectid; (void)roleid; (void)mode;
+  return mock_acl_allow ? ACLCHECK_OK : ACLCHECK_NO_PRIV;
+}
+#else
 AclResult pg_proc_aclcheck(Oid proc_oid, Oid roleid, AclMode mode) {
   (void)proc_oid; (void)roleid; (void)mode;
   return mock_acl_allow ? ACLCHECK_OK : ACLCHECK_NO_PRIV;
 }
+#endif
 
 void get_typlenbyvalalign(Oid typid, int16 *typlen, bool *typbyval, char *typalign) {
   if (typid == TEXTOID || typid == INT4ARRAYOID) {

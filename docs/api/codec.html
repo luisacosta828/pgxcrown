@@ -200,8 +200,8 @@
   <dd>
     
     Any type usable as an element of a PostgreSQL array via <tt class="docutils literal"><span class="pre"><span class="Identifier">fromPgArray</span></span></tt> / <tt class="docutils literal"><span class="pre"><span class="Identifier">toPgArray</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L458" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L458" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L472" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L472" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -214,8 +214,8 @@
   <dd>
     
     Complete bidirectional PostgreSQL codec contract.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L451" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L451" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L465" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L465" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -225,8 +225,8 @@
   <dd>
     
     Any type that can be deserialized from a PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt> via <tt class="docutils literal"><span class="pre"><span class="Identifier">fromDatum</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L447" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L447" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L461" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L461" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -236,8 +236,8 @@
   <dd>
     
     Any type that can be serialized to a PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt> via <tt class="docutils literal"><span class="pre"><span class="Identifier">toDatum</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L443" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L443" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L457" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L457" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -253,8 +253,8 @@
   <dd>
     
     Encodes <tt class="docutils literal"><span class="pre"><span class="Identifier">val</span></span></tt> inside PostgreSQL memory context <tt class="docutils literal"><span class="pre"><span class="Identifier">targetCtx</span></span></tt> (for example <tt class="docutils literal"><span class="pre"><span class="Identifier">multi_call_memory_ctx</span></span></tt>) and restores the previous context on exit. When <tt class="docutils literal"><span class="pre"><span class="Identifier">targetCtx</span></span></tt> is <tt class="docutils literal"><span class="pre"><span class="Keyword">nil</span></span></tt>, encodes directly in the current context.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L423" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L423" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L437" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L437" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -280,8 +280,8 @@
   <dd>
     
     Decodes a raw PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt> into a typed Nim value <tt class="docutils literal"><span class="pre"><span class="Identifier">T</span></span></tt>. Respects plugin-defined <tt class="docutils literal"><span class="pre"><span class="Identifier">pgxFromDatum</span></span></tt> overrides first.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L271" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L271" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L285" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L285" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -290,8 +290,8 @@
   <dd>
     
     Convenience overload <tt class="docutils literal"><span class="pre"><span class="Identifier">fromDatum</span><span class="Punctuation">[</span><span class="Identifier">T</span><span class="Punctuation">]</span><span class="Punctuation">(</span><span class="Identifier">d</span><span class="Punctuation">)</span></span></tt> delegating to <tt class="docutils literal"><span class="pre"><span class="Identifier">fromDatum</span><span class="Punctuation">(</span><span class="Identifier">T</span><span class="Punctuation">,</span> <span class="Identifier">d</span><span class="Punctuation">)</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L348" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L348" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L362" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L362" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -317,8 +317,8 @@
   <dd>
     
     Convenience zero-argument overload delegating to <tt class="docutils literal"><span class="pre"><span class="Identifier">pgArrayOid</span><span class="Punctuation">(</span><span class="Identifier">T</span><span class="Punctuation">)</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L151" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L151" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L156" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L156" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -340,8 +340,8 @@
   <dd>
     
     Convenience zero-argument overload delegating to <tt class="docutils literal"><span class="pre"><span class="Identifier">pgDatumNeedsFree</span><span class="Punctuation">(</span><span class="Identifier">T</span><span class="Punctuation">)</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L263" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L263" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L277" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L277" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -355,8 +355,8 @@
 <li><tt class="docutils literal"><span class="pre"><span class="Identifier">PgNumeric</span></span></tt> and <tt class="docutils literal"><span class="pre"><span class="Identifier">JsonbView</span></span></tt> return <tt class="docutils literal"><span class="pre"><span class="Identifier">false</span></span></tt> because they may return a borrowed backend <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt>.</li>
 </ul>
 
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L242" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L242" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L256" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L256" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -368,8 +368,8 @@
   <dd>
     
     Convenience zero-argument overload delegating to <tt class="docutils literal"><span class="pre"><span class="Identifier">pgElemMeta</span><span class="Punctuation">(</span><span class="Identifier">T</span><span class="Punctuation">)</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L238" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L238" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L252" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L252" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -378,8 +378,8 @@
   <dd>
     
     Returns the canonical PostgreSQL array element layout descriptor <tt class="docutils literal"><span class="pre"><span class="Punctuation">(</span><span class="Identifier">oid</span><span class="Punctuation">,</span> <span class="Identifier">len</span><span class="Punctuation">,</span> <span class="Identifier">byVal</span><span class="Punctuation">,</span> <span class="Identifier">align</span><span class="Punctuation">)</span></span></tt> for <tt class="docutils literal"><span class="pre"><span class="Identifier">construct_array</span></span></tt> / <tt class="docutils literal"><span class="pre"><span class="Identifier">deconstruct_array</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L210" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L210" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L219" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L219" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -391,8 +391,8 @@
   <dd>
     
     Convenience zero-argument overload delegating to <tt class="docutils literal"><span class="pre"><span class="Identifier">pgOid</span><span class="Punctuation">(</span><span class="Identifier">T</span><span class="Punctuation">)</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L206" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L206" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L215" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L215" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -401,8 +401,8 @@
   <dd>
     
     Returns the canonical PostgreSQL scalar (or array/composite) <tt class="docutils literal"><span class="pre"><span class="Identifier">Oid</span></span></tt> for <tt class="docutils literal"><span class="pre"><span class="Identifier">T</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L155" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L155" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L160" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L160" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -450,8 +450,8 @@
   <dd>
     
     Encodes a typed Nim value <tt class="docutils literal"><span class="pre"><span class="Identifier">val</span><span class="Punctuation">:</span> <span class="Identifier">T</span></span></tt> into a PostgreSQL <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt>. Respects plugin-defined <tt class="docutils literal"><span class="pre"><span class="Identifier">pgxToDatum</span></span></tt> overrides first.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L352" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L352" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L366" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L366" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -464,8 +464,8 @@
   <dd>
     
     Encodes <tt class="docutils literal"><span class="pre"><span class="Identifier">val</span></span></tt> to a <tt class="docutils literal"><span class="pre"><span class="Identifier">Datum</span></span></tt> and sets <tt class="docutils literal"><span class="pre"><span class="Identifier">needFree</span></span></tt> to <tt class="docutils literal"><span class="pre"><span class="Identifier">pgDatumNeedsFree</span><span class="Punctuation">(</span><span class="Identifier">T</span><span class="Punctuation">)</span></span></tt>.
-    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L418" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
-<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L418" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
+    <a href="https://github.com/luisacosta828/pgxcrown/tree/master/src/pgxcrown/datatypes/codec.nim#L432" class="link-seesrc" target="_blank">Source</a>&nbsp;&nbsp;
+<a href="https://github.com/luisacosta828/pgxcrown/edit/devel/src/pgxcrown/datatypes/codec.nim#L432" class="link-seesrc" target="_blank" >Edit</a>&nbsp;&nbsp;
 
   </dd>
 </div>
@@ -487,7 +487,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 22:43:55 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-28 01:21:08 UTC</small>
       </div>
     </div>
   </div>

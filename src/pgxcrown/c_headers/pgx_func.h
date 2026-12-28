@@ -5,6 +5,7 @@
 #if PG_VERSION_NUM >= 160000
 #include "varatt.h"
 #endif
+#include "access/xact.h"
 #include "catalog/pg_collation_d.h"
 #include "catalog/pg_proc.h"
 #include "fmgr.h"
@@ -16,6 +17,7 @@
 #include "utils/lsyscache.h"
 #include "utils/memutils.h"
 #include "utils/palloc.h"
+#include "utils/resowner.h"
 #include "utils/syscache.h"
 
 #include <stdlib.h>
@@ -372,6 +374,8 @@ static inline Datum pgx_func_call_safe(PgxFuncHandle *h,
                                        char *errbuf,
                                        size_t errbuf_len) {
     MemoryContext caller_cxt = CurrentMemoryContext;
+    ResourceOwner old_owner = CurrentResourceOwner;
+    volatile bool did_subxact = false;
     volatile Datum res = (Datum)0;
     volatile bool isnull = true;
     volatile bool failed = false;
@@ -394,6 +398,17 @@ static inline Datum pgx_func_call_safe(PgxFuncHandle *h,
                            ERRCODE_INVALID_PARAMETER_VALUE,
                            "PgFunc argument count mismatch");
         return (Datum)0;
+    }
+
+    /*
+     * Catching ERROR from an arbitrary SQL/PLpgSQL callee requires an internal
+     * subtransaction so leaked SPI frames, locks, and snapshots are rolled back
+     * cleanly when the Nim caller handles the exception instead of rethrowing.
+     * Subtransactions are forbidden in parallel mode; rethrow there instead.
+     */
+    if (IsTransactionState() && !IsInParallelMode()) {
+        BeginInternalSubTransaction(NULL);
+        did_subxact = true;
     }
 
     PG_TRY();
@@ -420,11 +435,31 @@ static inline Datum pgx_func_call_safe(PgxFuncHandle *h,
         if (!isnull && !h->ret_byval && res != (Datum)0) {
             res = datumCopy(res, false, (int)h->ret_len);
         }
+
+        if (did_subxact) {
+            ReleaseCurrentSubTransaction();
+            MemoryContextSwitchTo(caller_cxt);
+            CurrentResourceOwner = old_owner;
+            did_subxact = false;
+        }
     }
     PG_CATCH();
     {
+        if (!did_subxact && IsInParallelMode()) {
+            if (h->call_cxt != (MemoryContext)0) {
+                MemoryContextReset(h->call_cxt);
+            }
+            MemoryContextSwitchTo(caller_cxt);
+            PG_RE_THROW();
+        }
         failed = true;
         pgx_func_capture_err_and_flush(caller_cxt, out_errcode, errbuf, errbuf_len);
+        if (did_subxact) {
+            RollbackAndReleaseCurrentSubTransaction();
+            MemoryContextSwitchTo(caller_cxt);
+            CurrentResourceOwner = old_owner;
+            did_subxact = false;
+        }
     }
     PG_END_TRY();
 

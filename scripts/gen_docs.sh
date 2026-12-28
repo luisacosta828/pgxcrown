@@ -22,6 +22,7 @@ MODULES=(
   src/pgxcrown/runtime/lwlock.nim
   src/pgxcrown/runtime/shm_mq.nim
   src/pgxcrown/runtime/guc.nim
+  src/pgxcrown/runtime/pgfunc.nim
   src/pgxcrown/runtime/aggregates.nim
   src/pgxcrown/runtime/xact.nim
   src/pgxcrown/runtime/allocator.nim

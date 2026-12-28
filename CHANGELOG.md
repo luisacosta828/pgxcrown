@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Typed Function Handles (`PgFunc0..3`) & `PgRegClass`**: Added validated, ARC-managed `regprocedure` handles (`PgFunc0[R]`–`PgFunc3[A, B, C, R]`, `PgVolatility`, explicit `.call`/`.callOpt`, introspection, `PgCodec` hooks, SPI decoding, nested `PgFunc`/`Option`/`seq`, composite/`JsonNode` marshaling) backed by `c_headers/pgx_func.h` (exact `PROCOID` signature validation, PG 14–18 `ACL_EXECUTE` checks, volatility hierarchy enforcement, two-context lifetime with `MemoryContextCallback`, and internal subtransaction isolation in `pgx_func_call_safe`), plus `PgRegClass` (`regclass`) DDL/macro support and full PG 14–18 E2E coverage (`tests/pgfunc_suite/`).
 - **Custom Aggregates v1 (`{.pgxAggregate.}`)**: Declarative PostgreSQL `CREATE AGGREGATE` support for both defunctionalized `object` state (`STYPE = internal` inside `aggcontext` with deterministic ARC `MemoryContextCallback` cleanup) and `distinct Scalar` state, including `mixin` hooks (`init`, `onEmpty`, `serialize`, `deserialize`), automatic POD serialization, recursive compile-time borrowed-view rejection (`checkNoBorrowedViews`), `parallelSafe`/`parallelRestricted`, `finalfuncModify`, 0-arg `(*)`, overloading, `pgxBindAggregate`, `SchemaSnapshot` migrations, and full PG 14–18 E2E coverage (`tests/aggregates_suite/`).
 
 ### Changed

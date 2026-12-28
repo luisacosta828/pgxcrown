@@ -138,7 +138,7 @@
   <div id="wrapIteratorReturn,NimNode,NimNode,RoutinePragmaFlags">
   <dt><pre><span class="Keyword">proc</span> <a href="#wrapIteratorReturn%2CNimNode%2CNimNode%2CRoutinePragmaFlags"><span class="Identifier">wrapIteratorReturn</span></a><span class="Other">(</span><span class="Identifier">iterBody</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">;</span> <span class="Identifier">fn</span><span class="Other">:</span> <span class="Identifier">NimNode</span><span class="Other">;</span>
                         <span class="Identifier">flags</span><span class="Other">:</span> <a href="checks.html#RoutinePragmaFlags"><span class="Identifier">RoutinePragmaFlags</span></a><span class="Other">)</span><span class="Other">:</span> <span class="Identifier">NimNode</span> {.<span class="Identifier">compileTime</span><span class="Other">,</span>
-    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
+    <span><span class="Other pragmadots">...</span></span><span class="pragmawrap"><span class="Identifier">raises</span><span class="Other">:</span> <span class="Other">[</span><span class="Identifier">ValueError</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">tags</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span><span class="Other">,</span> <span class="Identifier">forbids</span><span class="Other">:</span> <span class="Other">[</span><span class="Other">]</span></span>.}</pre></dt>
   <dd>
     
     Wraps a closure <tt class="docutils literal"><span class="pre"><span class="Keyword">iterator</span></span></tt> SRF using a non-capturing <tt class="docutils literal"><span class="pre"><span class="Identifier">nimcall</span></span></tt> factory so closure environments allocate inside <tt class="docutils literal"><span class="pre"><span class="Identifier">multi_call_memory_ctx</span></span></tt>, with context-cloned arguments, <tt class="docutils literal"><span class="pre"><span class="Identifier">checkStackDepth</span><span class="Punctuation">(</span><span class="Punctuation">)</span></span></tt>, and exception-safe cleanup.
@@ -204,7 +204,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 22:44:12 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-28 01:21:23 UTC</small>
       </div>
     </div>
   </div>

@@ -28,7 +28,7 @@
     <label for="nav-toggle" id="nav-overlay"></label>
     <div class="container">
       <h1 class="title">Index</h1>
-      Modules: <a href="abi.html">abi</a>, <a href="agg_codegen.html">agg_codegen</a>, <a href="aggregates.html">aggregates</a>, <a href="allocator.html">allocator</a>, <a href="arrays.html">arrays</a>, <a href="ast.html">ast</a>, <a href="basic.html">basic</a>, <a href="bgworker.html">bgworker</a>, <a href="bytea.html">bytea</a>, <a href="cache.html">cache</a>, <a href="checks.html">checks</a>, <a href="codec.html">codec</a>, <a href="compiler.html">compiler</a>, <a href="converters.html">converters</a>, <a href="datum.html">datum</a>, <a href="emit_hook.html">emit_hook</a>, <a href="errcodes.html">errcodes</a>, <a href="executor_hook.html">executor_hook</a>, <a href="ext_meta.html">ext_meta</a>, <a href="guc.html">guc</a>, <a href="heaptuples.html">heaptuples</a>, <a href="integrity.html">integrity</a>, <a href="integrity_runtime.html">integrity_runtime</a>, <a href="jsonb.html">jsonb</a>, <a href="lowlevel.html">lowlevel</a>, <a href="lwlock.html">lwlock</a>, <a href="memcontext.html">memcontext</a>, <a href="native_functions.html">native_functions</a>, <a href="numeric.html">numeric</a>, <a href="pg_abi.html">pg_abi</a>, <a href="pgxcrown.html">pgxcrown</a>, <a href="pgxmacros.html">pgxmacros</a>, <a href="plugin_api.html">plugin_api</a>, <a href="post_parse_hook.html">post_parse_hook</a>, <a href="pragmas.html">pragmas</a>, <a href="query_builder.html">query_builder</a>, <a href="registry.html">registry</a>, <a href="reports.html">reports</a>, <a href="returns.html">returns</a>, <a href="shm_mq.html">shm_mq</a>, <a href="shmem.html">shmem</a>, <a href="spi.html">spi</a>, <a href="strings.html">strings</a>, <a href="temporal.html">temporal</a>, <a href="utility_hook.html">utility_hook</a>, <a href="uuid.html">uuid</a>, <a href="vector.html">vector</a>, <a href="xact.html">xact</a>.<br/><p /><h2>API symbols</h2>
+      Modules: <a href="abi.html">abi</a>, <a href="agg_codegen.html">agg_codegen</a>, <a href="aggregates.html">aggregates</a>, <a href="allocator.html">allocator</a>, <a href="arrays.html">arrays</a>, <a href="ast.html">ast</a>, <a href="basic.html">basic</a>, <a href="bgworker.html">bgworker</a>, <a href="bytea.html">bytea</a>, <a href="cache.html">cache</a>, <a href="checks.html">checks</a>, <a href="codec.html">codec</a>, <a href="compiler.html">compiler</a>, <a href="converters.html">converters</a>, <a href="datum.html">datum</a>, <a href="emit_hook.html">emit_hook</a>, <a href="errcodes.html">errcodes</a>, <a href="executor_hook.html">executor_hook</a>, <a href="ext_meta.html">ext_meta</a>, <a href="guc.html">guc</a>, <a href="heaptuples.html">heaptuples</a>, <a href="integrity.html">integrity</a>, <a href="integrity_runtime.html">integrity_runtime</a>, <a href="jsonb.html">jsonb</a>, <a href="lowlevel.html">lowlevel</a>, <a href="lwlock.html">lwlock</a>, <a href="memcontext.html">memcontext</a>, <a href="native_functions.html">native_functions</a>, <a href="numeric.html">numeric</a>, <a href="pg_abi.html">pg_abi</a>, <a href="pgfunc.html">pgfunc</a>, <a href="pgxcrown.html">pgxcrown</a>, <a href="pgxmacros.html">pgxmacros</a>, <a href="plugin_api.html">plugin_api</a>, <a href="post_parse_hook.html">post_parse_hook</a>, <a href="pragmas.html">pragmas</a>, <a href="query_builder.html">query_builder</a>, <a href="registry.html">registry</a>, <a href="reports.html">reports</a>, <a href="returns.html">returns</a>, <a href="shm_mq.html">shm_mq</a>, <a href="shmem.html">shmem</a>, <a href="spi.html">spi</a>, <a href="strings.html">strings</a>, <a href="temporal.html">temporal</a>, <a href="utility_hook.html">utility_hook</a>, <a href="uuid.html">uuid</a>, <a href="vector.html">vector</a>, <a href="xact.html">xact</a>.<br/><p /><h2>API symbols</h2>
 <dl><dt><a name="%60%21%3D%60" href="#%60%21%3D%60"><span>`!=`:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="pgxcrown: proc `!=`(c: ColumnExpr; val: PgText): SqlExpr" href="pgxcrown.html#%21%3D%2CColumnExpr%2CPgText">pgxcrown: proc `!=`(c: ColumnExpr; val: PgText): SqlExpr</a></li>
@@ -94,6 +94,16 @@
           data-doc-search-tag="lwlock: proc `$`[N: static int](fs: FixedString[N]): string" href="lwlock.html#%24%2CFixedString%5BN%5D">lwlock: proc `$`[N: static int](fs: FixedString[N]): string</a></li>
           <li><a class="reference external"
           data-doc-search-tag="numeric: proc `$`(n: PgNumeric): string" href="numeric.html#%24%2CPgNumeric">numeric: proc `$`(n: PgNumeric): string</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc `$`[R](fn: PgFunc0[R]): string" href="pgfunc.html#%24%2CPgFunc0%5BR%5D">pgfunc: proc `$`[R](fn: PgFunc0[R]): string</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc `$`[A, R](fn: PgFunc1[A, R]): string" href="pgfunc.html#%24%2CPgFunc1%5BA%2CR%5D">pgfunc: proc `$`[A, R](fn: PgFunc1[A, R]): string</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc `$`[A, B, R](fn: PgFunc2[A, B, R]): string" href="pgfunc.html#%24%2CPgFunc2%5BA%2CB%2CR%5D">pgfunc: proc `$`[A, B, R](fn: PgFunc2[A, B, R]): string</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc `$`[A, B, C, R](fn: PgFunc3[A, B, C, R]): string" href="pgfunc.html#%24%2CPgFunc3%5BA%2CB%2CC%2CR%5D">pgfunc: proc `$`[A, B, C, R](fn: PgFunc3[A, B, C, R]): string</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc `$`(rc: PgRegClass): string" href="pgfunc.html#%24%2CPgRegClass">pgfunc: proc `$`(rc: PgRegClass): string</a></li>
           <li><a class="reference external"
           data-doc-search-tag="query_builder: proc `$`(c: ColumnRef): string" href="query_builder.html#%24%2CColumnRef">query_builder: proc `$`(c: ColumnRef): string</a></li>
           <li><a class="reference external"
@@ -280,6 +290,16 @@
           data-doc-search-tag="datum: proc `==`(a, b: Datum): bool" href="datum.html#%3D%3D%2CDatum%2CDatum">datum: proc `==`(a, b: Datum): bool</a></li>
           <li><a class="reference external"
           data-doc-search-tag="numeric: proc `==`(a, b: PgNumeric): bool" href="numeric.html#%3D%3D%2CPgNumeric%2CPgNumeric">numeric: proc `==`(a, b: PgNumeric): bool</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc `==`[R](a, b: PgFunc0[R]): bool" href="pgfunc.html#%3D%3D%2CPgFunc0%5BR%5D%2CPgFunc0%5BR%5D">pgfunc: proc `==`[R](a, b: PgFunc0[R]): bool</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc `==`[A, R](a, b: PgFunc1[A, R]): bool" href="pgfunc.html#%3D%3D%2CPgFunc1%5BA%2CR%5D%2CPgFunc1%5BA%2CR%5D">pgfunc: proc `==`[A, R](a, b: PgFunc1[A, R]): bool</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc `==`[A, B, R](a, b: PgFunc2[A, B, R]): bool" href="pgfunc.html#%3D%3D%2CPgFunc2%5BA%2CB%2CR%5D%2CPgFunc2%5BA%2CB%2CR%5D">pgfunc: proc `==`[A, B, R](a, b: PgFunc2[A, B, R]): bool</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc `==`[A, B, C, R](a, b: PgFunc3[A, B, C, R]): bool" href="pgfunc.html#%3D%3D%2CPgFunc3%5BA%2CB%2CC%2CR%5D%2CPgFunc3%5BA%2CB%2CC%2CR%5D">pgfunc: proc `==`[A, B, C, R](a, b: PgFunc3[A, B, C, R]): bool</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc `==`(a, b: PgRegClass): bool" href="pgfunc.html#%3D%3D%2CPgRegClass%2CPgRegClass">pgfunc: proc `==`(a, b: PgRegClass): bool</a></li>
           <li><a class="reference external"
           data-doc-search-tag="pgxcrown: proc `==`(c: ColumnExpr; val: PgText): SqlExpr" href="pgxcrown.html#%3D%3D%2CColumnExpr%2CPgText">pgxcrown: proc `==`(c: ColumnExpr; val: PgText): SqlExpr</a></li>
           <li><a class="reference external"
@@ -1065,7 +1085,11 @@
           </ul></dd>
 <dt><a name="buildAdapterParamDecls" href="#buildAdapterParamDecls"><span>buildAdapterParamDecls:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
-          data-doc-search-tag="abi: proc buildAdapterParamDecls(fn: NimNode; varSection: NimNode): seq[NimNode]" href="abi.html#buildAdapterParamDecls%2CNimNode%2CNimNode">abi: proc buildAdapterParamDecls(fn: NimNode; varSection: NimNode): seq[NimNode]</a></li>
+          data-doc-search-tag="abi: proc buildAdapterParamDecls(fn: NimNode; varSection: NimNode;
+                       flags: RoutinePragmaFlags = default(RoutinePragmaFlags)): seq[
+    NimNode]" href="abi.html#buildAdapterParamDecls%2CNimNode%2CNimNode%2CRoutinePragmaFlags">abi: proc buildAdapterParamDecls(fn: NimNode; varSection: NimNode;
+                       flags: RoutinePragmaFlags = default(RoutinePragmaFlags)): seq[
+    NimNode]</a></li>
           </ul></dd>
 <dt><a name="buildDatumConvExpr" href="#buildDatumConvExpr"><span>buildDatumConvExpr:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -1087,11 +1111,19 @@
 <li><a class="reference external"
           data-doc-search-tag="abi: proc buildNullGuardExpr(argIdx: cuint; nullBranch, valueBranch: NimNode): NimNode" href="abi.html#buildNullGuardExpr%2Ccuint%2CNimNode%2CNimNode">abi: proc buildNullGuardExpr(argIdx: cuint; nullBranch, valueBranch: NimNode): NimNode</a></li>
           </ul></dd>
+<dt><a name="buildOpenPgFuncExpr" href="#buildOpenPgFuncExpr"><span>buildOpenPgFuncExpr:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="abi: proc buildOpenPgFuncExpr(typeNode: NimNode; oidExpr: NimNode;
+                    flags: RoutinePragmaFlags): NimNode" href="abi.html#buildOpenPgFuncExpr%2CNimNode%2CNimNode%2CRoutinePragmaFlags">abi: proc buildOpenPgFuncExpr(typeNode: NimNode; oidExpr: NimNode;
+                    flags: RoutinePragmaFlags): NimNode</a></li>
+          </ul></dd>
 <dt><a name="buildParamDecls" href="#buildParamDecls"><span>buildParamDecls:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="abi: proc buildParamDecls(fn: NimNode; varSection: NimNode; cloneInCtx: bool;
-                addUserResult: bool)" href="abi.html#buildParamDecls%2CNimNode%2CNimNode%2Cbool%2Cbool">abi: proc buildParamDecls(fn: NimNode; varSection: NimNode; cloneInCtx: bool;
-                addUserResult: bool)</a></li>
+                addUserResult: bool;
+                flags: RoutinePragmaFlags = default(RoutinePragmaFlags))" href="abi.html#buildParamDecls%2CNimNode%2CNimNode%2Cbool%2Cbool%2CRoutinePragmaFlags">abi: proc buildParamDecls(fn: NimNode; varSection: NimNode; cloneInCtx: bool;
+                addUserResult: bool;
+                flags: RoutinePragmaFlags = default(RoutinePragmaFlags))</a></li>
           </ul></dd>
 <dt><a name="buildPersistentEnumEntries" href="#buildPersistentEnumEntries"><span>buildPersistentEnumEntries:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -1112,8 +1144,10 @@
 <dt><a name="buildRawParamFetch" href="#buildRawParamFetch"><span>buildRawParamFetch:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="abi: proc buildRawParamFetch(dt: string; typeNode: NimNode; argIdxNode: NimNode;
-                   forOption: bool): NimNode" href="abi.html#buildRawParamFetch%2Cstring%2CNimNode%2CNimNode%2Cbool">abi: proc buildRawParamFetch(dt: string; typeNode: NimNode; argIdxNode: NimNode;
-                   forOption: bool): NimNode</a></li>
+                   forOption: bool;
+                   flags: RoutinePragmaFlags = default(RoutinePragmaFlags)): NimNode" href="abi.html#buildRawParamFetch%2Cstring%2CNimNode%2CNimNode%2Cbool%2CRoutinePragmaFlags">abi: proc buildRawParamFetch(dt: string; typeNode: NimNode; argIdxNode: NimNode;
+                   forOption: bool;
+                   flags: RoutinePragmaFlags = default(RoutinePragmaFlags)): NimNode</a></li>
           </ul></dd>
 <dt><a name="buildShieldedBody" href="#buildShieldedBody"><span>buildShieldedBody:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -1145,11 +1179,33 @@
           </ul></dd>
 <dt><a name="call" href="#call"><span>call:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc call[R](fn: PgFunc0[R]): R" href="pgfunc.html#call%2CPgFunc0%5BR%5D">pgfunc: proc call[R](fn: PgFunc0[R]): R</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc call[A, R](fn: PgFunc1[A, R]; a: A): R" href="pgfunc.html#call%2CPgFunc1%5BA%2CR%5D%2CA">pgfunc: proc call[A, R](fn: PgFunc1[A, R]; a: A): R</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc call[A, B, R](fn: PgFunc2[A, B, R]; a: A; b: B): R" href="pgfunc.html#call%2CPgFunc2%5BA%2CB%2CR%5D%2CA%2CB">pgfunc: proc call[A, B, R](fn: PgFunc2[A, B, R]; a: A; b: B): R</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc call[A, B, C, R](fn: PgFunc3[A, B, C, R]; a: A; b: B; c: C): R" href="pgfunc.html#call%2CPgFunc3%5BA%2CB%2CC%2CR%5D%2CA%2CB%2CC">pgfunc: proc call[A, B, C, R](fn: PgFunc3[A, B, C, R]; a: A; b: B; c: C): R</a></li>
+          <li><a class="reference external"
           data-doc-search-tag="shm_mq: proc call[TReq, TResp](ch: WorkerChannel[TReq, TResp]; req: TReq): TResp" href="shm_mq.html#call%2CWorkerChannel%5BTReq%2CTResp%5D%2CTReq">shm_mq: proc call[TReq, TResp](ch: WorkerChannel[TReq, TResp]; req: TReq): TResp</a></li>
           </ul></dd>
 <dt><a name="calledOnNullInput" href="#calledOnNullInput"><span>calledOnNullInput:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="pragmas: template calledOnNullInput()" href="pragmas.html#calledOnNullInput.t">pragmas: template calledOnNullInput()</a></li>
+          </ul></dd>
+<dt><a name="callerVolNode" href="#callerVolNode"><span>callerVolNode:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="abi: proc callerVolNode(flags: RoutinePragmaFlags): NimNode" href="abi.html#callerVolNode%2CRoutinePragmaFlags">abi: proc callerVolNode(flags: RoutinePragmaFlags): NimNode</a></li>
+          </ul></dd>
+<dt><a name="callOpt" href="#callOpt"><span>callOpt:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc callOpt[R](fn: PgFunc0[R]): Option[R]" href="pgfunc.html#callOpt%2CPgFunc0%5BR%5D">pgfunc: proc callOpt[R](fn: PgFunc0[R]): Option[R]</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc callOpt[A, R](fn: PgFunc1[A, R]; a: A): Option[R]" href="pgfunc.html#callOpt%2CPgFunc1%5BA%2CR%5D%2CA">pgfunc: proc callOpt[A, R](fn: PgFunc1[A, R]; a: A): Option[R]</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc callOpt[A, B, R](fn: PgFunc2[A, B, R]; a: A; b: B): Option[R]" href="pgfunc.html#callOpt%2CPgFunc2%5BA%2CB%2CR%5D%2CA%2CB">pgfunc: proc callOpt[A, B, R](fn: PgFunc2[A, B, R]; a: A; b: B): Option[R]</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc callOpt[A, B, C, R](fn: PgFunc3[A, B, C, R]; a: A; b: B; c: C): Option[R]" href="pgfunc.html#callOpt%2CPgFunc3%5BA%2CB%2CC%2CR%5D%2CA%2CB%2CC">pgfunc: proc callOpt[A, B, C, R](fn: PgFunc3[A, B, C, R]; a: A; b: B; c: C): Option[R]</a></li>
           </ul></dd>
 <dt><a name="callWorker" href="#callWorker"><span>callWorker:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -3281,6 +3337,10 @@
 <li><a class="reference external"
           data-doc-search-tag="vector: proc hasNulls[T](v: PgVector[T]): bool" href="vector.html#hasNulls%2CPgVector%5BT%5D">vector: proc hasNulls[T](v: PgVector[T]): bool</a></li>
           </ul></dd>
+<dt><a name="hasOuterBracketType" href="#hasOuterBracketType"><span>hasOuterBracketType:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="abi: proc hasOuterBracketType(dt: string; prefix: string): bool" href="abi.html#hasOuterBracketType%2Cstring%2Cstring">abi: proc hasOuterBracketType(dt: string; prefix: string): bool</a></li>
+          </ul></dd>
 <dt><a name="hasReturn" href="#hasReturn"><span>hasReturn:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="checks: proc hasReturn(node: NimNode): bool" href="checks.html#hasReturn%2CNimNode">checks: proc hasReturn(node: NimNode): bool</a></li>
@@ -3845,6 +3905,18 @@
           <li><a class="reference external"
           data-doc-search-tag="vector: proc isOwned[T](v: PgVector[T]): bool" href="vector.html#isOwned%2CPgVector%5BT%5D">vector: proc isOwned[T](v: PgVector[T]): bool</a></li>
           </ul></dd>
+<dt><a name="isPgFuncOrRegClassSeq" href="#isPgFuncOrRegClassSeq"><span>isPgFuncOrRegClassSeq:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="abi: proc isPgFuncOrRegClassSeq(dt: string): bool" href="abi.html#isPgFuncOrRegClassSeq%2Cstring">abi: proc isPgFuncOrRegClassSeq(dt: string): bool</a></li>
+          </ul></dd>
+<dt><a name="isPgFuncType" href="#isPgFuncType"><span>isPgFuncType:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="abi: proc isPgFuncType(dt: string): bool" href="abi.html#isPgFuncType%2Cstring">abi: proc isPgFuncType(dt: string): bool</a></li>
+          </ul></dd>
+<dt><a name="isPgRegClassType" href="#isPgRegClassType"><span>isPgRegClassType:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="abi: proc isPgRegClassType(dt: string): bool" href="abi.html#isPgRegClassType%2Cstring">abi: proc isPgRegClassType(dt: string): bool</a></li>
+          </ul></dd>
 <dt><a name="isPostgresAllocActive" href="#isPostgresAllocActive"><span>isPostgresAllocActive:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="allocator: proc isPostgresAllocActive(): bool" href="allocator.html#isPostgresAllocActive">allocator: proc isPostgresAllocActive(): bool</a></li>
@@ -3873,6 +3945,10 @@
 <li><a class="reference external"
           data-doc-search-tag="checks: proc isStatement(n: NimNode): bool" href="checks.html#isStatement%2CNimNode">checks: proc isStatement(n: NimNode): bool</a></li>
           </ul></dd>
+<dt><a name="isStrict" href="#isStrict"><span>isStrict:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc isStrict[F: PgFuncAny](fn: F): bool" href="pgfunc.html#isStrict%2CF">pgfunc: proc isStrict[F: PgFuncAny](fn: F): bool</a></li>
+          </ul></dd>
 <dt><a name="IsSubTransaction" href="#IsSubTransaction"><span>IsSubTransaction:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="spi: proc IsSubTransaction(): bool" href="spi.html#IsSubTransaction">spi: proc IsSubTransaction(): bool</a></li>
@@ -3885,6 +3961,10 @@
           </ul></dd>
 <dt><a name="isValid" href="#isValid"><span>isValid:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc isValid[F: PgFuncAny](fn: F): bool" href="pgfunc.html#isValid%2CF">pgfunc: proc isValid[F: PgFuncAny](fn: F): bool</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc isValid(rc: PgRegClass): bool" href="pgfunc.html#isValid%2CPgRegClass">pgfunc: proc isValid(rc: PgRegClass): bool</a></li>
+          <li><a class="reference external"
           data-doc-search-tag="xact: proc isValid(h: SubXactHandle): bool" href="xact.html#isValid%2CSubXactHandle">xact: proc isValid(h: SubXactHandle): bool</a></li>
           <li><a class="reference external"
           data-doc-search-tag="xact: proc isValid(h: XactHandle): bool" href="xact.html#isValid%2CXactHandle">xact: proc isValid(h: XactHandle): bool</a></li>
@@ -4357,6 +4437,10 @@
 <li><a class="reference external"
           data-doc-search-tag="basic: type Name" href="basic.html#Name">basic: type Name</a></li>
           </ul></dd>
+<dt><a name="name" href="#name"><span>name:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc name[F: PgFuncAny](fn: F): string" href="pgfunc.html#name%2CF">pgfunc: proc name[F: PgFuncAny](fn: F): string</a></li>
+          </ul></dd>
 <dt><a name="NameData" href="#NameData"><span>NameData:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="basic: object NameData" href="basic.html#NameData">basic: object NameData</a></li>
@@ -4510,6 +4594,12 @@
 <dt><a name="Oid" href="#Oid"><span>Oid:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="datum: type Oid" href="datum.html#Oid">datum: type Oid</a></li>
+          </ul></dd>
+<dt><a name="oid" href="#oid"><span>oid:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc oid[F: PgFuncAny](fn: F): Oid" href="pgfunc.html#oid%2CF">pgfunc: proc oid[F: PgFuncAny](fn: F): Oid</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc oid(rc: PgRegClass): Oid" href="pgfunc.html#oid%2CPgRegClass">pgfunc: proc oid(rc: PgRegClass): Oid</a></li>
           </ul></dd>
 <dt><a name="OIDARRAYOID" href="#OIDARRAYOID"><span>OIDARRAYOID:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -4879,6 +4969,22 @@
           <li><a class="reference external"
           data-doc-search-tag="reports: proc pgError(sqlstate: string; msg: string; detail: string = &quot;&quot;; hint: string = &quot;&quot;)" href="reports.html#pgError%2Cstring%2Cstring%2Cstring%2Cstring">reports: proc pgError(sqlstate: string; msg: string; detail: string = &quot;&quot;; hint: string = &quot;&quot;)</a></li>
           </ul></dd>
+<dt><a name="PgFunc0" href="#PgFunc0"><span>PgFunc0:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: object PgFunc0" href="pgfunc.html#PgFunc0">pgfunc: object PgFunc0</a></li>
+          </ul></dd>
+<dt><a name="PgFunc1" href="#PgFunc1"><span>PgFunc1:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: object PgFunc1" href="pgfunc.html#PgFunc1">pgfunc: object PgFunc1</a></li>
+          </ul></dd>
+<dt><a name="PgFunc2" href="#PgFunc2"><span>PgFunc2:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: object PgFunc2" href="pgfunc.html#PgFunc2">pgfunc: object PgFunc2</a></li>
+          </ul></dd>
+<dt><a name="PgFunc3" href="#PgFunc3"><span>PgFunc3:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: object PgFunc3" href="pgfunc.html#PgFunc3">pgfunc: object PgFunc3</a></li>
+          </ul></dd>
 <dt><a name="PG_FUNCTION_INFO_V1" href="#PG_FUNCTION_INFO_V1"><span>PG_FUNCTION_INFO_V1:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="pgxcrown: template PG_FUNCTION_INFO_V1(funcname: typed)" href="pgxcrown.html#PG_FUNCTION_INFO_V1.t%2Ctyped">pgxcrown: template PG_FUNCTION_INFO_V1(funcname: typed)</a></li>
@@ -4932,6 +5038,10 @@
 <dt><a name="PgProcPtr" href="#PgProcPtr"><span>PgProcPtr:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="shm_mq: type PgProcPtr" href="shm_mq.html#PgProcPtr">shm_mq: type PgProcPtr</a></li>
+          </ul></dd>
+<dt><a name="PgRegClass" href="#PgRegClass"><span>PgRegClass:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: type PgRegClass" href="pgfunc.html#PgRegClass">pgfunc: type PgRegClass</a></li>
           </ul></dd>
 <dt><a name="pgSizeOf" href="#pgSizeOf"><span>pgSizeOf:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -5011,6 +5121,10 @@
 <li><a class="reference external"
           data-doc-search-tag="vector: enum PgVectorKind" href="vector.html#PgVectorKind">vector: enum PgVectorKind</a></li>
           </ul></dd>
+<dt><a name="PgVolatility" href="#PgVolatility"><span>PgVolatility:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: enum PgVolatility" href="pgfunc.html#PgVolatility">pgfunc: enum PgVolatility</a></li>
+          </ul></dd>
 <dt><a name="PG_WAIT_EXTENSION" href="#PG_WAIT_EXTENSION"><span>PG_WAIT_EXTENSION:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="bgworker: const PG_WAIT_EXTENSION" href="bgworker.html#PG_WAIT_EXTENSION">bgworker: const PG_WAIT_EXTENSION</a></li>
@@ -5038,6 +5152,12 @@
 <dt><a name="pgx_alloc_zero_in_ctx" href="#pgx_alloc_zero_in_ctx"><span>pgx_alloc_zero_in_ctx:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="pg_abi: proc pgx_alloc_zero_in_ctx(ctx: pointer; size: csize_t): pointer" href="pg_abi.html#pgx_alloc_zero_in_ctx%2Cpointer%2Ccsize_t">pg_abi: proc pgx_alloc_zero_in_ctx(ctx: pointer; size: csize_t): pointer</a></li>
+          </ul></dd>
+<dt><a name="pgxArrayOid" href="#pgxArrayOid"><span>pgxArrayOid:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxArrayOid[F: PgFuncAny](_: typedesc[F]): Oid" href="pgfunc.html#pgxArrayOid%2Ctypedesc%5BF%5D">pgfunc: proc pgxArrayOid[F: PgFuncAny](_: typedesc[F]): Oid</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxArrayOid(_: typedesc[PgRegClass]): Oid" href="pgfunc.html#pgxArrayOid%2Ctypedesc%5BPgRegClass%5D">pgfunc: proc pgxArrayOid(_: typedesc[PgRegClass]): Oid</a></li>
           </ul></dd>
 <dt><a name="pgxBindAggregate" href="#pgxBindAggregate"><span>pgxBindAggregate:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -5101,6 +5221,12 @@
 <li><a class="reference external"
           data-doc-search-tag="cache: const pgxDistinct" href="cache.html#pgxDistinct">cache: const pgxDistinct</a></li>
           </ul></dd>
+<dt><a name="pgxElemMeta" href="#pgxElemMeta"><span>pgxElemMeta:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxElemMeta[F: PgFuncAny](_: typedesc[F]): PgElemMeta" href="pgfunc.html#pgxElemMeta%2Ctypedesc%5BF%5D">pgfunc: proc pgxElemMeta[F: PgFuncAny](_: typedesc[F]): PgElemMeta</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxElemMeta(_: typedesc[PgRegClass]): PgElemMeta" href="pgfunc.html#pgxElemMeta%2Ctypedesc%5BPgRegClass%5D">pgfunc: proc pgxElemMeta(_: typedesc[PgRegClass]): PgElemMeta</a></li>
+          </ul></dd>
 <dt><a name="pgxEnterTopMemoryContextRaw" href="#pgxEnterTopMemoryContextRaw"><span>pgxEnterTopMemoryContextRaw:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="reports: proc pgxEnterTopMemoryContextRaw(): pointer" href="reports.html#pgxEnterTopMemoryContextRaw">reports: proc pgxEnterTopMemoryContextRaw(): pointer</a></li>
@@ -5145,9 +5271,59 @@
 <li><a class="reference external"
           data-doc-search-tag="reports: proc pgxFreeCapturedError(err: ptr PgxCapturedError)" href="reports.html#pgxFreeCapturedError%2Cptr.PgxCapturedError">reports: proc pgxFreeCapturedError(err: ptr PgxCapturedError)</a></li>
           </ul></dd>
+<dt><a name="pgxFromDatum" href="#pgxFromDatum"><span>pgxFromDatum:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxFromDatum[F: PgFuncAny](_: typedesc[F]; d: Datum): F" href="pgfunc.html#pgxFromDatum%2Ctypedesc%5BF%5D%2CDatum">pgfunc: proc pgxFromDatum[F: PgFuncAny](_: typedesc[F]; d: Datum): F</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxFromDatum(_: typedesc[PgRegClass]; d: Datum): PgRegClass" href="pgfunc.html#pgxFromDatum%2Ctypedesc%5BPgRegClass%5D%2CDatum">pgfunc: proc pgxFromDatum(_: typedesc[PgRegClass]; d: Datum): PgRegClass</a></li>
+          </ul></dd>
+<dt><a name="pgx_func_call_safe" href="#pgx_func_call_safe"><span>pgx_func_call_safe:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pg_abi: proc pgx_func_call_safe(h: PgxFuncHandle; nargs: cint; args: ptr Datum;
+                   outIsNull: ptr bool; outErrcode: ptr cint; errbuf: cstring;
+                   errbufLen: csize_t): Datum" href="pg_abi.html#pgx_func_call_safe%2CPgxFuncHandle%2Ccint%2Cptr.Datum%2Cptr.bool%2Cptr.cint%2Ccstring%2Ccsize_t">pg_abi: proc pgx_func_call_safe(h: PgxFuncHandle; nargs: cint; args: ptr Datum;
+                   outIsNull: ptr bool; outErrcode: ptr cint; errbuf: cstring;
+                   errbufLen: csize_t): Datum</a></li>
+          </ul></dd>
+<dt><a name="pgx_func_close" href="#pgx_func_close"><span>pgx_func_close:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pg_abi: proc pgx_func_close(h: PgxFuncHandle)" href="pg_abi.html#pgx_func_close%2CPgxFuncHandle">pg_abi: proc pgx_func_close(h: PgxFuncHandle)</a></li>
+          </ul></dd>
+<dt><a name="PgxFuncHandle" href="#PgxFuncHandle"><span>PgxFuncHandle:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pg_abi: type PgxFuncHandle" href="pg_abi.html#PgxFuncHandle">pg_abi: type PgxFuncHandle</a></li>
+          </ul></dd>
+<dt><a name="pgx_func_is_strict" href="#pgx_func_is_strict"><span>pgx_func_is_strict:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pg_abi: proc pgx_func_is_strict(h: PgxFuncHandle): bool" href="pg_abi.html#pgx_func_is_strict%2CPgxFuncHandle">pg_abi: proc pgx_func_is_strict(h: PgxFuncHandle): bool</a></li>
+          </ul></dd>
+<dt><a name="pgx_func_is_valid" href="#pgx_func_is_valid"><span>pgx_func_is_valid:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pg_abi: proc pgx_func_is_valid(h: PgxFuncHandle): bool" href="pg_abi.html#pgx_func_is_valid%2CPgxFuncHandle">pg_abi: proc pgx_func_is_valid(h: PgxFuncHandle): bool</a></li>
+          </ul></dd>
+<dt><a name="pgx_func_name" href="#pgx_func_name"><span>pgx_func_name:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pg_abi: proc pgx_func_name(h: PgxFuncHandle): cstring" href="pg_abi.html#pgx_func_name%2CPgxFuncHandle">pg_abi: proc pgx_func_name(h: PgxFuncHandle): cstring</a></li>
+          </ul></dd>
+<dt><a name="pgx_func_oid" href="#pgx_func_oid"><span>pgx_func_oid:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pg_abi: proc pgx_func_oid(h: PgxFuncHandle): Oid" href="pg_abi.html#pgx_func_oid%2CPgxFuncHandle">pg_abi: proc pgx_func_oid(h: PgxFuncHandle): Oid</a></li>
+          </ul></dd>
+<dt><a name="pgx_func_open_safe" href="#pgx_func_open_safe"><span>pgx_func_open_safe:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pg_abi: proc pgx_func_open_safe(fnOid: Oid; expectedNargs: cint; expectedArgTypes: ptr Oid;
+                   expectedRetType: Oid; maxVolatility: cchar;
+                   outErrcode: ptr cint; errbuf: cstring; errbufLen: csize_t): PgxFuncHandle" href="pg_abi.html#pgx_func_open_safe%2COid%2Ccint%2Cptr.Oid%2COid%2Ccchar%2Cptr.cint%2Ccstring%2Ccsize_t">pg_abi: proc pgx_func_open_safe(fnOid: Oid; expectedNargs: cint; expectedArgTypes: ptr Oid;
+                   expectedRetType: Oid; maxVolatility: cchar;
+                   outErrcode: ptr cint; errbuf: cstring; errbufLen: csize_t): PgxFuncHandle</a></li>
+          </ul></dd>
 <dt><a name="pgxFunctions" href="#pgxFunctions"><span>pgxFunctions:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="cache: const pgxFunctions" href="cache.html#pgxFunctions">cache: const pgxFunctions</a></li>
+          </ul></dd>
+<dt><a name="pgx_func_volatility" href="#pgx_func_volatility"><span>pgx_func_volatility:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pg_abi: proc pgx_func_volatility(h: PgxFuncHandle): cchar" href="pg_abi.html#pgx_func_volatility%2CPgxFuncHandle">pg_abi: proc pgx_func_volatility(h: PgxFuncHandle): cchar</a></li>
           </ul></dd>
 <dt><a name="pgx_get_array_type_oid" href="#pgx_get_array_type_oid"><span>pgx_get_array_type_oid:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -5257,9 +5433,39 @@
                         errlen: csize_t): pointer" href="pg_abi.html#pgx_numeric_uminus_safe%2Cpointer%2Cptr.bool%2Ccstring%2Ccsize_t">pg_abi: proc pgx_numeric_uminus_safe(a: pointer; hadErr: ptr bool; errbuf: cstring;
                         errlen: csize_t): pointer</a></li>
           </ul></dd>
+<dt><a name="pgxOid" href="#pgxOid"><span>pgxOid:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxOid[F: PgFuncAny](_: typedesc[F]): Oid" href="pgfunc.html#pgxOid%2Ctypedesc%5BF%5D">pgfunc: proc pgxOid[F: PgFuncAny](_: typedesc[F]): Oid</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxOid(_: typedesc[PgRegClass]): Oid" href="pgfunc.html#pgxOid%2Ctypedesc%5BPgRegClass%5D">pgfunc: proc pgxOid(_: typedesc[PgRegClass]): Oid</a></li>
+          </ul></dd>
 <dt><a name="pgxOnCatchRestore" href="#pgxOnCatchRestore"><span>pgxOnCatchRestore:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="reports: proc pgxOnCatchRestore(p: pointer)" href="reports.html#pgxOnCatchRestore%2Cpointer">reports: proc pgxOnCatchRestore(p: pointer)</a></li>
+          </ul></dd>
+<dt><a name="pgxOpenFunc" href="#pgxOpenFunc"><span>pgxOpenFunc:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxOpenFunc[F](_: typedesc[F]; fnOid: Oid; maxVol: PgVolatility = pvVolatile): F" href="pgfunc.html#pgxOpenFunc%2Ctypedesc%5BF%5D%2COid%2CPgVolatility">pgfunc: proc pgxOpenFunc[F](_: typedesc[F]; fnOid: Oid; maxVol: PgVolatility = pvVolatile): F</a></li>
+          </ul></dd>
+<dt><a name="pgxOpenFunc0" href="#pgxOpenFunc0"><span>pgxOpenFunc0:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxOpenFunc0[R](fnOid: Oid; maxVol: PgVolatility = pvVolatile): PgFunc0[R]" href="pgfunc.html#pgxOpenFunc0%2COid%2CPgVolatility">pgfunc: proc pgxOpenFunc0[R](fnOid: Oid; maxVol: PgVolatility = pvVolatile): PgFunc0[R]</a></li>
+          </ul></dd>
+<dt><a name="pgxOpenFunc1" href="#pgxOpenFunc1"><span>pgxOpenFunc1:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxOpenFunc1[A, R](fnOid: Oid; maxVol: PgVolatility = pvVolatile): PgFunc1[A, R]" href="pgfunc.html#pgxOpenFunc1%2COid%2CPgVolatility">pgfunc: proc pgxOpenFunc1[A, R](fnOid: Oid; maxVol: PgVolatility = pvVolatile): PgFunc1[A, R]</a></li>
+          </ul></dd>
+<dt><a name="pgxOpenFunc2" href="#pgxOpenFunc2"><span>pgxOpenFunc2:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxOpenFunc2[A, B, R](fnOid: Oid; maxVol: PgVolatility = pvVolatile): PgFunc2[A,
+    B, R]" href="pgfunc.html#pgxOpenFunc2%2COid%2CPgVolatility">pgfunc: proc pgxOpenFunc2[A, B, R](fnOid: Oid; maxVol: PgVolatility = pvVolatile): PgFunc2[A,
+    B, R]</a></li>
+          </ul></dd>
+<dt><a name="pgxOpenFunc3" href="#pgxOpenFunc3"><span>pgxOpenFunc3:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxOpenFunc3[A, B, C, R](fnOid: Oid; maxVol: PgVolatility = pvVolatile): PgFunc3[
+    A, B, C, R]" href="pgfunc.html#pgxOpenFunc3%2COid%2CPgVolatility">pgfunc: proc pgxOpenFunc3[A, B, C, R](fnOid: Oid; maxVol: PgVolatility = pvVolatile): PgFunc3[
+    A, B, C, R]</a></li>
           </ul></dd>
 <dt><a name="pgxOutput" href="#pgxOutput"><span>pgxOutput:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -5467,6 +5673,12 @@
 <li><a class="reference external"
           data-doc-search-tag="plugin_api: macro pgxSql(id: static[string]; ddl: static[string]; phase: static[string] = &quot;post&quot;): untyped" href="plugin_api.html#pgxSql.m%2Cstatic%5Bstring%5D%2Cstatic%5Bstring%5D%2Cstatic%5Bstring%5D">plugin_api: macro pgxSql(id: static[string]; ddl: static[string]; phase: static[string] = &quot;post&quot;): untyped</a></li>
           </ul></dd>
+<dt><a name="pgxSqlType" href="#pgxSqlType"><span>pgxSqlType:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxSqlType[F: PgFuncAny](_: typedesc[F]): string" href="pgfunc.html#pgxSqlType%2Ctypedesc%5BF%5D">pgfunc: proc pgxSqlType[F: PgFuncAny](_: typedesc[F]): string</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxSqlType(_: typedesc[PgRegClass]): string" href="pgfunc.html#pgxSqlType%2Ctypedesc%5BPgRegClass%5D">pgfunc: proc pgxSqlType(_: typedesc[PgRegClass]): string</a></li>
+          </ul></dd>
 <dt><a name="pgxSrfNames" href="#pgxSrfNames"><span>pgxSrfNames:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="cache: const pgxSrfNames" href="cache.html#pgxSrfNames">cache: const pgxSrfNames</a></li>
@@ -5490,6 +5702,12 @@
 <dt><a name="pgxTextReadBuf" href="#pgxTextReadBuf"><span>pgxTextReadBuf:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="strings: proc pgxTextReadBuf(t: PgText): lent array[0 .. 0x3FFFFFFF, char]" href="strings.html#pgxTextReadBuf%2CPgText">strings: proc pgxTextReadBuf(t: PgText): lent array[0 .. 0x3FFFFFFF, char]</a></li>
+          </ul></dd>
+<dt><a name="pgxToDatum" href="#pgxToDatum"><span>pgxToDatum:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxToDatum[F: PgFuncAny](fn: F): Datum" href="pgfunc.html#pgxToDatum%2CF">pgfunc: proc pgxToDatum[F: PgFuncAny](fn: F): Datum</a></li>
+          <li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc pgxToDatum(rc: PgRegClass): Datum" href="pgfunc.html#pgxToDatum%2CPgRegClass">pgfunc: proc pgxToDatum(rc: PgRegClass): Datum</a></li>
           </ul></dd>
 <dt><a name="pgxType" href="#pgxType"><span>pgxType:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -5697,6 +5915,10 @@
 <li><a class="reference external"
           data-doc-search-tag="bgworker: proc PushActiveSnapshot(snapshot: PgSnapshot)" href="bgworker.html#PushActiveSnapshot%2CPgSnapshot">bgworker: proc PushActiveSnapshot(snapshot: PgSnapshot)</a></li>
           </ul></dd>
+<dt><a name="pvImmutable" href="#pvImmutable"><span>pvImmutable:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: PgVolatility.pvImmutable" href="pgfunc.html#pvImmutable">pgfunc: PgVolatility.pvImmutable</a></li>
+          </ul></dd>
 <dt><a name="pvkBorrowed" href="#pvkBorrowed"><span>pvkBorrowed:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="vector: PgVectorKind.pvkBorrowed" href="vector.html#pvkBorrowed">vector: PgVectorKind.pvkBorrowed</a></li>
@@ -5708,6 +5930,14 @@
 <dt><a name="pvkOwned" href="#pvkOwned"><span>pvkOwned:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="vector: PgVectorKind.pvkOwned" href="vector.html#pvkOwned">vector: PgVectorKind.pvkOwned</a></li>
+          </ul></dd>
+<dt><a name="pvStable" href="#pvStable"><span>pvStable:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: PgVolatility.pvStable" href="pgfunc.html#pvStable">pgfunc: PgVolatility.pvStable</a></li>
+          </ul></dd>
+<dt><a name="pvVolatile" href="#pvVolatile"><span>pvVolatile:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: PgVolatility.pvVolatile" href="pgfunc.html#pvVolatile">pgfunc: PgVolatility.pvVolatile</a></li>
           </ul></dd>
 <dt><a name="Query" href="#Query"><span>Query:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -5829,6 +6059,14 @@
 <li><a class="reference external"
           data-doc-search-tag="datum: const RECORDOID" href="datum.html#RECORDOID">datum: const RECORDOID</a></li>
           </ul></dd>
+<dt><a name="REGCLASSARRAYOID" href="#REGCLASSARRAYOID"><span>REGCLASSARRAYOID:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="datum: const REGCLASSARRAYOID" href="datum.html#REGCLASSARRAYOID">datum: const REGCLASSARRAYOID</a></li>
+          </ul></dd>
+<dt><a name="REGCLASSOID" href="#REGCLASSOID"><span>REGCLASSOID:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="datum: const REGCLASSOID" href="datum.html#REGCLASSOID">datum: const REGCLASSOID</a></li>
+          </ul></dd>
 <dt><a name="RegisterBackgroundWorker" href="#RegisterBackgroundWorker"><span>RegisterBackgroundWorker:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="bgworker: proc RegisterBackgroundWorker(worker: ptr BackgroundWorker)" href="bgworker.html#RegisterBackgroundWorker%2Cptr.BackgroundWorker">bgworker: proc RegisterBackgroundWorker(worker: ptr BackgroundWorker)</a></li>
@@ -5914,6 +6152,18 @@
 <dt><a name="registerXactCallback" href="#registerXactCallback"><span>registerXactCallback:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="xact: proc registerXactCallback(cb: XactCallbackProc): XactHandle" href="xact.html#registerXactCallback%2CXactCallbackProc">xact: proc registerXactCallback(cb: XactCallbackProc): XactHandle</a></li>
+          </ul></dd>
+<dt><a name="REGPROCEDUREARRAYOID" href="#REGPROCEDUREARRAYOID"><span>REGPROCEDUREARRAYOID:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="datum: const REGPROCEDUREARRAYOID" href="datum.html#REGPROCEDUREARRAYOID">datum: const REGPROCEDUREARRAYOID</a></li>
+          </ul></dd>
+<dt><a name="REGPROCEDUREOID" href="#REGPROCEDUREOID"><span>REGPROCEDUREOID:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="datum: const REGPROCEDUREOID" href="datum.html#REGPROCEDUREOID">datum: const REGPROCEDUREOID</a></li>
+          </ul></dd>
+<dt><a name="REGPROCOID" href="#REGPROCOID"><span>REGPROCOID:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="datum: const REGPROCOID" href="datum.html#REGPROCOID">datum: const REGPROCOID</a></li>
           </ul></dd>
 <dt><a name="release" href="#release"><span>release:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -7743,6 +7993,10 @@
 <li><a class="reference external"
           data-doc-search-tag="pragmas: template volatile()" href="pragmas.html#volatile.t">pragmas: template volatile()</a></li>
           </ul></dd>
+<dt><a name="volatility" href="#volatility"><span>volatility:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="pgfunc: proc volatility[F: PgFuncAny](fn: F): PgVolatility" href="pgfunc.html#volatility%2CF">pgfunc: proc volatility[F: PgFuncAny](fn: F): PgVolatility</a></li>
+          </ul></dd>
 <dt><a name="WaitEvent" href="#WaitEvent"><span>WaitEvent:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="bgworker: object WaitEvent" href="bgworker.html#WaitEvent">bgworker: object WaitEvent</a></li>
@@ -7895,13 +8149,13 @@
 <li><a class="reference external"
           data-doc-search-tag="bgworker: proc wlSocketClosed(): uint32" href="bgworker.html#wlSocketClosed">bgworker: proc wlSocketClosed(): uint32</a></li>
           </ul></dd>
-<dt><a name="wlSocketConnected" href="#wlSocketConnected"><span>wlSocketConnected:</span></a></dt><dd><ul class="simple">
-<li><a class="reference external"
-          data-doc-search-tag="bgworker: proc wlSocketConnected(): uint32" href="bgworker.html#wlSocketConnected">bgworker: proc wlSocketConnected(): uint32</a></li>
-          </ul></dd>
 <dt><a name="WL_SOCKET_CONNECTED" href="#WL_SOCKET_CONNECTED"><span>WL_SOCKET_CONNECTED:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
           data-doc-search-tag="bgworker: const WL_SOCKET_CONNECTED" href="bgworker.html#WL_SOCKET_CONNECTED">bgworker: const WL_SOCKET_CONNECTED</a></li>
+          </ul></dd>
+<dt><a name="wlSocketConnected" href="#wlSocketConnected"><span>wlSocketConnected:</span></a></dt><dd><ul class="simple">
+<li><a class="reference external"
+          data-doc-search-tag="bgworker: proc wlSocketConnected(): uint32" href="bgworker.html#wlSocketConnected">bgworker: proc wlSocketConnected(): uint32</a></li>
           </ul></dd>
 <dt><a name="WL_SOCKET_READABLE" href="#WL_SOCKET_READABLE"><span>WL_SOCKET_READABLE:</span></a></dt><dd><ul class="simple">
 <li><a class="reference external"
@@ -8029,7 +8283,7 @@
       <div class="twelve-columns footer">
         <span class="nim-sprite"></span>
         <br>
-        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-27 22:44:13 UTC</small>
+        <small style="color: var(--hint);">Made with Nim. Generated: 2026-12-28 01:21:24 UTC</small>
       </div>
     </div>
   </div>
