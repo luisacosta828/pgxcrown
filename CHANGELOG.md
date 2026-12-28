@@ -7,12 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-27
+
 ### Added
 - **Typed Function Handles (`PgFunc0..3`) & `PgRegClass`**: Added validated, ARC-managed `regprocedure` handles (`PgFunc0[R]`–`PgFunc3[A, B, C, R]`, `PgVolatility`, explicit `.call`/`.callOpt`, introspection, `PgCodec` hooks, SPI decoding, nested `PgFunc`/`Option`/`seq`, composite/`JsonNode` marshaling) backed by `c_headers/pgx_func.h` (exact `PROCOID` signature validation, PG 14–18 `ACL_EXECUTE` checks, volatility hierarchy enforcement, two-context lifetime with `MemoryContextCallback`, and internal subtransaction isolation in `pgx_func_call_safe`), plus `PgRegClass` (`regclass`) DDL/macro support and full PG 14–18 E2E coverage (`tests/pgfunc_suite/`).
 - **Custom Aggregates v1 (`{.pgxAggregate.}`)**: Declarative PostgreSQL `CREATE AGGREGATE` support for both defunctionalized `object` state (`STYPE = internal` inside `aggcontext` with deterministic ARC `MemoryContextCallback` cleanup) and `distinct Scalar` state, including `mixin` hooks (`init`, `onEmpty`, `serialize`, `deserialize`), automatic POD serialization, recursive compile-time borrowed-view rejection (`checkNoBorrowedViews`), `parallelSafe`/`parallelRestricted`, `finalfuncModify`, 0-arg `(*)`, overloading, `pgxBindAggregate`, `SchemaSnapshot` migrations, and full PG 14–18 E2E coverage (`tests/aggregates_suite/`).
+- **Progressive Examples 14 & 15**: Added `examples/14_custom_aggregates/` and `examples/15_regprocedure_pipelines/` (verified across PostgreSQL 14–18) and updated `README.md` / `examples/README.md` to `01 → 15`.
 
 ### Changed
 - Replaced `DirectFunctionCall` inter-UDF round-trip stubs with direct native Nim calls (`buildPureNimProc` + thin V1 adapter in `pgxmacros.nim` and `private/macros/abi.nim`), eliminating `Datum` double-boxing and restoring native `try/except`, `finally`, and ARC destructors across UDF boundaries.
+- Switched `.github/workflows/build.yml` to dynamic auto-discovery of `tests/*/tests/sql` E2E suites (matching `scripts/test_matrix.sh`), and restricted `.github/workflows/docker-ghcr.yml` versioned `:14-x.y.z`..`:18-x.y.z` tags strictly to `refs/tags/v*` pushes.
+- Split `private/macros/aggregates.nim` → `private/macros/agg_codegen.nim` so `docs/api/` publishes separate `aggregates.html` and `agg_codegen.html` pages (50 HTML pages, 0 warnings).
 
 ### Fixed
 - Replaced remaining unguarded `numeric_out` / `enum_out` calls with `PG_TRY`-safe helpers (`pgx_numeric_out_safe`, `pgx_enum_oid_to_label`) and removed 10 obsolete unguarded numeric helpers plus `pgx_direct_call0`/`pgx_direct_call_n` from `c_headers/pgx_types.h`.

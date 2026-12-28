@@ -59,8 +59,6 @@ jobs:
               exit 1
             fi
             TAGS="${TAGS},${REPO}:${PG_VER}-${TAG_VER}"
-          elif [ -n "${PKG_VER}" ]; then
-            TAGS="${TAGS},${REPO}:${PG_VER}-${PKG_VER}"
           fi
 
           if [ "${PG_VER}" = "18" ]; then

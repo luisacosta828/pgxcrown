@@ -2,28 +2,28 @@
 
 Official all-in-one container images pairing each PostgreSQL major version (`14`, `15`, `16`, `17`, `18`) with its matching `postgresql-server-dev-<ver>` headers, `gcc`, **Nim 2.4.0 + Nimble**, and **pgxcrown** (`pgxtool`) ready to compile, install, and test native extensions inside the container.
 
-## Option A: Prebuilt Images from GHCR (`v0.34.0`)
+## Option A: Prebuilt Images from GHCR (`v0.35.0`)
 
 Published images live on GitHub Container Registry (`linux/amd64`, matching upstream `nimlang/nim:2.4.0`):
 
 | PostgreSQL | Rolling Major Tag | Pinned Release Tag |
 | :--- | :--- | :--- |
-| **PostgreSQL 18** | `ghcr.io/luisacosta828/pgxcrown:18` / `:latest` | `ghcr.io/luisacosta828/pgxcrown:18-0.34.0` |
-| **PostgreSQL 17** | `ghcr.io/luisacosta828/pgxcrown:17` | `ghcr.io/luisacosta828/pgxcrown:17-0.34.0` |
-| **PostgreSQL 16** | `ghcr.io/luisacosta828/pgxcrown:16` | `ghcr.io/luisacosta828/pgxcrown:16-0.34.0` |
-| **PostgreSQL 15** | `ghcr.io/luisacosta828/pgxcrown:15` | `ghcr.io/luisacosta828/pgxcrown:15-0.34.0` |
-| **PostgreSQL 14** | `ghcr.io/luisacosta828/pgxcrown:14` | `ghcr.io/luisacosta828/pgxcrown:14-0.34.0` |
+| **PostgreSQL 18** | `ghcr.io/luisacosta828/pgxcrown:18` / `:latest` | `ghcr.io/luisacosta828/pgxcrown:18-0.35.0` |
+| **PostgreSQL 17** | `ghcr.io/luisacosta828/pgxcrown:17` | `ghcr.io/luisacosta828/pgxcrown:17-0.35.0` |
+| **PostgreSQL 16** | `ghcr.io/luisacosta828/pgxcrown:16` | `ghcr.io/luisacosta828/pgxcrown:16-0.35.0` |
+| **PostgreSQL 15** | `ghcr.io/luisacosta828/pgxcrown:15` | `ghcr.io/luisacosta828/pgxcrown:15-0.35.0` |
+| **PostgreSQL 14** | `ghcr.io/luisacosta828/pgxcrown:14` | `ghcr.io/luisacosta828/pgxcrown:14-0.35.0` |
 
 ```bash
 # Refresh via pgxtool (recommended)
 pgxtool pull --pg 18
 pgxtool pull --all
-pgxtool pull --pg 16 --release 0.34.0
+pgxtool pull --pg 16 --release 0.35.0
 pgxtool pull --all --build   # rebuild local pgxcrown:<ver> from docker/Dockerfile
 
 # Or pull directly with Docker
 docker pull ghcr.io/luisacosta828/pgxcrown:17
-docker pull ghcr.io/luisacosta828/pgxcrown:16-0.34.0
+docker pull ghcr.io/luisacosta828/pgxcrown:16-0.35.0
 ```
 
 ## Option B: Build Images Locally
