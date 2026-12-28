@@ -158,30 +158,21 @@ jobs:
             rm -rf "$TMP_VERIFY_HOME"
           '
 
-      - name: Run All 20 E2E Regression Suites (PG ${{ matrix.pg_version }})
+      - name: Run All Auto-Discovered E2E Suites (PG ${{ matrix.pg_version }})
         run: |
-          for suite in \
-            arch_v30_suite \
-            arrays_suite \
-            defaults_and_nulls \
-            guc_security_suite \
-            hooks_composable_suite \
-            integrity_suite \
-            ipc_dsm_suite \
-            json_suite \
-            null_defense_suite \
-            panic_shield \
-            pg_ast_lens \
-            pgtry_guard \
-            plugin_extensibility_suite \
-            security_suite \
-            shmem_preload_suite \
-            spi_binary_suite \
-            srf_suite \
-            types_v29_suite \
-            v32_v33_interop_suite \
-            xact_callbacks_suite
-          do
+          shopt -s nullglob
+          mapfile -t suites < <(
+            for d in tests/*/; do
+              if [ -d "${d}tests/sql" ]; then
+                basename "${d%/}"
+              fi
+            done | LC_ALL=C sort
+          )
+          if [ "${#suites[@]}" -eq 0 ]; then
+            echo "❌ No E2E test suites found under tests/*/tests/sql"
+            exit 1
+          fi
+          for suite in "${suites[@]}"; do
             echo "==> Running E2E suite: tests/$suite (PG ${{ matrix.pg_version }})"
             pgxtool test "tests/$suite" --pg "${{ matrix.pg_version }}"
           done
@@ -233,7 +224,7 @@ jobs:
             pgxtool test "$tpl_prj" --pg "${{ matrix.pg_version }}"
           done
 
-      - name: Run Progressive Examples 01–13 (PG 18)
+      - name: Run Progressive Examples (PG 18)
         if: matrix.pg_version == '18'
         run: |
           shopt -s nullglob

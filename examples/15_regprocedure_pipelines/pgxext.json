@@ -1,0 +1,6 @@
+{
+  "version": "0.1.0",
+  "comment": "Pgxcrown example 15: typed PgFunc (regprocedure) & PgRegClass pipelines",
+  "relocatable": true,
+  "trusted": true
+}

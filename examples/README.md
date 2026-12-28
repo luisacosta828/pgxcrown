@@ -1,10 +1,10 @@
-# Pgxcrown Progressive Examples (01 → 14)
+# Pgxcrown Progressive Examples (01 → 15)
 
-A step-by-step learning path for building, auditing, and testing **PostgreSQL 14–18** extensions with **Pgxcrown (Nim + C)**. Each lesson builds incrementally on the previous one—with annotated Nim source headers and inline comments explaining the exact Pgxcrown features introduced at each step—including the **Lesson 13 shared-memory key-value cache** and **Lesson 14 declarative custom aggregates**.
+A step-by-step learning path for building, auditing, and testing **PostgreSQL 14–18** extensions with **Pgxcrown (Nim + C)**. Each lesson builds incrementally on the previous one—with annotated Nim source headers and inline comments explaining the exact Pgxcrown features introduced at each step—including the **Lesson 13 shared-memory key-value cache**, **Lesson 14 declarative custom aggregates**, and **Lesson 15 typed `regprocedure` pipelines**.
 
 ---
 
-## Progressive Learning Path (01 → 14)
+## Progressive Learning Path (01 → 15)
 
 | # | Example | Level | Key Features Covered | Requires `shared_preload_libraries`? |
 |:-:|:--------|:-----:|:---------------------|:------------------------------------:|
@@ -22,6 +22,7 @@ A step-by-step learning path for building, auditing, and testing **PostgreSQL 14
 | **12** | [`12_plugins_and_custom_templates/`](12_plugins_and_custom_templates/) | Production / Architecture | Dual extensibility: reusable Nim plugin (`plugin_api`: `pgxSql` `pre`/`post`, `mixin` traits, `registerPgxPluginInit` + Binary SPI v2) and external project scaffolding template (`custom_template/` for `pgxtool new --template`) | No |
 | **13** | [`13_shmem_kv_cache/`](13_shmem_kv_cache/) | **Capstone** | Combines Lessons 01–12 into a multi-module in-memory key-value cache: 16-shard `LWLock` tranche, POD `{.pgxShmem.}` storage, TTL/LRU eviction, rate limiters, lease locks, hashes/lists/sets/sorted sets, bounded streams, `Async_Notify` Pub/Sub, `pg_kv.*` GUCs, and a background TTL sweeper | **Yes (`tests/preload`)** |
 | **14** | [`14_custom_aggregates/`](14_custom_aggregates/) | Advanced | Declarative custom aggregates (`{.pgxAggregate.}`) with `mixin` hooks (`step`, `finalize`, `init`, `onEmpty`, `combine`, `serialize`, `deserialize`), direct `distinct Scalar` `STYPE`, POD auto-serialization, ARC `internal` state in `aggcontext`, and `PARALLEL = SAFE` | No |
+| **15** | [`15_regprocedure_pipelines/`](15_regprocedure_pipelines/) | Advanced | Typed `PgFunc0..3` (`regprocedure`) & `PgRegClass` (`regclass`) via `PgCodec`: explicit `.call`/`.callOpt`, exact OID matching, functions returning `PgFunc`, SPI `fetch` decoding table-driven `jsonb` pipelines, and streaming `iterator` SRFs | No |
 
 ---
 
@@ -103,7 +104,7 @@ pgxtool test ./my_ext --all
 
 ## Benchmarks & Stress Workloads
 
-Standalone benchmark and stress workloads live under [`benchmarks/`](benchmarks/) so the top level stays focused on the `01` → `14` learning path:
+Standalone benchmark and stress workloads live under [`benchmarks/`](benchmarks/) so the top level stays focused on the `01` → `15` learning path:
 
 ### [`benchmarks/payment_benchmark.sql`](benchmarks/payment_benchmark.sql)
 Generates a realistic 10,000-row transactional `payments` table and `payments_history` archive table for benchmarking Pgxcrown **Background Workers (`pgxWorker` / `bgWorker`)** doing batch archival.
