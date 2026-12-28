@@ -253,7 +253,7 @@ proc wrapIteratorReturn*(iterBody: NimNode, fn: NimNode, flags: RoutinePragmaFla
   let itemDatumIdent = ident("itemDatum")
 
   var firstCallParams = newNimNode(nnkVarSection)
-  buildParamDecls(fn, firstCallParams, cloneInCtx = true, addUserResult = false)
+  buildParamDecls(fn, firstCallParams, cloneInCtx = true, addUserResult = false, flags = flags)
 
   let iterBodyWithGuard = newStmtList(newCall(bindSym("checkStackDepth")), iterBody)
   let anonIterExpr = newTree(

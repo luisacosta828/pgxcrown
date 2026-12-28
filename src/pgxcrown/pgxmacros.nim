@@ -25,12 +25,12 @@ import ./datatypes/datum
 import ./reports/reports
 import ./private/macros/[cache, checks, ast, abi, returns, agg_codegen]
 
-proc analyzeFnBody(fn: NimNode): NimNode {.compileTime.} =
+proc analyzeFnBody(fn: NimNode, flags: RoutinePragmaFlags = default(RoutinePragmaFlags)): NimNode {.compileTime.} =
   ## Unpacks PostgreSQL arguments into local variables and rewrites `fn.body`
   ## using the Layer 3 AST analyzer.
   result = newTree(nnkStmtList)
   var varSection = newNimNode(nnkVarSection)
-  buildParamDecls(fn, varSection, cloneInCtx = false, addUserResult = true)
+  buildParamDecls(fn, varSection, cloneInCtx = false, addUserResult = true, flags = flags)
   result.add varSection
   for item in fn.body:
     result.add analyzeNode(item)
@@ -98,7 +98,7 @@ proc generatePgxWrapper(
 
     var adapterBody = newStmtList()
     var varSection = newNimNode(nnkVarSection)
-    let argSyms = buildAdapterParamDecls(fn, varSection)
+    let argSyms = buildAdapterParamDecls(fn, varSection, flags)
     if varSection.len > 0:
       adapterBody.add(varSection)
     let directCall = newCall(ident(fnBaseName), argSyms)
@@ -137,7 +137,7 @@ proc generatePgxWrapper(
           iterStmts.add analyzeNode(item, rewriteResult = false)
         wrapIteratorReturn(iterStmts, fn, flags)
       else:
-        var analyzed = analyzeFnBody(fn)
+        var analyzed = analyzeFnBody(fn, flags)
         let retTypeStr = if fn.params[0].kind != nnkEmpty: fn.params[0].repr else: ""
         let isOptionReturn = fn.params[0].kind == nnkBracketExpr and fn.params[0][0].repr == "Option"
         let isSeqReturn = retTypeStr.startsWith("seq[")

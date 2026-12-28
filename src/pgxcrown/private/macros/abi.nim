@@ -155,7 +155,58 @@ proc normalizeNumericSeqType*(ptype: string): tuple[isVec: bool, vecTypeStr: str
 # Parameter Fetching & Memory-Context Cloning
 # -----------------------------------------------------------------------------
 
+proc hasOuterBracketType*(dt: string, prefix: string): bool {.compileTime.} =
+  ## Returns `true` when `dt` starts with `prefix` (ending in `'['`), ends with
+  ## `']'`, and that opening `'['` matches the final `']'` with balanced nesting.
+  if not dt.startsWith(prefix) or not dt.endsWith("]"):
+    return false
+  var depth = 0
+  for i in (prefix.len - 1) ..< dt.len:
+    if dt[i] == '[':
+      inc depth
+    elif dt[i] == ']':
+      dec depth
+      if depth == 0 and i < dt.len - 1:
+        return false
+  depth == 0
+
+proc isPgFuncType*(dt: string): bool {.compileTime.} =
+  ## Returns `true` for `PgFunc0[...]..PgFunc3[...]` (including nested brackets).
+  let clean = stripStars(dt)
+  hasOuterBracketType(clean, "PgFunc0[") or
+  hasOuterBracketType(clean, "PgFunc1[") or
+  hasOuterBracketType(clean, "PgFunc2[") or
+  hasOuterBracketType(clean, "PgFunc3[")
+
+proc isPgRegClassType*(dt: string): bool {.compileTime.} =
+  ## Returns `true` for `PgRegClass`.
+  stripStars(dt) == "PgRegClass"
+
+proc isPgFuncOrRegClassSeq*(dt: string): bool {.compileTime.} =
+  ## Returns `true` for `seq[PgFunc0..3[...]]` or `seq[PgRegClass]`.
+  let clean = stripStars(dt)
+  if not hasOuterBracketType(clean, "seq["):
+    return false
+  let inner = stripStars(clean[4 .. ^2])
+  isPgFuncType(inner) or isPgRegClassType(inner)
+
+proc callerVolNode*(flags: RoutinePragmaFlags): NimNode {.compileTime.} =
+  ## Maps caller routine volatility pragmas to the matching `PgVolatility` enum symbol.
+  ## TODO(integrator): after importing `../../runtime/pgfunc`, replace `ident(...)`
+  ## with `bindSym(...)` for strict macro hygiene.
+  if flags.isImmutable: ident("pvImmutable")
+  elif flags.isStable: ident("pvStable")
+  else: ident("pvVolatile")
+
+proc buildOpenPgFuncExpr*(typeNode: NimNode, oidExpr: NimNode, flags: RoutinePragmaFlags): NimNode {.compileTime.} =
+  ## Builds `pgxOpenFunc(TypeNode, oidExpr, callerVol)` for unpacking `PgFunc0..3` parameters.
+  ## TODO(integrator): after importing `../../runtime/pgfunc`, replace `ident("pgxOpenFunc")`
+  ## with `bindSym("pgxOpenFunc")` for strict macro hygiene.
+  newCall(ident("pgxOpenFunc"), typeNode.copyNimTree(), oidExpr, callerVolNode(flags))
+
 proc pgxParamGetter(dt: string): string {.compileTime.} =
+  if isPgRegClassType(dt) or isPgFuncType(dt):
+    return "getOid"
   case dt
   of "int", "int64", "clonglong": "getInt64"
   of "int32", "cint": "getInt32"
@@ -233,11 +284,15 @@ proc isBuiltinParamOrSeq*(dt: string): bool {.compileTime.} =
     "seq[PgUuid]", "seq[PgBytea]", "seq[PgDate]", "seq[PgTimestamp]",
     "seq[PgTimestampTz]", "seq[PgInterval]", "seq[PgNumeric]",
     "seq[JsonNode]", "seq[Jsonb]", "seq[jsonb]"
-  ] or dt.startsWith("PgVector[")
+  ] or dt.startsWith("PgVector[") or isPgFuncType(dt) or isPgRegClassType(dt) or isPgFuncOrRegClassSeq(dt)
 
 proc zeroExprForType*(dt: string, typeNode: NimNode): NimNode {.compileTime.} =
   ## Returns the safe default zero expression when a non-`Option`, non-defaulted
   ## SQL argument arrives as `NULL`, or `newEmptyNode()` for composite records.
+  if isPgRegClassType(dt):
+    return newCall(typeNode.copyNimTree(), newCall(bindSym("Oid"), newLit(0'u32)))
+  if isPgFuncType(dt):
+    return newCall(ident("default"), typeNode.copyNimTree())
   case dt
   of "string": newLit("")
   of "cstring": newLit("")
@@ -320,8 +375,56 @@ proc wrapCtxCloneExpr*(expr: NimNode, dtNorm: string, cloneInCtx: bool): NimNode
     else:
       expr
 
-proc buildRawParamFetch*(dt: string, typeNode: NimNode, argIdxNode: NimNode, forOption: bool): NimNode {.compileTime.} =
+proc buildRawParamFetch*(
+  dt: string,
+  typeNode: NimNode,
+  argIdxNode: NimNode,
+  forOption: bool,
+  flags: RoutinePragmaFlags = default(RoutinePragmaFlags)
+): NimNode {.compileTime.} =
   ## Builds the AST expression extracting SQL argument `argIdxNode` as Nim type `dt`.
+  let cleanDt = stripStars(dt)
+  if isPgRegClassType(cleanDt):
+    return newCall(typeNode.copyNimTree(), newCall(bindSym("getOid"), argIdxNode))
+  if isPgFuncType(cleanDt):
+    return buildOpenPgFuncExpr(typeNode, newCall(bindSym("getOid"), argIdxNode), flags)
+  if hasOuterBracketType(cleanDt, "seq["):
+    let elemStr = stripStars(cleanDt[4 .. ^2])
+    if isPgRegClassType(elemStr):
+      let rawSym = genSym(nskLet, "pgxRegClassOids")
+      let outSym = genSym(nskVar, "pgxRegClasses")
+      let idxSym = genSym(nskForVar, "i")
+      let oidSym = genSym(nskForVar, "o")
+      let elemTyNode =
+        if typeNode.kind == nnkBracketExpr and typeNode.len >= 2: typeNode[1].copyNimTree()
+        else: ident("PgRegClass")
+      let getArrOidSym = bindSym("getArrayOid")
+      let getDatumSym = bindSym("getDatum")
+      return quote do:
+        block:
+          let `rawSym` = `getArrOidSym`(`getDatumSym`(`argIdxNode`))
+          var `outSym` = newSeq[`elemTyNode`](`rawSym`.len)
+          for `idxSym`, `oidSym` in `rawSym`:
+            `outSym`[`idxSym`] = `elemTyNode`(`oidSym`)
+          `outSym`
+    elif isPgFuncType(elemStr):
+      let rawSym = genSym(nskLet, "pgxFuncOids")
+      let outSym = genSym(nskVar, "pgxFuncs")
+      let idxSym = genSym(nskForVar, "i")
+      let oidSym = genSym(nskForVar, "o")
+      let elemTyNode =
+        if typeNode.kind == nnkBracketExpr and typeNode.len >= 2: typeNode[1].copyNimTree()
+        else: parseExpr(elemStr)
+      let openExpr = buildOpenPgFuncExpr(elemTyNode, oidSym, flags)
+      let getArrOidSym = bindSym("getArrayOid")
+      let getDatumSym = bindSym("getDatum")
+      return quote do:
+        block:
+          let `rawSym` = `getArrOidSym`(`getDatumSym`(`argIdxNode`))
+          var `outSym` = newSeq[`elemTyNode`](`rawSym`.len)
+          for `idxSym`, `oidSym` in `rawSym`:
+            `outSym`[`idxSym`] = `openExpr`
+          `outSym`
   if isEnumType(dt):
     return newCall(newTree(nnkBracketExpr, bindSym("oidToEnum"), ident(dt)),
                    newCall(bindSym("getOid"), argIdxNode))
@@ -330,7 +433,7 @@ proc buildRawParamFetch*(dt: string, typeNode: NimNode, argIdxNode: NimNode, for
     if baseStr == "string":
       let txtFetch = newCall(ident("$"), newCall(bindSym("getPgText"), newCall(bindSym("getDatum"), argIdxNode)))
       return newCall(ident(dt), txtFetch)
-    let baseFetch = buildRawParamFetch(baseStr, ident(baseStr), argIdxNode, forOption = true)
+    let baseFetch = buildRawParamFetch(baseStr, ident(baseStr), argIdxNode, forOption = true, flags = flags)
     return newCall(ident(dt), baseFetch)
   if dt.startsWith("seq["):
     let elemStr = stripStars(dt[4 .. ^2])
@@ -339,7 +442,7 @@ proc buildRawParamFetch*(dt: string, typeNode: NimNode, argIdxNode: NimNode, for
                      newCall(bindSym("getDatum"), argIdxNode))
     elif isDistinctType(elemStr):
       let baseStr = distinctBaseTypeStr(elemStr)
-      let baseSeqFetch = buildRawParamFetch("seq[" & baseStr & "]", newTree(nnkBracketExpr, ident("seq"), ident(baseStr)), argIdxNode, forOption = false)
+      let baseSeqFetch = buildRawParamFetch("seq[" & baseStr & "]", newTree(nnkBracketExpr, ident("seq"), ident(baseStr)), argIdxNode, forOption = false, flags = flags)
       let resSeq = ident("distinctSeqTmp")
       let loopIt = ident("distinctSeqItem")
       let elemIdent = ident(elemStr)
@@ -381,7 +484,8 @@ proc buildParamDeclsImpl(
   varSection: NimNode,
   cloneInCtx: bool,
   addUserResult: bool,
-  keepDeclaredTypes: bool
+  keepDeclaredTypes: bool,
+  flags: RoutinePragmaFlags = default(RoutinePragmaFlags)
 ): seq[NimNode] {.compileTime.} =
   result = @[]
   var argPos = 0
@@ -424,7 +528,7 @@ proc buildParamDeclsImpl(
       let isKnownScalar = isBuiltinParamOrSeq(ptypeNorm) or isEnumParam or isDistinctParam or isEnumOrDistinctSeq
 
       let rawFetch = wrapCtxCloneExpr(
-        buildRawParamFetch(ptypeNorm, innerTypeNode, argIdxNode, forOption = isOptionParam),
+        buildRawParamFetch(ptypeNorm, innerTypeNode, argIdxNode, forOption = isOptionParam, flags = flags),
         ptypeNorm,
         cloneInCtx
       )
@@ -474,17 +578,27 @@ proc buildParamDeclsImpl(
       stripStars(fn.params[0].repr).toLowerAscii != "void":
     varSection.add(newIdentDefs(nnkPragmaExpr.newTree(ident("userResult"), newTree(nnkPragma, ident("used"))), fn.params[0], newEmptyNode()))
 
-proc buildParamDecls*(fn: NimNode, varSection: NimNode, cloneInCtx: bool, addUserResult: bool) {.compileTime.} =
+proc buildParamDecls*(
+  fn: NimNode,
+  varSection: NimNode,
+  cloneInCtx: bool,
+  addUserResult: bool,
+  flags: RoutinePragmaFlags = default(RoutinePragmaFlags)
+) {.compileTime.} =
   ## Populates `varSection` with local variable declarations unpacking every
   ## PostgreSQL argument of `fn`, rewriting `string -> PgText` and numeric
   ## `seq[T] -> PgVector[T]` for inline V1/SRF bodies.
-  discard buildParamDeclsImpl(fn, varSection, cloneInCtx, addUserResult, keepDeclaredTypes = false)
+  discard buildParamDeclsImpl(fn, varSection, cloneInCtx, addUserResult, keepDeclaredTypes = false, flags = flags)
 
-proc buildAdapterParamDecls*(fn: NimNode, varSection: NimNode): seq[NimNode] {.compileTime.} =
+proc buildAdapterParamDecls*(
+  fn: NimNode,
+  varSection: NimNode,
+  flags: RoutinePragmaFlags = default(RoutinePragmaFlags)
+): seq[NimNode] {.compileTime.} =
   ## Populates `varSection` with hygienic `genSym` argument variables keeping
   ## `fn`'s exact declared Nim types, returning the symbols to pass to the
   ## native Nim proc directly (zero shadowing, zero double-boxing).
-  buildParamDeclsImpl(fn, varSection, cloneInCtx = false, addUserResult = false, keepDeclaredTypes = true)
+  buildParamDeclsImpl(fn, varSection, cloneInCtx = false, addUserResult = false, keepDeclaredTypes = true, flags = flags)
 
 # -----------------------------------------------------------------------------
 # Datum Marshaling (delegating built-ins & arrays to `codec` / `arrays`)
@@ -512,6 +626,10 @@ proc buildDatumConvExpr*(typeStr: string, valExpr: NimNode, isPgxOutput: bool = 
   if isPgxOutput:
     return buildSafeCStringDatumExpr(valExpr)
   let clean = stripStars(typeStr)
+  if isPgFuncType(clean) or isPgRegClassType(clean):
+    return newCall(bindSym("toDatum"), valExpr)
+  if isPgFuncOrRegClassSeq(clean):
+    return newCall(bindSym("toPgArray"), valExpr)
   if isDistinctType(clean):
     let baseStr = distinctBaseTypeStr(clean)
     return buildDatumConvExpr(baseStr, newCall(ident(baseStr), valExpr), isPgxOutput = false)

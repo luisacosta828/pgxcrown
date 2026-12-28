@@ -76,6 +76,25 @@ type
     hasInit: bool
     hasOnEmpty: bool
 
+proc hasOuterBracket(dt: string, prefix: string): bool =
+  if not dt.startsWith(prefix) or not dt.endsWith("]"):
+    return false
+  var depth = 0
+  for i in (prefix.len - 1) ..< dt.len:
+    if dt[i] == '[':
+      inc depth
+    elif dt[i] == ']':
+      dec depth
+      if depth == 0 and i < dt.len - 1:
+        return false
+  depth == 0
+
+proc isPgFuncTypeStr(dt: string): bool =
+  hasOuterBracket(dt, "PgFunc0[") or
+  hasOuterBracket(dt, "PgFunc1[") or
+  hasOuterBracket(dt, "PgFunc2[") or
+  hasOuterBracket(dt, "PgFunc3[")
+
 proc NimToSQLType(dt: string): string =
   let cleanDt = dt.strip(chars = {'*'}).strip()
   case cleanDt
@@ -101,6 +120,7 @@ proc NimToSQLType(dt: string): string =
   of "PgTimestampTz": "timestamptz"
   of "PgInterval": "interval"
   of "PgNumeric": "numeric"
+  of "PgRegClass": "regclass"
   of "JsonNode", "Json", "json": "jsonb"
   of "Jsonb", "jsonb": "jsonb"
   of "seq[int]", "seq[int64]": "int8[]"
@@ -116,6 +136,7 @@ proc NimToSQLType(dt: string): string =
   of "seq[PgTimestampTz]": "timestamptz[]"
   of "seq[PgInterval]": "interval[]"
   of "seq[PgNumeric]": "numeric[]"
+  of "seq[PgRegClass]": "regclass[]"
   of "seq[JsonNode]", "seq[Jsonb]", "seq[jsonb]": "jsonb[]"
   of "PgVector[int]", "PgVector[int64]": "int8[]"
   of "PgVector[int32]": "int4[]"
@@ -124,10 +145,12 @@ proc NimToSQLType(dt: string): string =
   of "PgVector[float32]": "float4[]"
   of "PgVector[bool]": "bool[]"
   else:
-    if cleanDt.startsWith("Option[") and cleanDt.endsWith("]"):
+    if isPgFuncTypeStr(cleanDt):
+      "regprocedure"
+    elif hasOuterBracket(cleanDt, "Option["):
       NimToSQLType(cleanDt[7 .. ^2])
-    elif cleanDt.startsWith("seq["):
-      let inner = cleanDt[4 .. ^2].strip(chars = {'*'})
+    elif hasOuterBracket(cleanDt, "seq["):
+      let inner = cleanDt[4 .. ^2].strip(chars = {'*'}).strip()
       let sqlInner = if inner in recordType: "\"" & inner & "\"" else: NimToSQLType(inner)
       let finalSqlInner = if sqlInner.endsWith("[]"): sqlInner else: sqlInner & "[]"
       finalSqlInner
