@@ -121,17 +121,17 @@ src/
     ├── lowlevel.nim        # Opt-in raw Datum / FmgrInfo / return* / legacy converters
     ├── pragmas.nim         # Documented SQL, volatility, type, and lifecycle pragmas
     ├── plugin_api.nim      # Third-party Nim plugin contract (DDL phases, init hooks)
-    ├── pgxmacros.nim       # Thin public macro facade (pgx, pgxWithSym, pgxOverloadSym)
+    ├── pgxmacros.nim       # Thin public macro facade (pgx, pgxWithSym, pgxOverloadSym, pgxBindAggregate)
     ├── datatypes/          # Encapsulated SQL types, datum/OIDs, PgCodec, centralized converters
-    ├── runtime/            # PostgreSQL backend modules (SPI, QueryBuilder, workers, shmem, GUCs, xact)
+    ├── runtime/            # PostgreSQL backend modules (SPI, QueryBuilder, aggregates, pgfunc, workers, shmem, GUCs, xact)
     ├── hooks/              # Composable PostgreSQL engine hook registry
     ├── catalog/            # Live catalog helpers and integrity verification
     ├── reports/            # Build and audit reporting
     ├── tool/               # Host CLI toolchain (pgxtool, scaffolding, templates, security, test_engine)
-    ├── c_headers/          # C ABI shims and PG_TRY guards (pgx_types.h, etc.)
+    ├── c_headers/          # C ABI shims and PG_TRY guards (pgx_types.h, pgx_agg.h, pgx_func.h, ...)
     └── private/
         ├── pg_abi.nim      # Internal PostgreSQL C-ABI bindings (PG 14–18)
-        └── macros/         # Acyclic compiler layers: cache, checks, ast, abi, returns
+        └── macros/         # Acyclic compiler layers: cache, checks, ast, abi, returns, agg_codegen
 ```
 
 > **Public surface contract:** Standard extensions only need `import pgxcrown`. Raw PostgreSQL `Datum` helpers, `return*` / `SRF_RETURN_*` templates, and legacy implicit converters live behind an explicit `import pgxcrown/lowlevel`. See [CHANGELOG.md](CHANGELOG.md) for migration notes from `v0.33.1`.
@@ -155,6 +155,8 @@ src/
 | `int32` | `INTEGER` | `int4` | Native |
 | `int` / `int64` / `uint` / `uint64` | `BIGINT` | `int8` | Unified 64-bit mapping |
 | `uint32` / `Oid` | `OID` | `oid` | Native unsigned OID |
+| `PgRegClass` | `REGCLASS` | `regclass` | Exact-OID relation reference (`PgCodec`) |
+| `PgFunc0[R]`–`PgFunc3[A, B, C, R]` | `REGPROCEDURE` | `regprocedure` | Typed validated handle with explicit `.call`/`.callOpt` (`PgCodec`) |
 | `float32` | `REAL` | `float4` | Native |
 | `float` / `float64` | `DOUBLE PRECISION` | `float8` | Unified 64-bit mapping |
 | `PgVector[T]` | `T[]` | `int4[]`, `float8[]`, `text[]`, ... | Zero-copy **read-only** view (`@v` / `v.toOwned()` for mutable `seq[T]`) |
