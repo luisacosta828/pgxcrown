@@ -5,26 +5,103 @@ on:
     branches:
       - "**"
   pull_request:
+  workflow_dispatch:
 
 concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: build-${{ github.event.pull_request.head.repo.full_name || github.repository }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 permissions:
   contents: read
+  packages: read
 
 jobs:
   host-lint-and-cli:
     name: Host CLI & Lint Checks
     runs-on: ubuntu-latest
+    outputs:
+      run_matrix: ${{ steps.changes.outputs.run_matrix }}
+      run_examples: ${{ steps.changes.outputs.run_examples }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed paths for fast-path routing
+        id: changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUN_MATRIX=true
+          RUN_EXAMPLES=true
+
+          CHANGED_FILES=""
+          DIFF_OK=false
+          ZERO_SHA="0000000000000000000000000000000000000000"
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            BASE_SHA="${{ github.event.pull_request.base.sha }}"
+            HEAD_SHA="${{ github.event.pull_request.head.sha }}"
+            if [ -n "${BASE_SHA}" ] && [ -n "${HEAD_SHA}" ] && \
+               git cat-file -e "${BASE_SHA}^{commit}" 2>/dev/null && \
+               git cat-file -e "${HEAD_SHA}^{commit}" 2>/dev/null; then
+              if CHANGED_FILES="$(git -c core.quotepath=false diff --name-only "${BASE_SHA}...${HEAD_SHA}")"; then
+                DIFF_OK=true
+              fi
+            fi
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            BEFORE_SHA="${{ github.event.before }}"
+            AFTER_SHA="${{ github.sha }}"
+            if [ -n "${BEFORE_SHA}" ] && [ "${BEFORE_SHA}" != "${ZERO_SHA}" ] && \
+               git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null && \
+               git cat-file -e "${AFTER_SHA}^{commit}" 2>/dev/null; then
+              if CHANGED_FILES="$(git -c core.quotepath=false diff --name-only "${BEFORE_SHA}" "${AFTER_SHA}")"; then
+                DIFF_OK=true
+              fi
+            fi
+          fi
+
+          if [ "${DIFF_OK}" = "true" ] && [ -n "${CHANGED_FILES}" ]; then
+            DOCS_RE='^(README\.md|CHANGELOG\.md|LICENSE|banner\.jpg|docs/.+|docker/README\.md|examples/README\.md)$'
+            EXAMPLES_RE='^examples/[0-9][0-9]_[^/]+/.+$'
+            ALL_DOCS=true
+            ALL_DOCS_OR_EXAMPLES=true
+
+            while IFS= read -r file; do
+              [ -z "${file}" ] && continue
+              if [[ "${file}" =~ ${DOCS_RE} ]]; then
+                continue
+              fi
+              ALL_DOCS=false
+              if [[ ! "${file}" =~ ${EXAMPLES_RE} ]]; then
+                ALL_DOCS_OR_EXAMPLES=false
+                break
+              fi
+            done <<< "${CHANGED_FILES}"
+
+            if [ "${ALL_DOCS}" = "true" ]; then
+              RUN_MATRIX=false
+              RUN_EXAMPLES=false
+              echo "Docs-only change detected: skipping PG matrix and progressive examples."
+            elif [ "${ALL_DOCS_OR_EXAMPLES}" = "true" ]; then
+              RUN_MATRIX=false
+              RUN_EXAMPLES=true
+              echo "Examples-only change detected: skipping PG matrix, running progressive examples."
+            else
+              echo "Code/infra changes detected: running full PG matrix and progressive examples."
+            fi
+          else
+            echo "Default-safe routing (${{ github.event_name }}): running full PG matrix and progressive examples."
+          fi
+
+          echo "run_matrix=${RUN_MATRIX}" >> "${GITHUB_OUTPUT}"
+          echo "run_examples=${RUN_EXAMPLES}" >> "${GITHUB_OUTPUT}"
 
       - name: Set up Nim
         uses: jiro4989/setup-nim-action@v2
         with:
-          nim-version: "stable"
+          nim-version: "2.4.0"
 
       - name: Install pgxtool from workspace
         run: nimble -y install
@@ -35,6 +112,24 @@ jobs:
           ACTUAL_VER="$(pgxtool --version)"
           echo "Expected: pgxtool v${EXPECTED_VER} | Actual: ${ACTUAL_VER}"
           [ "${ACTUAL_VER}" = "pgxtool v${EXPECTED_VER}" ]
+
+      - name: Stage pgxtool binary for downstream jobs
+        if: steps.changes.outputs.run_matrix == 'true' || steps.changes.outputs.run_examples == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cp "$(command -v pgxtool)" dist/pgxtool
+          chmod +x dist/pgxtool
+
+      - name: Upload pgxtool host binary artifact
+        if: steps.changes.outputs.run_matrix == 'true' || steps.changes.outputs.run_examples == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pgxtool-host-linux-amd64
+          path: dist/pgxtool
+          retention-days: 1
+          if-no-files-found: error
 
       - name: Validate docs JS, shell scripts, and YAML manifests
         run: |
@@ -54,6 +149,8 @@ jobs:
 
   pg-matrix:
     name: Test Matrix (PostgreSQL ${{ matrix.pg_version }})
+    needs: [host-lint-and-cli]
+    if: needs.host-lint-and-cli.outputs.run_matrix == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -64,16 +161,42 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Nim
-        uses: jiro4989/setup-nim-action@v2
+      - name: Download pgxtool host binary
+        uses: actions/download-artifact@v4
         with:
-          nim-version: "stable"
+          name: pgxtool-host-linux-amd64
+          path: .ci-bin
 
-      - name: Install host pgxtool from workspace
-        run: nimble -y install
+      - name: Install pgxtool binary and verify version
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -Dm755 .ci-bin/pgxtool "$HOME/.local/bin/pgxtool"
+          rm -rf .ci-bin
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          EXPECTED_VER="$(sed -n -E 's/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' pgxcrown.nimble | head -n1)"
+          ACTUAL_VER="$("$HOME/.local/bin/pgxtool" --version)"
+          echo "Expected: pgxtool v${EXPECTED_VER} | Actual: ${ACTUAL_VER}"
+          [ "${ACTUAL_VER}" = "pgxtool v${EXPECTED_VER}" ]
+
+      - name: Compute lowercase repository owner
+        id: meta
+        shell: bash
+        run: |
+          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          echo "owner_lower=${OWNER_LOWER}" >> "${GITHUB_OUTPUT}"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry (best-effort)
+        if: github.token != ''
+        continue-on-error: true
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build pgxcrown:${{ matrix.pg_version }} image from workspace
         uses: docker/build-push-action@v6
@@ -88,7 +211,9 @@ jobs:
             PG_TAG=${{ matrix.pg_version }}
             NIM_VERSION=2.4.0
             PGXCROWN_SOURCE=local
-          cache-from: type=gha,scope=pgxcrown-pg-${{ matrix.pg_version }}
+          cache-from: |
+            type=registry,ref=ghcr.io/${{ steps.meta.outputs.owner_lower }}/pgxcrown:buildcache-${{ matrix.pg_version }}
+            type=gha,scope=pgxcrown-pg-${{ matrix.pg_version }}
 
       - name: Run Unit Tests, Negative Security Blocks & Hook Build (in PG ${{ matrix.pg_version }} container)
         run: |
@@ -110,12 +235,84 @@ jobs:
               exit 1
             fi
 
+            LOG_DIR="$(mktemp -d /tmp/pgx_unit_logs.XXXXXX)"
+            trap "rm -rf \"$LOG_DIR\"" EXIT
+            export LOG_DIR
+
+            NPROC="$(nproc)"
+            echo "==> Running ${#unit_tests[@]} unit suites x 2 modes (debug, release+ARC) with ${NPROC} parallel workers"
+
+            run_unit_job() {
+              local test_file="$1"
+              local mode="$2"
+              local base
+              base="$(basename "$test_file" .nim)"
+              local log_file="${LOG_DIR}/${base}.${mode}.log"
+              local rc_file="${LOG_DIR}/${base}.${mode}.rc"
+              local job_dir
+              job_dir="$(mktemp -d /tmp/pgx_unit_job.XXXXXX)"
+              local bin_path="${job_dir}/test_bin"
+              local cache_dir="${job_dir}/nimcache"
+              mkdir -p "${job_dir}/tmp" "${cache_dir}"
+
+              local -a flags=(--hints:off --path:src "--nimcache:${cache_dir}" "-o:${bin_path}")
+              if [ "$mode" = "release" ]; then
+                flags+=(-d:release --mm:arc)
+              fi
+
+              local rc=0
+              if ! TMPDIR="${job_dir}/tmp" nim c "${flags[@]}" "$test_file" >"$log_file" 2>&1; then
+                rc=$?
+              elif ! TMPDIR="${job_dir}/tmp" "$bin_path" >>"$log_file" 2>&1; then
+                rc=$?
+              fi
+
+              rm -rf "$job_dir"
+              printf "%s\n" "$rc" >"$rc_file"
+              if [ "$rc" -eq 0 ]; then
+                echo "PASS ${test_file} (${mode})"
+              else
+                echo "FAIL ${test_file} (${mode}, exit ${rc})"
+              fi
+              return "$rc"
+            }
+            export -f run_unit_job
+
+            xargs_rc=0
+            {
+              for t in "${unit_tests[@]}"; do
+                printf "%s\0%s\0" "$t" "debug"
+                printf "%s\0%s\0" "$t" "release"
+              done
+            } | xargs -0 -n 2 -P "$NPROC" bash -c '\''run_unit_job "$1" "$2"'\'' _ || xargs_rc=$?
+
+            total_jobs=0
+            failed_jobs=0
             for t in "${unit_tests[@]}"; do
-              echo "==> Running unit suite (debug): $t"
-              nim c -r --hints:off --path:src "$t"
-              echo "==> Running unit suite (release+ARC): $t"
-              nim c -r -d:release --mm:arc --hints:off --path:src "$t"
+              base="$(basename "$t" .nim)"
+              for mode in debug release; do
+                total_jobs=$((total_jobs + 1))
+                rc_file="${LOG_DIR}/${base}.${mode}.rc"
+                log_file="${LOG_DIR}/${base}.${mode}.log"
+                rc="$(cat "$rc_file" 2>/dev/null || echo missing)"
+                if [ "$rc" != "0" ]; then
+                  failed_jobs=$((failed_jobs + 1))
+                  echo "================================================================"
+                  echo "❌ FAILED: ${t} (${mode}, exit=${rc})"
+                  echo "================================================================"
+                  if [ -f "$log_file" ]; then
+                    cat "$log_file"
+                  else
+                    echo "(no log file produced)"
+                  fi
+                fi
+              done
             done
+
+            echo "==> Unit summary: $((total_jobs - failed_jobs))/${total_jobs} passed"
+            if [ "$failed_jobs" -ne 0 ] || [ "$xargs_rc" -ne 0 ]; then
+              exit 1
+            fi
 
             chmod +x tests/negative/verify_security_blocks.sh
             ./tests/negative/verify_security_blocks.sh
@@ -159,7 +356,12 @@ jobs:
           '
 
       - name: Run All Auto-Discovered E2E Suites (PG ${{ matrix.pg_version }})
+        shell: bash
         run: |
+          set -euo pipefail
+          PG_VER="${{ matrix.pg_version }}"
+          JOBS=3
+
           shopt -s nullglob
           mapfile -t suites < <(
             for d in tests/*/; do
@@ -172,16 +374,63 @@ jobs:
             echo "❌ No E2E test suites found under tests/*/tests/sql"
             exit 1
           fi
+
+          LOG_DIR="$(mktemp -d)"
+          trap 'rm -rf "$LOG_DIR"' EXIT
+          export LOG_DIR PG_VER
+
+          echo "==> Running ${#suites[@]} E2E suites (PG ${PG_VER}) with JOBS=${JOBS}"
+
+          run_e2e() {
+            local suite="$1"
+            local log_file="${LOG_DIR}/${suite}.log"
+            local rc_file="${LOG_DIR}/${suite}.rc"
+            local rc=0
+            pgxtool test "tests/${suite}" --pg "${PG_VER}" >"$log_file" 2>&1 || rc=$?
+            printf '%s\n' "$rc" >"$rc_file"
+            if [ "$rc" -eq 0 ]; then
+              echo "PASS tests/${suite}"
+            else
+              echo "FAIL tests/${suite} (exit ${rc})"
+            fi
+            return "$rc"
+          }
+          export -f run_e2e
+
+          xargs_rc=0
+          printf '%s\0' "${suites[@]}" | xargs -0 -n 1 -P "$JOBS" bash -c 'run_e2e "$1"' _ || xargs_rc=$?
+
+          failed=0
           for suite in "${suites[@]}"; do
-            echo "==> Running E2E suite: tests/$suite (PG ${{ matrix.pg_version }})"
-            pgxtool test "tests/$suite" --pg "${{ matrix.pg_version }}"
+            rc="$(cat "${LOG_DIR}/${suite}.rc" 2>/dev/null || echo missing)"
+            if [ "$rc" != "0" ]; then
+              failed=$((failed + 1))
+              echo "================================================================"
+              echo "❌ FAILED E2E suite: tests/${suite} (PG ${PG_VER}, exit=${rc})"
+              echo "================================================================"
+              cat "${LOG_DIR}/${suite}.log" 2>/dev/null || echo "(no log file produced)"
+            fi
           done
 
+          echo "==> E2E summary (PG ${PG_VER}): $((${#suites[@]} - failed))/${#suites[@]} passed"
+          if [ "$failed" -ne 0 ] || [ "$xargs_rc" -ne 0 ]; then
+            exit 1
+          fi
+
       - name: Run CLI Scaffolding & LSP Smoke Tests (PG ${{ matrix.pg_version }})
+        if: github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch' || matrix.pg_version == '14' || matrix.pg_version == '18'
+        shell: bash
         run: |
+          set -euo pipefail
+          PG_VER="${{ matrix.pg_version }}"
+          JOBS=3
+
           TMP_HOME="$(mktemp -d)"
-          trap 'rm -rf "$TMP_HOME"' EXIT
+          LOG_DIR="$(mktemp -d)"
+          trap 'rm -rf "$TMP_HOME" "$LOG_DIR"' EXIT
           export PGXTOOL_HOME="$TMP_HOME"
+          export LOG_DIR PG_VER
+
           cd "$TMP_HOME"
           pgxtool init
           pgxtool available-hooks
@@ -196,6 +445,7 @@ jobs:
             echo "❌ Expected pgxtool verify on nonexistent project to fail!"
             exit 1
           fi
+
           pgxtool create-project sample_ext
           pgxtool create-type factorial --base-type int
           pgxtool create-type geo_coord --base-type float64
@@ -210,32 +460,201 @@ jobs:
           pgxtool create-hook process_utility
 
           [ -f "$TMP_HOME/sample_ext/nim.cfg" ]
-          pgxtool sync-lsp sample_ext --pg "${{ matrix.pg_version }}"
+          pgxtool sync-lsp sample_ext --pg "${PG_VER}"
 
-          for prj in sample_ext factorial geo_coord nickname is_active grade_code big_counter order_archiver emit_log post_parse_analyze executor process_utility; do
-            pgxtool test "$prj" --pg "${{ matrix.pg_version }}" --bless
-          done
-
-          for tpl in starter-udf base-type bgworker-service hook-observability plugin-custom-type secure-service; do
+          scaffold_projects=(
+            sample_ext factorial geo_coord nickname is_active grade_code
+            big_counter order_archiver emit_log post_parse_analyze executor process_utility
+          )
+          templates=(
+            starter-udf base-type bgworker-service hook-observability
+            plugin-custom-type secure-service
+          )
+          template_projects=()
+          for tpl in "${templates[@]}"; do
             tpl_prj="tpl_${tpl//-/_}"
             pgxtool new "$tpl_prj" --template "$tpl"
             [ -f "$TMP_HOME/$tpl_prj/nim.cfg" ]
-            pgxtool sync-lsp "$tpl_prj" --pg "${{ matrix.pg_version }}"
-            pgxtool test "$tpl_prj" --pg "${{ matrix.pg_version }}"
+            pgxtool sync-lsp "$tpl_prj" --pg "${PG_VER}"
+            template_projects+=("$tpl_prj")
           done
 
-      - name: Run Progressive Examples (PG 18)
-        if: matrix.pg_version == '18'
-        run: |
-          shopt -s nullglob
-          mapfile -t example_dirs < <(printf "%s\n" examples/[0-9][0-9]_* | LC_ALL=C sort)
-          if [ "${#example_dirs[@]}" -eq 0 ]; then
-            echo "❌ No progressive example directories found matching examples/[0-9][0-9]_*"
-            exit 1
-          fi
-          for ex in "${example_dirs[@]}"; do
-            if [ -d "${ex}/tests/sql" ]; then
-              echo "==> Running progressive example: ${ex} (PG ${{ matrix.pg_version }})"
-              pgxtool test "${ex}" --pg "${{ matrix.pg_version }}"
+          run_smoke_test() {
+            local prj="$1"
+            local bless_flag="$2"
+            local log_file="${LOG_DIR}/${prj}.log"
+            local rc_file="${LOG_DIR}/${prj}.rc"
+            local rc=0
+            if [ "$bless_flag" = "true" ]; then
+              pgxtool test "$prj" --pg "${PG_VER}" --bless >"$log_file" 2>&1 || rc=$?
+            else
+              pgxtool test "$prj" --pg "${PG_VER}" >"$log_file" 2>&1 || rc=$?
+            fi
+            printf '%s\n' "$rc" >"$rc_file"
+            if [ "$rc" -eq 0 ]; then
+              echo "PASS ${prj}"
+            else
+              echo "FAIL ${prj} (exit ${rc})"
+            fi
+            return "$rc"
+          }
+          export -f run_smoke_test
+
+          all_projects=("${scaffold_projects[@]}" "${template_projects[@]}")
+          echo "==> Running ${#all_projects[@]} CLI smoke tests (PG ${PG_VER}) with JOBS=${JOBS}"
+
+          xargs_rc=0
+          {
+            for prj in "${scaffold_projects[@]}"; do
+              printf '%s\0%s\0' "$prj" "true"
+            done
+            for prj in "${template_projects[@]}"; do
+              printf '%s\0%s\0' "$prj" "false"
+            done
+          } | xargs -0 -n 2 -P "$JOBS" bash -c 'run_smoke_test "$1" "$2"' _ || xargs_rc=$?
+
+          failed=0
+          for prj in "${all_projects[@]}"; do
+            rc="$(cat "${LOG_DIR}/${prj}.rc" 2>/dev/null || echo missing)"
+            if [ "$rc" != "0" ]; then
+              failed=$((failed + 1))
+              echo "================================================================"
+              echo "❌ FAILED CLI smoke test: ${prj} (PG ${PG_VER}, exit=${rc})"
+              echo "================================================================"
+              cat "${LOG_DIR}/${prj}.log" 2>/dev/null || echo "(no log file produced)"
             fi
           done
+
+          echo "==> CLI smoke summary (PG ${PG_VER}): $((${#all_projects[@]} - failed))/${#all_projects[@]} passed"
+          if [ "$failed" -ne 0 ] || [ "$xargs_rc" -ne 0 ]; then
+            exit 1
+          fi
+
+  pg-examples:
+    name: Progressive Examples (PostgreSQL 18)
+    needs: [host-lint-and-cli]
+    if: needs.host-lint-and-cli.outputs.run_examples == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download pgxtool host binary
+        uses: actions/download-artifact@v4
+        with:
+          name: pgxtool-host-linux-amd64
+          path: .ci-bin
+
+      - name: Install pgxtool binary and verify version
+        shell: bash
+        run: |
+          set -euo pipefail
+          install -Dm755 .ci-bin/pgxtool "$HOME/.local/bin/pgxtool"
+          rm -rf .ci-bin
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          EXPECTED_VER="$(sed -n -E 's/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' pgxcrown.nimble | head -n1)"
+          ACTUAL_VER="$("$HOME/.local/bin/pgxtool" --version)"
+          echo "Expected: pgxtool v${EXPECTED_VER} | Actual: ${ACTUAL_VER}"
+          [ "${ACTUAL_VER}" = "pgxtool v${EXPECTED_VER}" ]
+
+      - name: Compute lowercase repository owner
+        id: meta
+        shell: bash
+        run: |
+          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          echo "owner_lower=${OWNER_LOWER}" >> "${GITHUB_OUTPUT}"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry (best-effort)
+        if: github.token != ''
+        continue-on-error: true
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build pgxcrown:18 image from workspace
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: pgxcrown:18
+          build-args: |
+            PG_TAG=18
+            NIM_VERSION=2.4.0
+            PGXCROWN_SOURCE=local
+          cache-from: |
+            type=registry,ref=ghcr.io/${{ steps.meta.outputs.owner_lower }}/pgxcrown:buildcache-18
+            type=gha,scope=pgxcrown-pg-18
+
+      - name: Run Progressive Examples (PG 18)
+        shell: bash
+        run: |
+          set -euo pipefail
+          PG_VER=18
+          JOBS=3
+
+          shopt -s nullglob
+          mapfile -t example_dirs < <(
+            for ex in examples/[0-9][0-9]_*; do
+              if [ -d "${ex}/tests/sql" ]; then
+                printf '%s\n' "$ex"
+              fi
+            done | LC_ALL=C sort
+          )
+          if [ "${#example_dirs[@]}" -eq 0 ]; then
+            echo "❌ No progressive example directories found matching examples/[0-9][0-9]_*/tests/sql"
+            exit 1
+          fi
+
+          LOG_DIR="$(mktemp -d)"
+          trap 'rm -rf "$LOG_DIR"' EXIT
+          export LOG_DIR PG_VER
+
+          echo "==> Running ${#example_dirs[@]} progressive examples (PG ${PG_VER}) with JOBS=${JOBS}"
+
+          run_example() {
+            local ex="$1"
+            local name
+            name="$(basename "$ex")"
+            local log_file="${LOG_DIR}/${name}.log"
+            local rc_file="${LOG_DIR}/${name}.rc"
+            local rc=0
+            pgxtool test "${ex}" --pg "${PG_VER}" >"$log_file" 2>&1 || rc=$?
+            printf '%s\n' "$rc" >"$rc_file"
+            if [ "$rc" -eq 0 ]; then
+              echo "PASS ${ex}"
+            else
+              echo "FAIL ${ex} (exit ${rc})"
+            fi
+            return "$rc"
+          }
+          export -f run_example
+
+          xargs_rc=0
+          printf '%s\0' "${example_dirs[@]}" | xargs -0 -n 1 -P "$JOBS" bash -c 'run_example "$1"' _ || xargs_rc=$?
+
+          failed=0
+          for ex in "${example_dirs[@]}"; do
+            name="$(basename "$ex")"
+            rc="$(cat "${LOG_DIR}/${name}.rc" 2>/dev/null || echo missing)"
+            if [ "$rc" != "0" ]; then
+              failed=$((failed + 1))
+              echo "================================================================"
+              echo "❌ FAILED progressive example: ${ex} (PG ${PG_VER}, exit=${rc})"
+              echo "================================================================"
+              cat "${LOG_DIR}/${name}.log" 2>/dev/null || echo "(no log file produced)"
+            fi
+          done
+
+          echo "==> Progressive examples summary (PG ${PG_VER}): $((${#example_dirs[@]} - failed))/${#example_dirs[@]} passed"
+          if [ "$failed" -ne 0 ] || [ "$xargs_rc" -ne 0 ]; then
+            exit 1
+          fi
