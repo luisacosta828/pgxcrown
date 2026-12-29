@@ -12,12 +12,46 @@ on:
         type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
+  validate-tag:
+    name: Validate release tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag_name: ${{ steps.meta.outputs.tag_name }}
+      pkg_ver: ${{ steps.meta.outputs.pkg_ver }}
+      owner_lower: ${{ steps.meta.outputs.owner_lower }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Validate tag matches pgxcrown.nimble
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG_NAME="${{ inputs.tag || github.ref_name }}"
+          PKG_VER="$(sed -n -E 's/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' pgxcrown.nimble | head -n1)"
+          if [ -z "${PKG_VER}" ] || [ "${TAG_NAME}" != "v${PKG_VER}" ]; then
+            echo "❌ Release tag (${TAG_NAME}) must match v${PKG_VER} from pgxcrown.nimble"
+            exit 1
+          fi
+          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
+          echo "tag_name=${TAG_NAME}" >> "${GITHUB_OUTPUT}"
+          echo "pkg_ver=${PKG_VER}" >> "${GITHUB_OUTPUT}"
+          echo "owner_lower=${OWNER_LOWER}" >> "${GITHUB_OUTPUT}"
+
   build-binaries:
     name: Build pgxtool (${{ matrix.target }})
+    needs: validate-tag
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -40,7 +74,7 @@ jobs:
       - name: Set up Nim
         uses: jiro4989/setup-nim-action@v2
         with:
-          nim-version: "stable"
+          nim-version: "2.4.0"
 
       - name: Install musl-tools (static Linux binary)
         if: matrix.static_musl
@@ -101,55 +135,41 @@ jobs:
 
   publish-release:
     name: Publish GitHub Release
-    needs: build-binaries
+    needs: [validate-tag, build-binaries]
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ inputs.tag || github.ref }}
-
       - name: Download binary artifacts
         uses: actions/download-artifact@v4
         with:
           path: release-assets
           merge-multiple: true
 
-      - name: Validate tag matches pgxcrown.nimble and compute SHA256SUMS
-        id: meta
+      - name: Compute SHA256SUMS
         shell: bash
         run: |
           set -euo pipefail
-          TAG_NAME="${{ inputs.tag || github.ref_name }}"
-          PKG_VER="$(sed -n -E 's/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' pgxcrown.nimble | head -n1)"
-          if [ -z "${PKG_VER}" ] || [ "${TAG_NAME}" != "v${PKG_VER}" ]; then
-            echo "❌ Release tag (${TAG_NAME}) must match v${PKG_VER} from pgxcrown.nimble"
-            exit 1
-          fi
-          OWNER_LOWER="$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')"
           chmod +x release-assets/pgxtool-*
           (cd release-assets && sha256sum pgxtool-* > SHA256SUMS.txt)
           cat release-assets/SHA256SUMS.txt
-          echo "tag_name=${TAG_NAME}" >> "${GITHUB_OUTPUT}"
-          echo "pkg_ver=${PKG_VER}" >> "${GITHUB_OUTPUT}"
-          echo "owner_lower=${OWNER_LOWER}" >> "${GITHUB_OUTPUT}"
 
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.meta.outputs.tag_name }}
-          name: "Pgxcrown ${{ steps.meta.outputs.tag_name }}"
+          tag_name: ${{ needs.validate-tag.outputs.tag_name }}
+          name: "Pgxcrown ${{ needs.validate-tag.outputs.tag_name }}"
           generate_release_notes: true
           body: |
-            ## Pgxcrown `${{ steps.meta.outputs.tag_name }}`
+            ## Pgxcrown `${{ needs.validate-tag.outputs.tag_name }}`
 
             ### Quick Install (Docker-Only Host — No Nim or PostgreSQL Headers Required)
             ```bash
             # Linux x86_64 (static musl binary — runs on any Linux distro)
-            curl -fL "https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag_name }}/pgxtool-linux-amd64" -o ~/.local/bin/pgxtool && chmod +x ~/.local/bin/pgxtool
+            curl -fL "https://github.com/${{ github.repository }}/releases/download/${{ needs.validate-tag.outputs.tag_name }}/pgxtool-linux-amd64" -o ~/.local/bin/pgxtool && chmod +x ~/.local/bin/pgxtool
 
             # macOS Apple Silicon (arm64)
-            curl -fL "https://github.com/${{ github.repository }}/releases/download/${{ steps.meta.outputs.tag_name }}/pgxtool-darwin-arm64" -o /usr/local/bin/pgxtool && chmod +x /usr/local/bin/pgxtool
+            curl -fL "https://github.com/${{ github.repository }}/releases/download/${{ needs.validate-tag.outputs.tag_name }}/pgxtool-darwin-arm64" -o /usr/local/bin/pgxtool && chmod +x /usr/local/bin/pgxtool
 
             # Initialize, scaffold, and test across PostgreSQL 14-18 using GHCR automatically:
             pgxtool init && pgxtool create-project analytics && pgxtool test analytics --all
@@ -161,11 +181,11 @@ jobs:
             ```
 
             ### Prebuilt GHCR Container Images (`linux/amd64`, PostgreSQL 14–18)
-            - `ghcr.io/${{ steps.meta.outputs.owner_lower }}/pgxcrown:18` / `:latest` (`:18-${{ steps.meta.outputs.pkg_ver }}`)
-            - `ghcr.io/${{ steps.meta.outputs.owner_lower }}/pgxcrown:17` (`:17-${{ steps.meta.outputs.pkg_ver }}`)
-            - `ghcr.io/${{ steps.meta.outputs.owner_lower }}/pgxcrown:16` (`:16-${{ steps.meta.outputs.pkg_ver }}`)
-            - `ghcr.io/${{ steps.meta.outputs.owner_lower }}/pgxcrown:15` (`:15-${{ steps.meta.outputs.pkg_ver }}`)
-            - `ghcr.io/${{ steps.meta.outputs.owner_lower }}/pgxcrown:14` (`:14-${{ steps.meta.outputs.pkg_ver }}`)
+            - `ghcr.io/${{ needs.validate-tag.outputs.owner_lower }}/pgxcrown:18` / `:latest` (`:18-${{ needs.validate-tag.outputs.pkg_ver }}`)
+            - `ghcr.io/${{ needs.validate-tag.outputs.owner_lower }}/pgxcrown:17` (`:17-${{ needs.validate-tag.outputs.pkg_ver }}`)
+            - `ghcr.io/${{ needs.validate-tag.outputs.owner_lower }}/pgxcrown:16` (`:16-${{ needs.validate-tag.outputs.pkg_ver }}`)
+            - `ghcr.io/${{ needs.validate-tag.outputs.owner_lower }}/pgxcrown:15` (`:15-${{ needs.validate-tag.outputs.pkg_ver }}`)
+            - `ghcr.io/${{ needs.validate-tag.outputs.owner_lower }}/pgxcrown:14` (`:14-${{ needs.validate-tag.outputs.pkg_ver }}`)
           files: |
             release-assets/pgxtool-linux-amd64
             release-assets/pgxtool-darwin-arm64

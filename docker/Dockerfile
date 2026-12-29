@@ -49,7 +49,7 @@ RUN mkdir -p /opt/nimble /workspace \
     && nimble refresh -y
 
 # Install pgxcrown: local repo source by default (includes latest local changes), or remote Nimble registry
-COPY pgxcrown.nimble LICENSE README.md /tmp/pgxcrown-src/
+COPY pgxcrown.nimble LICENSE /tmp/pgxcrown-src/
 COPY src /tmp/pgxcrown-src/src/
 RUN set -eux; \
     if [ "${PGXCROWN_SOURCE}" = "nimble" ]; then \

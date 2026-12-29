@@ -92,5 +92,7 @@ jobs:
             NIM_VERSION=2.4.0
             PGXCROWN_SOURCE=${{ inputs.pgxcrown_source || 'local' }}
             PGXCROWN_VERSION=${{ steps.meta.outputs.pkg_ver }}
-          cache-from: type=gha,scope=pgxcrown-pg-${{ matrix.pg_version }}
-          cache-to: type=gha,mode=max,scope=pgxcrown-pg-${{ matrix.pg_version }}
+          cache-from: |
+            type=registry,ref=${{ steps.meta.outputs.repo }}:buildcache-${{ matrix.pg_version }}
+            type=gha,scope=pgxcrown-pg-${{ matrix.pg_version }}
+          cache-to: type=registry,ref=${{ steps.meta.outputs.repo }}:buildcache-${{ matrix.pg_version }},mode=max
