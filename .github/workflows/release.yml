@@ -18,6 +18,7 @@ jobs:
   validate-tag:
     name: Validate release tag
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
@@ -50,6 +51,7 @@ jobs:
     name: Build pgxtool (${{ matrix.target }})
     needs: validate-tag
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     permissions:
       contents: read
     strategy:
@@ -137,6 +139,7 @@ jobs:
     name: Publish GitHub Release
     needs: [validate-tag, build-binaries]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:

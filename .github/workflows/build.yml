@@ -19,6 +19,7 @@ jobs:
   host-lint-and-cli:
     name: Host CLI & Lint Checks
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       run_matrix: ${{ steps.changes.outputs.run_matrix }}
       run_examples: ${{ steps.changes.outputs.run_examples }}
@@ -99,14 +100,17 @@ jobs:
           echo "run_examples=${RUN_EXAMPLES}" >> "${GITHUB_OUTPUT}"
 
       - name: Set up Nim
+        if: steps.changes.outputs.run_matrix == 'true' || steps.changes.outputs.run_examples == 'true'
         uses: jiro4989/setup-nim-action@v2
         with:
           nim-version: "2.4.0"
 
       - name: Install pgxtool from workspace
+        if: steps.changes.outputs.run_matrix == 'true' || steps.changes.outputs.run_examples == 'true'
         run: nimble -y install
 
       - name: Verify pgxtool version matches pgxcrown.nimble
+        if: steps.changes.outputs.run_matrix == 'true' || steps.changes.outputs.run_examples == 'true'
         run: |
           EXPECTED_VER="$(sed -n -E 's/^version[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' pgxcrown.nimble | head -n1)"
           ACTUAL_VER="$(pgxtool --version)"
@@ -152,6 +156,7 @@ jobs:
     needs: [host-lint-and-cli]
     if: needs.host-lint-and-cli.outputs.run_matrix == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
@@ -535,6 +540,7 @@ jobs:
     needs: [host-lint-and-cli]
     if: needs.host-lint-and-cli.outputs.run_examples == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout repository

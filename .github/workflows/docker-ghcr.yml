@@ -30,6 +30,7 @@ jobs:
   publish-pgxcrown-images:
     name: Build & Push pgxcrown:${{ matrix.pg_version }} (GHCR)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     concurrency:
       group: ghcr-pg-${{ matrix.pg_version }}
       cancel-in-progress: false
